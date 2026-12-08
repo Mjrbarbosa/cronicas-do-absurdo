@@ -1355,13 +1355,139 @@ body {
 }
 
 @media (max-width: 780px) {
+  .app-shell {
+    padding: 10px 10px 24px;
+  }
+
   .form-row,
   .game-layout,
   .side-right {
     grid-template-columns: 1fr;
   }
+
+  /* No celular: História + Cartas primeiro, Mapa logo abaixo, Ficha por último */
+  .story-panel { order: -2; }
+  .side-right { order: -1; }
+  .sheet-panel { order: 1; }
+
   .topbar {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .brand-logo {
+    width: 40px;
+    height: 40px;
+  }
+
+  .brand h1 {
+    font-size: 1.15rem;
+  }
+
+  .topbar-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .topbar-actions .btn {
+    width: 100%;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  .setup-card {
+    padding: 18px 16px;
+  }
+
+  .panel {
+    padding: 12px;
+  }
+
+  .scene-card {
+    padding: 15px 14px;
+  }
+
+  .scene-title {
+    font-size: 1.28rem;
+  }
+
+  .scene-narrative {
+    font-size: 0.96rem;
+    line-height: 1.65;
+  }
+
+  .room-sketch svg {
+    height: 125px;
+  }
+
+  .dice-tray {
+    padding: 10px 12px;
+    gap: 12px;
+  }
+
+  .dice-visual,
+  .d20-svg {
+    width: 52px;
+    height: 52px;
+  }
+
+  /* 2 cartas de baralho lado a lado no celular */
+  .choice-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 4px 0 8px;
+  }
+
+  .choice-card {
+    width: 100%;
+    min-height: 215px;
+    padding: 5px;
+  }
+
+  .playing-card-frame {
+    padding: 7px 7px 6px;
+  }
+
+  .playing-card-emblem {
+    margin: 7px 0 6px;
+  }
+
+  .emblem-ring {
+    width: 36px;
+    height: 36px;
+    font-size: 1.05rem;
+  }
+
+  .card-title {
+    font-size: 0.86rem;
+  }
+
+  .card-desc {
+    font-size: 0.72rem;
+  }
+
+  .modal {
+    padding: 10px;
+  }
+
+  .modal-content {
+    padding: 16px 14px;
+    max-height: 90vh;
+  }
+
+  .modal-header {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .choice-cards {
+    grid-template-columns: 1fr;
   }
 }
