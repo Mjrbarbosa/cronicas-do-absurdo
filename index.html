@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabeçalho Global -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="logoGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f2cf84" />
+                <stop offset="100%" stop-color="#a8742a" />
+              </linearGradient>
+              <linearGradient id="logoShield" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#8f2929" />
+                <stop offset="100%" stop-color="#471313" />
+              </linearGradient>
+            </defs>
+            <!-- Escudo Heráldico -->
+            <path d="M32 4 L55 12 V31 C55 46 44 55 32 60 C20 55 9 46 9 31 V12 Z" fill="url(#logoShield)" stroke="url(#logoGold)" stroke-width="2.5" />
+            <path d="M32 9 L50 15.5 V30.5 C50 42.5 41.5 50 32 54.5 C22.5 50 14 42.5 14 30.5 V15.5 Z" fill="none" stroke="url(#logoGold)" stroke-width="1" stroke-opacity="0.55" />
+            <!-- Facetas de d20 ao centro -->
+            <polygon points="32,16 44,23 44,37 32,44 20,37 20,23" fill="none" stroke="url(#logoGold)" stroke-width="1.6" />
+            <polygon points="32,20 40,34 24,34" fill="rgba(242,207,132,0.16)" stroke="url(#logoGold)" stroke-width="1.2" />
+            <!-- Chama de Tocha no topo -->
+            <path d="M32 19 C35 23 36 26.5 32 30.5 C28 26.5 29 23 32 19 Z" fill="#ffd27a" />
+            <!-- Raízes da Árvore Genealógica na base -->
+            <path d="M32 44 V50 M32 47 L25 51 M32 47 L39 51" stroke="url(#logoGold)" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1>Crônicas do Absurdo</h1>
+          <p class="brand-sub" id="oneshotHeader">Cartas, Caminhos &amp; Legado</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="btnOpenRanking" type="button">🏆 Ranking</button>
+        <button class="btn btn-ghost" id="btnOpenTree" type="button">🌳 Árvore Genealógica</button>
+        <button class="btn btn-ghost" id="btnOrdinaryLife" type="button" title="Acordar como uma pessoa normal">☀ Vida Comum</button>
+        <button class="btn btn-ghost" id="btnNewSetup" type="button">✦ Novo Personagem</button>
+      </div>
+    </header>
+
+    <!-- Tela de Criação de Personagem / Sucessão -->
+    <section id="setupScreen" class="setup-screen">
+      <div class="setup-card">
+        <div class="setup-header">
+          <span class="pill pill-lineage" id="setupModeBadge">Nova Linhagem</span>
+          <h2 id="setupTitle">Forje seu Aventureiro</h2>
+          <p id="setupDesc">Cada jornada gera um mapa inédito, encontros crescentes e uma história moldada pelas suas cartas de escolha.</p>
+        </div>
+
+        <div id="heirBanner" class="heir-banner hidden"></div>
+
+        <form id="charForm" class="char-form">
+          <div class="form-row">
+            <label class="field">
+              <span>Nome</span>
+              <div class="input-with-btn">
+                <input type="text" id="inputName" maxlength="24" placeholder="Ex: Aldric" required />
+                <button type="button" class="btn-mini" id="btnRandName" title="Sortear nome">🎲</button>
+              </div>
+            </label>
+            <label class="field">
+              <span>Sobrenome (Linhagem)</span>
+              <div class="input-with-btn">
+                <input type="text" id="inputSurname" maxlength="24" placeholder="Ex: Valken" required />
+                <button type="button" class="btn-mini" id="btnRandSurname" title="Sortear sobrenome">🎲</button>
+              </div>
+            </label>
+          </div>
+
+          <div class="form-row hidden" id="relationRow">
+            <label class="field">
+              <span>Parentesco na Árvore Genealógica</span>
+              <select id="selectRelation"></select>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label class="field">
+              <span>Raça</span>
+              <select id="selectRace"></select>
+              <small id="racePreview" class="field-hint"></small>
+            </label>
+            <div class="field">
+              <span>Início Crescente (Nível 0)</span>
+              <div class="resources-box" style="min-height: 76px; justify-content: center;">
+                <div><strong>Sem classe, sem ouro e sem equipamento.</strong></div>
+                <div class="muted small">Você começa de mãos vazias e desperta sua primeira vocação conforme explora e faz escolhas.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="setup-footer-grid">
+            <div class="start-option">
+              <button type="submit" class="btn btn-primary" id="btnStartAdventure">Iniciar One-Shot 5x5 →</button>
+              <p class="option-explain">
+                <strong>Aventura direta no mapa:</strong> comece no Nível 0 de mãos vazias, explore salas conectadas (de 5x5 até 25x25), colete itens, desperte sua classe e enfrente o guardião final.
+              </p>
+            </div>
+            <div class="start-option">
+              <button type="button" class="btn btn-secondary" id="btnStartOrdinaryFromSetup">Prefiro Acordar como Pessoa Normal</button>
+              <p class="option-explain">
+                <strong>Vida cotidiana na vila:</strong> escolha um ofício (ferreiro, taverneiro, escriba ou mercador), viva ano a ano até a morte — ou passe na Taverna a qualquer momento para partir em aventura.
+              </p>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Mesa Principal do Jogo -->
+    <main id="gameLayout" class="game-layout hidden">
+      <!-- Coluna Esquerda: Ficha D&D 3.5 -->
+      <aside class="panel sheet-panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="sheetName">—</h2>
+            <p class="muted" id="sheetSubtitle">—</p>
+          </div>
+          <span class="gen-badge" id="sheetGen">Ger. 1</span>
+        </div>
+
+        <div class="vitals-grid">
+          <div class="vital-box">
+            <span class="vital-label">PV</span>
+            <strong id="statHp">0/0</strong>
+            <div class="bar"><div id="hpBar" class="bar-fill bar-hp"></div></div>
+          </div>
+          <div class="vital-box">
+            <span class="vital-label">CA</span>
+            <strong id="statAc">10</strong>
+          </div>
+          <div class="vital-box">
+            <span class="vital-label">BBA</span>
+            <strong id="statBab">+0</strong>
+          </div>
+          <div class="vital-box">
+            <span class="vital-label">Ouro</span>
+            <strong id="statGold">0 PO</strong>
+          </div>
+        </div>
+
+        <div class="xp-row">
+          <div class="xp-meta">
+            <span>Nível <strong id="statLevel">1</strong></span>
+            <span id="statXpText">0 / 1000 XP</span>
+          </div>
+          <div class="bar"><div id="xpBar" class="bar-fill bar-xp"></div></div>
+        </div>
+
+        <div class="section-label">Atributos</div>
+        <div id="abilitiesGrid" class="abilities-grid"></div>
+
+        <div class="section-label">Testes de Resistência</div>
+        <div class="saves-grid" id="savesGrid"></div>
+
+        <div class="section-label">Recursos &amp; Relíquia</div>
+        <div id="resourcesBox" class="resources-box"></div>
+
+        <div class="section-label">Perícias Principais</div>
+        <div id="skillsList" class="skills-list"></div>
+      </aside>
+
+      <!-- Coluna Central: Carta de História & Mão de Escolhas -->
+      <section class="panel story-panel">
+        <article class="scene-card" id="sceneCard">
+          <div class="scene-meta">
+            <span class="pill" id="sceneBadge">Cena</span>
+            <span class="muted" id="sceneCoords">Mapa 5x5</span>
+          </div>
+          <h2 id="sceneTitle" class="scene-title">—</h2>
+
+          <!-- Ilustração simples em SVG do ambiente/sala atual -->
+          <div id="roomSketch" class="room-sketch hidden" aria-hidden="true"></div>
+
+          <!-- Barra do Monstro (apenas em combate) -->
+          <div id="monsterBox" class="monster-box hidden">
+            <div class="monster-top">
+              <strong id="monsterName">—</strong>
+              <span id="monsterStats" class="muted">—</span>
+            </div>
+            <div class="bar"><div id="monsterHpBar" class="bar-fill bar-enemy"></div></div>
+          </div>
+
+          <div id="sceneNarrative" class="scene-narrative"></div>
+
+          <!-- História Viva desenhada pelas escolhas -->
+          <details id="chronicleDetails" class="chronicle-box hidden">
+            <summary id="chronicleSummary">📜 História até aqui</summary>
+            <div id="chronicleText" class="chronicle-text"></div>
+          </details>
+
+          <p id="sceneHint" class="scene-hint"></p>
+        </article>
+
+        <!-- Bandeja do Dado d20 Rolando -->
+        <div id="diceTray" class="dice-tray hidden" aria-live="polite">
+          <div class="dice-visual" id="diceVisual">
+            <svg viewBox="0 0 100 100" class="d20-svg">
+              <polygon points="50,4 94,28 94,72 50,96 6,72 6,28" class="d20-outer" />
+              <polygon points="50,16 82,34 82,66 50,84 18,66 18,34" class="d20-inner" />
+              <line x1="50" y1="4" x2="50" y2="16" class="d20-line" />
+              <line x1="94" y1="28" x2="82" y2="34" class="d20-line" />
+              <line x1="94" y1="72" x2="82" y2="66" class="d20-line" />
+              <line x1="50" y1="96" x2="50" y2="84" class="d20-line" />
+              <line x1="6" y1="72" x2="18" y2="66" class="d20-line" />
+              <line x1="6" y1="28" x2="18" y2="34" class="d20-line" />
+            </svg>
+            <span id="diceNumber" class="dice-number">20</span>
+          </div>
+          <div class="dice-info">
+            <span id="diceLabel" class="dice-label">Rolagem d20</span>
+            <strong id="diceMath" class="dice-math">—</strong>
+            <span id="diceVerdict" class="dice-verdict">—</span>
+          </div>
+        </div>
+
+        <div class="hand-header">
+          <span class="section-label">Cartas de Escolha</span>
+          <span class="muted small">Clique em uma carta ou navegue pelo mapa</span>
+        </div>
+        <div id="choiceCards" class="choice-cards"></div>
+      </section>
+
+      <!-- Coluna Direita: Mapa 5x5 & Crônica de Dados -->
+      <aside class="panel side-right">
+        <div class="map-section">
+          <div class="panel-header compact">
+            <h3 id="mapTitle">Mapa 5x5</h3>
+            <span class="muted small">Clique em salas vizinhas</span>
+          </div>
+          <div id="mapViewport" class="map-viewport">
+            <div id="mapGrid" class="map-grid" role="grid" aria-label="Mapa explorável"></div>
+          </div>
+          <div class="map-legend">
+            <span><i class="dot dot-player"></i> Você</span>
+            <span><i class="dot dot-visited"></i> Visitada</span>
+            <span><i class="dot dot-seen"></i> Adjacente</span>
+            <span><i class="dot dot-boss"></i> Chefe</span>
+          </div>
+        </div>
+
+        <div class="log-section">
+          <div class="panel-header compact">
+            <h3>Crônica &amp; Dados (d20)</h3>
+          </div>
+          <ul id="gameLog" class="game-log"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modal da Árvore Genealógica -->
+  <div id="treeModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="treeModalTitle">
+    <div class="modal-backdrop" id="treeBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="treeModalTitle">Árvore Genealógica da Linhagem</h2>
+          <p class="muted" id="treeFamilySubtitle">Registros de heróis, sucessores e vidas comuns</p>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnResetLineage">Limpar Crônica</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseTree">Fechar</button>
+        </div>
+      </div>
+      <div id="treeContainer" class="tree-container"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Ranking (Mais Mortes & Maior Família no Modo Pessoa Normal) -->
+  <div id="rankingModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rankingModalTitle">
+    <div class="modal-backdrop" id="rankingBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="rankingModalTitle">🏆 Hall das Linhagens &amp; Ranking</h2>
+          <p class="muted">Sincronizado automaticamente na rede local (e salvo no navegador)</p>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseRanking">Fechar</button>
+        </div>
+      </div>
+      <div class="ranking-grid">
+        <section class="ranking-col">
+          <h3>☠ Os que Mais Morreram</h3>
+          <p class="muted small">Famílias com mais quedas registradas nas crônicas</p>
+          <ol id="rankDeathsList" class="ranking-list"></ol>
+        </section>
+        <section class="ranking-col">
+          <h3>☀ Maior Família (Pessoa Normal)</h3>
+          <p class="muted small">Maior linhagem nascida no modo "Prefiro Acordar como Pessoa Normal"</p>
+          <ol id="rankOrdinaryList" class="ranking-list"></ol>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
+  <script defer src="js/dnd35.js"></script>
+  <script defer src="js/mapEngine.js"></script>
+  <script defer src="js/storyData.js"></script>
+  <script defer src="js/lineage.js"></script>
+  <script defer src="js/gameEngine.js"></script>
+  <script defer src="js/ui.js"></script>
+</body>
+</html>

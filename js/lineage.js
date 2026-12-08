@@ -1,0 +1,279 @@
+/* ==========================================================================
+   CRÔNICAS 3.5 — Sistema de Linhagem e Árvore Genealógica
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const STORAGE_KEY = 'cronicas35_lineage_v1';
+  const LOCAL_RANKING_KEY = 'cronicas35_ranking_local_v1';
+
+  const HEIR_RELATIONS = [
+    { id: 'filho', label: 'Filho(a) Herdeiro(a)' },
+    { id: 'irmao', label: 'Irmão / Irmã Mais Novo(a)' },
+    { id: 'sobrinho', label: 'Sobrinho(a) da Casa' },
+    { id: 'descendente', label: 'Descendente Distante' }
+  ];
+
+  const SUGGESTED_NAMES = [
+    'Aldric', 'Lyra', 'Rowan', 'Seraphina', 'Kaelen', 'Isolde',
+    'Garrick', 'Mira', 'Theron', 'Elara', 'Dorian', 'Freya',
+    'Cedric', 'Nadia', 'Bram', 'Talia'
+  ];
+
+  const SUGGESTED_SURNAMES = [
+    'Valken', 'Montenegro', 'Corvinal', 'Ferroforte', 'Alvorada',
+    'Sombrio', 'Valeforte', 'Cinzenta', 'Lâmina-Alta', 'Pedralva'
+  ];
+
+  function loadLineage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createEmptyLineage();
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.members)) return createEmptyLineage();
+      return parsed;
+    } catch (e) {
+      return createEmptyLineage();
+    }
+  }
+
+  function createEmptyLineage() {
+    return {
+      familyName: '',
+      members: [],
+      playedThemeIds: [],
+      ordinaryLives: [],
+      ordinaryFamilySize: 0
+    };
+  }
+
+  function saveLineage(lineage) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lineage));
+    } catch (e) {
+      // Ignora erro de storage se em modo restrito
+    }
+  }
+
+  function clearLineage() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+      // noop
+    }
+    return createEmptyLineage();
+  }
+
+  function upsertMember(lineage, char) {
+    if (!lineage.familyName && char.surname) {
+      lineage.familyName = char.surname;
+    }
+    const cls = global.DnD35.getClassProfile(char.classId);
+    const race = global.DnD35.RACES[char.raceId];
+
+    const record = {
+      id: char.id,
+      name: char.name,
+      surname: char.surname,
+      raceId: char.raceId,
+      raceName: race ? race.name : char.raceId,
+      classId: char.classId,
+      className: cls ? cls.name : 'Sem Classe',
+      level: char.level,
+      generation: char.generation || 1,
+      parentId: char.parentId || null,
+      relation: char.relation || 'Fundador da Linhagem',
+      status: char.status || 'alive',
+      causeOfDeath: char.causeOfDeath || null,
+      lifePrologue: char.lifePrologue || null,
+      relic: char.relic || null,
+      deeds: (char.deeds || []).slice(0, 6),
+      oneshotsCompleted: char.oneshotsCompleted || 0,
+      stats: char.stats ? Object.assign({}, char.stats) : null,
+      primaryAbility: cls ? cls.primaryAbility : 'str',
+      topSkill: (cls && cls.classSkills && cls.classSkills[0]) ? cls.classSkills[0] : 'perceber'
+    };
+
+    const idx = lineage.members.findIndex(m => m.id === char.id);
+    if (idx >= 0) {
+      lineage.members[idx] = record;
+    } else {
+      lineage.members.push(record);
+    }
+    saveLineage(lineage);
+    return record;
+  }
+
+  function recordOrdinaryLife(lineage, entry) {
+    lineage.ordinaryLives.push({
+      id: 'life_' + Date.now(),
+      name: entry.name,
+      profession: entry.profession,
+      ending: entry.ending,
+      timestamp: new Date().toLocaleDateString('pt-BR')
+    });
+    saveLineage(lineage);
+  }
+
+  function computeHeritageFromAncestor(ancestor) {
+    if (!ancestor) return null;
+    const abilityObj = global.DnD35.ABILITIES.find(a => a.key === ancestor.primaryAbility);
+    const skillObj = global.DnD35.SKILLS[ancestor.topSkill];
+    return {
+      ability: ancestor.primaryAbility,
+      amount: 1,
+      skill: ancestor.topSkill,
+      hpBonus: ancestor.level >= 3 ? 2 : 1,
+      relic: ancestor.relic || null,
+      label: `Herança de ${ancestor.name}: +1 ${abilityObj ? abilityObj.abbr : 'FOR'}, +2 ${skillObj ? skillObj.name : 'Perícia'} e +${ancestor.level >= 3 ? 2 : 1} PV`
+    };
+  }
+
+  function getLatestAncestor(lineage) {
+    if (!lineage || !lineage.members.length) return null;
+    return lineage.members[lineage.members.length - 1];
+  }
+
+  function getDeadAncestors(lineage) {
+    if (!lineage || !lineage.members.length) return [];
+    return lineage.members.filter(m => m.status === 'dead');
+  }
+
+  function buildGenerationsMap(lineage) {
+    const gens = {};
+    (lineage.members || []).forEach(m => {
+      const g = m.generation || 1;
+      if (!gens[g]) gens[g] = [];
+      gens[g].push(m);
+    });
+    return Object.keys(gens)
+      .map(Number)
+      .sort((a, b) => a - b)
+      .map(genNum => ({
+        generation: genNum,
+        members: gens[genNum]
+      }));
+  }
+
+  function buildFamilyRankingSnapshot(lineage) {
+    if (!lineage || !lineage.familyName) return null;
+    const members = lineage.members || [];
+    const dead = members.filter(m => m.status === 'dead');
+    const lastDead = dead.length ? dead[dead.length - 1] : null;
+    const maxGen = members.reduce((acc, m) => Math.max(acc, m.generation || 1), 1);
+
+    return {
+      familyName: lineage.familyName,
+      deaths: dead.length,
+      ordinaryFamilySize: lineage.ordinaryFamilySize || 0,
+      maxGeneration: maxGen,
+      totalMembers: members.length,
+      lastDeathCause: lastDead ? (lastDead.causeOfDeath || '') : '',
+      updatedAt: new Date().toLocaleString('pt-BR')
+    };
+  }
+
+  function loadLocalRanking() {
+    try {
+      const raw = localStorage.getItem(LOCAL_RANKING_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLocalRanking(list) {
+    try {
+      localStorage.setItem(LOCAL_RANKING_KEY, JSON.stringify(list));
+    } catch (e) {
+      // noop
+    }
+  }
+
+  function mergeIntoLocalRanking(snapshot) {
+    if (!snapshot || !snapshot.familyName) return loadLocalRanking();
+    const list = loadLocalRanking();
+    const key = snapshot.familyName.trim().toLowerCase();
+    const idx = list.findIndex(item => String(item.familyName).trim().toLowerCase() === key);
+    if (idx >= 0) {
+      list[idx] = {
+        familyName: snapshot.familyName,
+        deaths: Math.max(list[idx].deaths || 0, snapshot.deaths),
+        ordinaryFamilySize: Math.max(list[idx].ordinaryFamilySize || 0, snapshot.ordinaryFamilySize),
+        maxGeneration: Math.max(list[idx].maxGeneration || 1, snapshot.maxGeneration),
+        totalMembers: Math.max(list[idx].totalMembers || 1, snapshot.totalMembers),
+        lastDeathCause: snapshot.lastDeathCause || list[idx].lastDeathCause || '',
+        updatedAt: snapshot.updatedAt
+      };
+    } else {
+      list.push(snapshot);
+    }
+    saveLocalRanking(list);
+    return list;
+  }
+
+  async function syncRanking(lineage) {
+    const snap = buildFamilyRankingSnapshot(lineage);
+    if (!snap) return loadLocalRanking();
+    const localList = mergeIntoLocalRanking(snap);
+    if (typeof fetch === 'function' && global.location && global.location.protocol.startsWith('http')) {
+      try {
+        const resp = await fetch('/api/ranking', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(snap)
+        });
+        if (resp.ok) {
+          const remoteList = await resp.json();
+          if (Array.isArray(remoteList)) {
+            saveLocalRanking(remoteList);
+            return remoteList;
+          }
+        }
+      } catch (e) {
+        // Fallback silencioso para localStorage
+      }
+    }
+    return localList;
+  }
+
+  async function fetchRanking(lineage) {
+    if (lineage && lineage.familyName) {
+      await syncRanking(lineage);
+    }
+    if (typeof fetch === 'function' && global.location && global.location.protocol.startsWith('http')) {
+      try {
+        const resp = await fetch('/api/ranking');
+        if (resp.ok) {
+          const remoteList = await resp.json();
+          if (Array.isArray(remoteList)) {
+            saveLocalRanking(remoteList);
+            return remoteList;
+          }
+        }
+      } catch (e) {
+        // Fallback silencioso
+      }
+    }
+    return loadLocalRanking();
+  }
+
+  global.LineageSystem = {
+    HEIR_RELATIONS,
+    SUGGESTED_NAMES,
+    SUGGESTED_SURNAMES,
+    loadLineage,
+    saveLineage,
+    clearLineage,
+    upsertMember,
+    recordOrdinaryLife,
+    computeHeritageFromAncestor,
+    getLatestAncestor,
+    getDeadAncestors,
+    buildGenerationsMap,
+    syncRanking,
+    fetchRanking
+  };
+})(window);

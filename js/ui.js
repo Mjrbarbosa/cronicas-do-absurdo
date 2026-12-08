@@ -1,0 +1,914 @@
+/* ==========================================================================
+   CRÔNICAS 3.5 — Interface Web, Mapa 5x5 Interativo e Árvore Genealógica
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const els = {};
+  let setupContext = {
+    isHeir: false,
+    ancestorId: null
+  };
+
+  function cacheDom() {
+    const ids = [
+      'oneshotHeader', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
+      'setupScreen', 'setupModeBadge', 'setupTitle', 'setupDesc', 'heirBanner',
+      'charForm', 'inputName', 'inputSurname', 'btnRandName', 'btnRandSurname',
+      'relationRow', 'selectRelation', 'selectRace',
+      'racePreview', 'btnStartAdventure', 'btnStartOrdinaryFromSetup',
+      'gameLayout', 'sheetName', 'sheetSubtitle', 'sheetGen',
+      'statHp', 'hpBar', 'statAc', 'statBab', 'statGold',
+      'statLevel', 'statXpText', 'xpBar',
+      'abilitiesGrid', 'savesGrid', 'resourcesBox', 'skillsList',
+      'sceneBadge', 'sceneCoords', 'sceneTitle', 'roomSketch', 'monsterBox', 'monsterName',
+      'monsterStats', 'monsterHpBar', 'sceneNarrative', 'chronicleDetails', 'chronicleSummary', 'chronicleText', 'sceneHint', 'choiceCards',
+      'diceTray', 'diceVisual', 'diceNumber', 'diceLabel', 'diceMath', 'diceVerdict',
+      'mapTitle', 'mapViewport', 'mapGrid', 'gameLog',
+      'treeModal', 'treeBackdrop', 'btnCloseTree', 'btnResetLineage',
+      'treeFamilySubtitle', 'treeContainer',
+      'rankingModal', 'rankingBackdrop', 'btnCloseRanking', 'rankDeathsList', 'rankOrdinaryList'
+    ];
+    ids.forEach(id => {
+      els[id] = document.getElementById(id);
+    });
+  }
+
+  function populateSelectors() {
+    els.selectRace.innerHTML = '';
+    Object.values(global.DnD35.RACES).forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r.id;
+      opt.textContent = r.name;
+      els.selectRace.appendChild(opt);
+    });
+
+    els.selectRelation.innerHTML = '';
+    global.LineageSystem.HEIR_RELATIONS.forEach(rel => {
+      const opt = document.createElement('option');
+      opt.value = rel.label;
+      opt.textContent = rel.label;
+      els.selectRelation.appendChild(opt);
+    });
+
+    updateRaceClassPreviews();
+  }
+
+  function updateRaceClassPreviews() {
+    const r = global.DnD35.RACES[els.selectRace.value];
+    els.racePreview.textContent = r ? `${r.traitName}: ${r.traitDesc}` : '';
+  }
+
+  function pickRandomName() {
+    return global.StoryData.pickRandom(global.LineageSystem.SUGGESTED_NAMES);
+  }
+
+  function pickRandomSurname() {
+    return global.StoryData.pickRandom(global.LineageSystem.SUGGESTED_SURNAMES);
+  }
+
+  function openSetup({ isHeir, ancestorId } = {}) {
+    setupContext = {
+      isHeir: Boolean(isHeir),
+      ancestorId: ancestorId || null
+    };
+
+    els.setupScreen.classList.remove('hidden');
+    els.gameLayout.classList.add('hidden');
+
+    const lineage = global.GameEngine.state.lineage;
+    els.inputName.value = pickRandomName();
+
+    if (setupContext.isHeir && setupContext.ancestorId) {
+      const ancestor = lineage.members.find(m => m.id === setupContext.ancestorId);
+      const heritage = global.LineageSystem.computeHeritageFromAncestor(ancestor);
+      els.setupModeBadge.textContent = `Sucessão Familiar • Geração ${(ancestor.generation || 1) + 1}`;
+      els.setupTitle.textContent = `Herdeiro da Casa ${ancestor.surname}`;
+      els.setupDesc.textContent = `Continue a árvore genealógica a partir de ${ancestor.name} ${ancestor.surname} (${ancestor.className} Nv.${ancestor.level}).`;
+      els.inputSurname.value = ancestor.surname;
+      els.relationRow.classList.remove('hidden');
+      els.heirBanner.classList.remove('hidden');
+      els.heirBanner.innerHTML = `<strong>Legado Herdado:</strong> ${heritage.label}${heritage.relic ? ` • <strong>Relíquia:</strong> ${heritage.relic.name}` : ''}`;
+      els.btnStartAdventure.textContent = 'Assumir o Manto & Iniciar One-Shot →';
+    } else {
+      els.setupModeBadge.textContent = 'Nova Linhagem';
+      els.setupTitle.textContent = 'Forje seu Aventureiro';
+      els.setupDesc.textContent = 'Cada jornada gera um mapa inédito, encontros crescentes pelo seu nível e uma história moldada pelas suas cartas de escolha.';
+      els.inputSurname.value = lineage.familyName || pickRandomSurname();
+      els.relationRow.classList.add('hidden');
+      els.heirBanner.classList.add('hidden');
+      els.btnStartAdventure.textContent = 'Iniciar One-Shot 5x5 →';
+    }
+  }
+
+  let lastAnimatedRollId = null;
+  let diceTimer = null;
+
+  function renderAll() {
+    const st = global.GameEngine.state;
+    if (st.mode === 'setup') {
+      els.setupScreen.classList.remove('hidden');
+      els.gameLayout.classList.add('hidden');
+      return;
+    }
+
+    els.setupScreen.classList.add('hidden');
+    els.gameLayout.classList.remove('hidden');
+
+    if (st.mode === 'ordinary') {
+      els.oneshotHeader.textContent = 'Modo Vida Comum • Nível 0 (Plebeu)';
+    } else if (st.theme) {
+      els.oneshotHeader.textContent = `One-Shot: ${st.theme.title}${st.theme.isDark ? ' (Escuro)' : ''}`;
+    }
+
+    renderSheet();
+    renderScene();
+    renderRoomSketch();
+    renderDiceTray();
+    renderMap();
+    renderLog();
+  }
+
+  function renderDiceTray() {
+    const roll = global.GameEngine.state.lastRoll;
+    if (!roll || !els.diceTray) return;
+    if (roll.id === lastAnimatedRollId) return;
+    lastAnimatedRollId = roll.id;
+
+    els.diceTray.classList.remove('hidden', 'result-success', 'result-fail', 'result-crit');
+    els.diceVisual.classList.remove('rolling', 'landed');
+    void els.diceVisual.offsetWidth; // força reflow para reiniciar animação
+    els.diceVisual.classList.add('rolling');
+
+    els.diceLabel.textContent = roll.label || 'Rolagem d20';
+    els.diceMath.textContent = 'Rolando 1d20...';
+    els.diceVerdict.textContent = '';
+
+    if (diceTimer) clearInterval(diceTimer);
+    let ticks = 0;
+    diceTimer = setInterval(() => {
+      ticks += 1;
+      els.diceNumber.textContent = String(Math.floor(Math.random() * 20) + 1);
+      if (ticks >= 10) {
+        clearInterval(diceTimer);
+        diceTimer = null;
+        els.diceVisual.classList.remove('rolling');
+        els.diceVisual.classList.add('landed');
+        els.diceNumber.textContent = String(roll.d20);
+        els.diceMath.textContent = `d20 (${roll.d20}) ${global.DnD35.formatMod(roll.bonus)} = ${roll.total}  vs  ${roll.dc}`;
+        if (roll.isCrit) {
+          els.diceVerdict.textContent = '✦ CRÍTICO NATURAL (20)!';
+          els.diceTray.classList.add('result-crit');
+        } else if (roll.isFumble) {
+          els.diceVerdict.textContent = '✖ FALHA CRÍTICA (1)!';
+          els.diceTray.classList.add('result-fail');
+        } else if (roll.success) {
+          els.diceVerdict.textContent = '✓ SUCESSO';
+          els.diceTray.classList.add('result-success');
+        } else {
+          els.diceVerdict.textContent = '✖ FALHA';
+          els.diceTray.classList.add('result-fail');
+        }
+      }
+    }, 52);
+  }
+
+  function renderRoomSketch() {
+    const st = global.GameEngine.state;
+    if (!els.roomSketch) return;
+    if (!st.map || st.mode === 'ordinary' || st.mode === 'death' || st.mode === 'victory') {
+      els.roomSketch.classList.add('hidden');
+      return;
+    }
+
+    const { x, y } = st.map.playerPos;
+    const cell = st.map.grid[y][x];
+    const dark = global.GameEngine.isInDarkness();
+    const torchLit = st.character && st.character.torchLit && st.character.torchTurns > 0;
+    const biome = (st.theme && st.theme.biome) || 'caverna';
+
+    els.roomSketch.classList.remove('hidden');
+
+    if (dark) {
+      els.roomSketch.innerHTML = `
+        <svg viewBox="0 0 420 155" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="155" fill="#0d0a08" />
+          <circle cx="210" cy="78" r="24" fill="#1d1510" />
+          <circle cx="210" cy="78" r="6" fill="#7c634a" />
+          <text x="210" y="128" text-anchor="middle" fill="#8b735c" font-family="Georgia, serif" font-size="12" font-style="italic">
+            Escuridão absoluta — acenda uma tocha para enxergar as paredes e caminhos
+          </text>
+        </svg>
+      `;
+      return;
+    }
+
+    // Paleta de acordo com o bioma
+    const palettes = {
+      caverna: { bg: '#261e19', floor: '#3b3027', wall: '#5e4b3c', accent: '#c9934c' },
+      floresta: { bg: '#1a261c', floor: '#2b3d2b', wall: '#476342', accent: '#9bc487' },
+      torre: { bg: '#1e1c29', floor: '#2f2c40', wall: '#575073', accent: '#b7a4e6' },
+      forte: { bg: '#26211d', floor: '#3c342d', wall: '#6b5b4e', accent: '#d6a45c' },
+      ruinas: { bg: '#2e2418', floor: '#4a3b27', wall: '#876d49', accent: '#e3be76' }
+    };
+    const pal = palettes[biome] || palettes.caverna;
+
+    // Portas reais da sala atual (N, S, L, O)
+    const doorN = cell.exits.N ? `<rect x="184" y="14" width="52" height="16" fill="${pal.floor}" />` : '';
+    const doorS = cell.exits.S ? `<rect x="184" y="125" width="52" height="16" fill="${pal.floor}" />` : '';
+    const doorO = cell.exits.O ? `<rect x="70" y="60" width="16" height="36" fill="${pal.floor}" />` : '';
+    const doorL = cell.exits.L ? `<rect x="334" y="60" width="16" height="36" fill="${pal.floor}" />` : '';
+
+    // Detalhe central conforme o tipo de sala
+    let centerProp = '';
+    if (cell.type === 'boss') {
+      centerProp = `<circle cx="210" cy="78" r="22" fill="none" stroke="#c94a4a" stroke-width="2" stroke-dasharray="4 3" /><text x="210" y="84" text-anchor="middle" fill="#e87a7a" font-size="18">☠</text>`;
+    } else if (cell.type === 'shrine') {
+      centerProp = `<circle cx="210" cy="78" r="18" fill="rgba(94,163,118,0.22)" stroke="#7cc796" stroke-width="2" /><text x="210" y="83" text-anchor="middle" fill="#a8e6bd" font-size="15">✦</text>`;
+    } else if (cell.type === 'merchant') {
+      centerProp = `<rect x="196" y="66" width="28" height="22" rx="3" fill="#6b4b28" stroke="#e0b25c" stroke-width="1.5" /><text x="210" y="82" text-anchor="middle" fill="#f7d68b" font-size="13">◈</text>`;
+    } else if (cell.type === 'echo') {
+      centerProp = `<polygon points="210,58 226,78 210,98 194,78" fill="rgba(165,132,232,0.25)" stroke="#cbb5ff" stroke-width="1.5" />`;
+    } else if (cell.type === 'trap') {
+      centerProp = `<path d="M196 68 L224 88 M224 68 L196 88" stroke="#c96b5b" stroke-width="2" opacity="0.7" />`;
+    }
+
+    const torchHalo = torchLit
+      ? `<circle cx="210" cy="78" r="88" fill="url(#torchGlow)" />`
+      : '';
+
+    els.roomSketch.innerHTML = `
+      <svg viewBox="0 0 420 155" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="torchGlow">
+            <stop offset="0%" stop-color="#ffb85c" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#ffb85c" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="420" height="155" fill="${pal.bg}" />
+        <!-- Paredes e piso da sala -->
+        <rect x="78" y="22" width="264" height="111" rx="6" fill="${pal.floor}" stroke="${pal.wall}" stroke-width="8" />
+        ${doorN}${doorS}${doorO}${doorL}
+        <!-- Detalhes sutis de piso -->
+        <line x1="120" y1="45" x2="155" y2="45" stroke="${pal.wall}" stroke-opacity="0.35" />
+        <line x1="270" y1="112" x2="310" y2="112" stroke="${pal.wall}" stroke-opacity="0.35" />
+        ${torchHalo}
+        ${centerProp}
+        <!-- Marcador do aventureiro -->
+        <circle cx="210" cy="78" r="7" fill="${pal.accent}" stroke="#fff5dc" stroke-width="2" />
+        <!-- Rótulos sutis -->
+        <text x="16" y="22" fill="#cbb79b" font-family="Georgia, serif" font-size="11">${cell.roomTitle || 'Sala'}</text>
+        <text x="404" y="22" text-anchor="end" fill="#cbb79b" font-family="Georgia, serif" font-size="11">${torchLit ? '🔥 Tocha Acesa' : (st.theme && st.theme.isDark ? '🌑 Escuro' : '☀ Visível')}</text>
+      </svg>
+    `;
+  }
+
+  function renderSheet() {
+    const st = global.GameEngine.state;
+    const char = st.character;
+
+    if (!char || st.mode === 'ordinary') {
+      els.sheetName.textContent = char ? `${char.name} ${char.surname}` : 'Cidadão Comum';
+      els.sheetSubtitle.textContent = st.ordinaryState ? `${st.ordinaryState.lifeTag} • Nível 0` : 'Nível 0 • Plebeu';
+      els.sheetGen.textContent = char ? `Ger. ${char.generation || 1}` : 'Em Paz';
+      els.statHp.textContent = char ? `${char.hp} / ${char.maxHp}` : '6 / 6';
+      els.hpBar.style.width = '100%';
+      els.statAc.textContent = '10';
+      els.statBab.textContent = '+0';
+      els.statGold.textContent = `${char ? char.gold : 0} PO`;
+      els.statLevel.textContent = '0';
+      els.statXpText.textContent = 'Vida Comum';
+      els.xpBar.style.width = char ? `${Math.min(100, ((char.age || 18) / (char.maxAge || 72)) * 100)}%` : '25%';
+      els.abilitiesGrid.innerHTML = `<div class="ab-box"><span class="ab-name">IDADE</span><span class="ab-mod">${char ? char.age : 18}</span><span class="ab-score">/${char ? char.maxAge : 72}</span></div>`;
+      els.savesGrid.innerHTML = '';
+      els.resourcesBox.innerHTML = `
+        <div>⏳ Idade: <strong>${char ? char.age : 18} / ${char ? char.maxAge : 72} anos</strong></div>
+        <div>⚒ Ofício: <strong>${st.ordinaryState ? st.ordinaryState.lifeTag : 'Cidadão'}</strong></div>
+        <div>⚔ Arma: <strong>${char && char.equippedWeapon ? char.equippedWeapon.name : 'Mãos Nuas'}</strong></div>
+        <div>🍖 Rações: <strong>${char ? char.rations : 0}</strong> • 🔥 Tochas: <strong>${char ? char.torches : 0}</strong></div>
+        <div class="muted small">A vida segue ano a ano até a morte — ou até você entrar na Taverna!</div>
+      `;
+      const dOrd = char ? global.DnD35.getDerivedStats(char) : null;
+      els.skillsList.innerHTML = dOrd
+        ? Object.values(global.DnD35.SKILLS).map(sk => `
+            <div class="skill-item">
+              <span>${sk.name}</span>
+              <strong>${global.DnD35.formatMod(dOrd.skills[sk.id])}</strong>
+            </div>
+          `).join('')
+        : '';
+      return;
+    }
+
+    const d = global.DnD35.getDerivedStats(char);
+    els.sheetName.textContent = `${char.name} ${char.surname}`;
+    els.sheetSubtitle.textContent = `${d.race.name} • ${d.cls.name}`;
+    els.sheetGen.textContent = `Ger. ${char.generation || 1}`;
+
+    const hpPct = Math.max(0, Math.min(100, (char.hp / char.maxHp) * 100));
+    els.statHp.textContent = `${Math.max(0, char.hp)} / ${char.maxHp}`;
+    els.hpBar.style.width = `${hpPct}%`;
+
+    els.statAc.textContent = `${d.ac}`;
+    els.statBab.textContent = global.DnD35.formatMod(d.bab);
+    els.statGold.textContent = `${char.gold} PO`;
+
+    els.statLevel.textContent = `${char.level}`;
+    els.statXpText.textContent = `${char.xp} / ${d.nextLevelXp} XP`;
+    els.xpBar.style.width = `${Math.min(100, (char.xp / d.nextLevelXp) * 100)}%`;
+
+    els.abilitiesGrid.innerHTML = global.DnD35.ABILITIES.map(ab => `
+      <div class="ab-box">
+        <span class="ab-name">${ab.abbr}</span>
+        <span class="ab-mod">${global.DnD35.formatMod(d.mods[ab.key])}</span>
+        <span class="ab-score">${char.abilities[ab.key]}</span>
+      </div>
+    `).join('');
+
+    els.savesGrid.innerHTML = `
+      <div class="save-pill">Fortitude<strong>${global.DnD35.formatMod(d.fort)}</strong></div>
+      <div class="save-pill">Reflexos<strong>${global.DnD35.formatMod(d.ref)}</strong></div>
+      <div class="save-pill">Vontade<strong>${global.DnD35.formatMod(d.will)}</strong></div>
+    `;
+
+    const isCaster = global.DnD35.isSpellcaster(char.classId);
+    const availSpells = isCaster ? global.DnD35.getAvailableSpells(char) : [];
+    const prepNames = (char.preparedSpells || []).map(id => {
+      const s = availSpells.find(x => x.id === id);
+      return s ? s.name : id;
+    });
+
+    const hungerVal = char.hunger ?? 85;
+    const energyVal = char.energy ?? 90;
+
+    els.resourcesBox.innerHTML = `
+      <div>⏳ Idade: <strong>${char.age || 18} / ${char.maxAge || 75} anos</strong></div>
+      <div>🍖 Saciedade: <strong style="color:${hungerVal <= 20 ? '#8f2a2a' : 'inherit'}">${hungerVal}%</strong> • Rações: <strong>${char.rations || 0}</strong></div>
+      <div>⛺ Descanso: <strong style="color:${energyVal <= 20 ? '#8f2a2a' : 'inherit'}">${energyVal}%</strong></div>
+      <div>🔥 Tochas: <strong>${char.torches || 0}</strong>${char.torchLit && char.torchTurns > 0 ? ` <span style="color:#a85c14;">(Acesa: ${char.torchTurns}t)</span>` : ''}</div>
+      ${char.disease ? `<div style="color:#8f2a2a;">☣ Doença: <strong>${char.disease.name}</strong></div>` : ''}
+      <div>🧪 Poções de Cura: <strong>${char.potions}</strong></div>
+      ${isCaster
+        ? `<div>📖 Magias (${prepNames.length}/${d.maxSpellSlots}): <strong>${prepNames.length ? prepNames.join(', ') : 'Nenhuma (descanse)'}</strong></div>`
+        : `<div>✦ ${d.cls.specialName}: <strong>${char.specialUses}/${char.maxSpecialUses}</strong></div>`
+      }
+      <div>⚔ Arma: <strong>${d.weapon.name}</strong> (1d${d.weapon.die}, ${global.DnD35.formatMod(d.attackBonus)} atk)</div>
+      <div>🛡 Proteção: <strong>${d.armor.name}</strong> (+${d.armor.acBonus} CA)</div>
+      ${char.relic ? `<div>👑 Relíquia: <strong>${char.relic.name}</strong></div>` : ''}
+      ${char.heritageNote ? `<div class="muted small">❖ ${char.heritageNote}</div>` : ''}
+    `;
+
+    els.skillsList.innerHTML = Object.values(global.DnD35.SKILLS).map(sk => `
+      <div class="skill-item">
+        <span>${sk.name}</span>
+        <strong>${global.DnD35.formatMod(d.skills[sk.id])}</strong>
+      </div>
+    `).join('');
+  }
+
+  function renderScene() {
+    const st = global.GameEngine.state;
+    const sc = st.currentScene;
+    if (!sc) return;
+
+    els.sceneBadge.textContent = sc.badge || 'Cena';
+    els.sceneBadge.className = `pill pill-${sc.badgeType || 'story'}`;
+    els.sceneTitle.textContent = sc.title;
+    els.sceneNarrative.textContent = sc.narrative;
+    els.sceneHint.textContent = sc.hint || '';
+
+    // Atualiza o bloco "História até aqui" desenhado pelas escolhas
+    const chronicle = st.storyChronicle || [];
+    if (els.chronicleDetails && chronicle.length > 0) {
+      els.chronicleDetails.classList.remove('hidden');
+      els.chronicleSummary.textContent = `📜 História desenhada pelas suas escolhas (${chronicle.length} marco${chronicle.length > 1 ? 's' : ''})`;
+      els.chronicleText.innerHTML = chronicle.map(line => `<p>• ${line}</p>`).join('');
+    } else if (els.chronicleDetails) {
+      els.chronicleDetails.classList.add('hidden');
+    }
+
+    if (st.map && st.mode !== 'ordinary') {
+      const p = st.map.playerPos;
+      els.sceneCoords.textContent = `Posição (${p.x + 1}, ${p.y + 1}) • Turno ${st.turnCount}`;
+    } else {
+      els.sceneCoords.textContent = 'Crônica Livre';
+    }
+
+    if (sc.monster) {
+      els.monsterBox.classList.remove('hidden');
+      els.monsterName.textContent = `${sc.monster.name} (ND ${sc.monster.cr})`;
+      els.monsterStats.textContent = `PV ${Math.max(0, sc.monster.hp)}/${sc.monster.maxHp} • CA ${sc.monster.ac}`;
+      const pct = Math.max(0, Math.min(100, (sc.monster.hp / sc.monster.maxHp) * 100));
+      els.monsterHpBar.style.width = `${pct}%`;
+    } else {
+      els.monsterBox.classList.add('hidden');
+    }
+
+    const cardSuits = {
+      combat: { icon: '⚔', label: 'Ação de Combate' },
+      danger: { icon: '☠', label: 'Perigo' },
+      skill: { icon: '🎲', label: 'Perícia' },
+      safe: { icon: '⛺', label: 'Ação Segura' },
+      heal: { icon: '✚', label: 'Vitalidade' },
+      lineage: { icon: '❖', label: 'Arcano & Linhagem' },
+      move: { icon: '🧭', label: 'Exploração' },
+      backtrack: { icon: '↺', label: 'Retorno' },
+      gold: { icon: '◈', label: 'Recurso' },
+      story: { icon: '✒', label: 'Escolha' }
+    };
+
+    els.choiceCards.innerHTML = '';
+    (sc.cards || []).forEach((card, index) => {
+      const kind = card.kind || 'story';
+      const suit = cardSuits[kind] || cardSuits.story;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `choice-card kind-${kind}`;
+      btn.style.animationDelay = `${index * 45}ms`;
+      if (card.disabled) btn.disabled = true;
+      btn.innerHTML = `
+        <div class="playing-card-frame">
+          <div class="playing-card-head">
+            <span class="card-suit-pip" aria-hidden="true">${suit.icon}</span>
+            <span class="card-tag">${card.tag || suit.label}</span>
+          </div>
+          <div class="playing-card-emblem" aria-hidden="true">
+            <span class="emblem-ring">${suit.icon}</span>
+          </div>
+          <div class="playing-card-body">
+            <span class="card-title">${card.title}</span>
+            <span class="card-divider" aria-hidden="true">— ❖ —</span>
+            <span class="card-desc">${card.desc || ''}</span>
+          </div>
+          <div class="playing-card-foot">
+            <span class="card-foot-label">${card.disabled ? 'Indisponível' : 'Jogar Carta'}</span>
+            <span class="card-suit-pip small-pip" aria-hidden="true">${suit.icon}</span>
+          </div>
+        </div>
+      `;
+      btn.addEventListener('click', () => handleCardAction(card.action));
+      els.choiceCards.appendChild(btn);
+    });
+  }
+
+  function handleCardAction(action) {
+    if (!action) return;
+    const eng = global.GameEngine;
+
+    if (action.type === 'move') {
+      eng.moveInDirection(action.dir);
+      renderAll();
+    } else if (action.type === 'event_choice') {
+      eng.resolveEventChoice(action);
+      renderAll();
+    } else if (action.type === 'leave_event') {
+      eng.leaveEvent(action);
+      renderAll();
+    } else if (action.type === 'combat_action') {
+      eng.resolveCombatAction(action.move, action.spellId);
+      renderAll();
+    } else if (action.type === 'awaken_class') {
+      eng.confirmClassAwakening(action.classId, action.cell);
+      renderAll();
+    } else if (action.type === 'toggle_torch') {
+      eng.toggleTorch();
+      renderAll();
+    } else if (action.type === 'eat_ration') {
+      eng.eatRation();
+      renderAll();
+    } else if (action.type === 'camp_rest') {
+      eng.campAndRest();
+      renderAll();
+    } else if (action.type === 'cure_disease_potion') {
+      eng.cureDiseaseWithPotion();
+      renderAll();
+    } else if (action.type === 'cast_explore_spell') {
+      eng.castExploreSpell(action.spellId);
+      renderAll();
+    } else if (action.type === 'prepare_spell_slot') {
+      eng.prepareSpellSlot(action.spellId);
+      renderAll();
+    } else if (action.type === 'finish_spell_prep') {
+      eng.finishSpellPrep();
+      renderAll();
+    } else if (action.type === 'use_potion') {
+      eng.usePotionExplore();
+      renderAll();
+    } else if (action.type === 'start_next_oneshot') {
+      eng.startOneShot(true);
+      renderAll();
+    } else if (action.type === 'download_prologue') {
+      downloadMemberPrologue(action.memberId);
+    } else if (action.type === 'open_heir_creation') {
+      const char = eng.state.character;
+      if (action.retired && char) {
+        char.status = 'retired';
+        global.LineageSystem.upsertMember(eng.state.lineage, char);
+      }
+      openSetup({ isHeir: true, ancestorId: char ? char.id : null });
+    } else if (action.type === 'start_ordinary_life') {
+      eng.startOrdinaryLife();
+      renderAll();
+    } else if (action.type === 'ordinary_choice') {
+      const res = eng.resolveOrdinaryChoice(action.choice);
+      if (res && res.openSetup) {
+        const latest = global.LineageSystem.getLatestAncestor(eng.state.lineage);
+        openSetup(latest ? { isHeir: true, ancestorId: latest.id } : {});
+      } else {
+        renderAll();
+      }
+    } else if (action.type === 'return_to_setup') {
+      const latest = global.LineageSystem.getLatestAncestor(eng.state.lineage);
+      openSetup(latest ? { isHeir: true, ancestorId: latest.id } : {});
+    }
+  }
+
+  function renderMap() {
+    const st = global.GameEngine.state;
+    els.mapGrid.innerHTML = '';
+
+    if (!st.map || st.mode === 'ordinary') {
+      if (els.mapTitle) els.mapTitle.textContent = 'Mapa';
+      els.mapGrid.classList.remove('large-map');
+      els.mapGrid.style.gridTemplateColumns = '1fr';
+      els.mapGrid.innerHTML = '<div style="padding:24px;text-align:center;color:#9aa3b8;font-size:0.84rem;">No Modo Vida Comum não há masmorra — apenas suas escolhas de vida.</div>';
+      return;
+    }
+
+    const size = st.map.size;
+    const dark = global.GameEngine.isInDarkness();
+    if (els.mapTitle) els.mapTitle.textContent = `Mapa ${size}x${size}${dark ? ' • 🌑 Escuro' : ''}`;
+
+    if (size > 5) {
+      const cellPx = size >= 20 ? 28 : 32;
+      els.mapGrid.classList.add('large-map');
+      els.mapGrid.style.gridTemplateColumns = `repeat(${size}, ${cellPx}px)`;
+    } else {
+      els.mapGrid.classList.remove('large-map');
+      els.mapGrid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+    }
+
+    const canWalk = st.mode === 'playing' && (!st.currentScene || !st.currentScene.locked);
+    const { x: px, y: py } = st.map.playerPos;
+    let currentEl = null;
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const cell = st.map.grid[y][x];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'map-cell';
+
+        const isCurrent = x === px && y === py;
+        const adjDir = canWalk ? global.MapEngine.getAdjacentDirection(st.map, x, y) : null;
+
+        if (dark && !isCurrent) {
+          // No escuro sem tocha: não enxerga salas vizinhas nem caminhos!
+          btn.classList.add('pitch-dark');
+          btn.textContent = '';
+          btn.title = adjDir ? 'Escuro — clique para tatear nesta direção' : 'Escuridão total (acenda uma tocha)';
+          if (adjDir) {
+            btn.classList.add('clickable');
+            btn.addEventListener('click', () => {
+              global.GameEngine.moveInDirection(adjDir);
+              renderAll();
+            });
+          }
+        } else if (!cell.seen && !cell.visited) {
+          btn.classList.add('fog');
+          btn.textContent = '·';
+          btn.title = 'Sala desconhecida';
+        } else {
+          // Aplica portas visíveis apenas se não estiver no escuro
+          if (!dark && (cell.visited || isCurrent)) {
+            if (cell.exits.N) btn.classList.add('exit-N');
+            if (cell.exits.S) btn.classList.add('exit-S');
+            if (cell.exits.L) btn.classList.add('exit-L');
+            if (cell.exits.O) btn.classList.add('exit-O');
+          }
+
+          if (isCurrent) {
+            btn.classList.add('current');
+            btn.textContent = dark ? '🌑' : '★';
+            btn.title = dark ? 'Você está no escuro — acenda uma tocha!' : `Você está aqui: ${cell.roomTitle || 'Sala'}`;
+            currentEl = btn;
+          } else if (cell.visited) {
+            btn.classList.add('visited');
+            btn.textContent = getRoomSymbol(cell);
+            btn.title = `${cell.roomTitle || 'Visitada'}${adjDir ? ' (clique para voltar)' : ''}`;
+          } else {
+            btn.classList.add('seen');
+            btn.textContent = cell.type === 'boss' ? '☠' : '?';
+            btn.title = cell.type === 'boss' ? 'Presságio do Chefe Final (clique para entrar)' : 'Sala adjacente desconhecida (clique para explorar)';
+          }
+
+          if (cell.type === 'boss') {
+            btn.classList.add('boss-room');
+          }
+
+          if (adjDir) {
+            btn.classList.add('clickable');
+            btn.addEventListener('click', () => {
+              global.GameEngine.moveInDirection(adjDir);
+              renderAll();
+            });
+          }
+        }
+
+        els.mapGrid.appendChild(btn);
+      }
+    }
+
+    // Centraliza suavemente a câmera na sala do jogador em mapas maiores (10x10 até 25x25)
+    if (size > 5 && currentEl && els.mapViewport) {
+      const targetLeft = currentEl.offsetLeft - (els.mapViewport.clientWidth / 2) + (currentEl.clientWidth / 2);
+      const targetTop = currentEl.offsetTop - (els.mapViewport.clientHeight / 2) + (currentEl.clientHeight / 2);
+      els.mapViewport.scrollTo({
+        left: Math.max(0, targetLeft),
+        top: Math.max(0, targetTop),
+        behavior: 'smooth'
+      });
+    }
+  }
+
+  function getRoomSymbol(cell) {
+    if (cell.type === 'start') return '⌂';
+    if (cell.type === 'boss') return '☠';
+    if (cell.type === 'shrine') return '✦';
+    if (cell.type === 'merchant') return '◈';
+    if (cell.type === 'echo') return '❖';
+    if (cell.cleared) return '✓';
+    return '•';
+  }
+
+  function renderLog() {
+    const logs = global.GameEngine.state.log;
+    els.gameLog.innerHTML = logs.map(item => `
+      <li class="log-${item.kind}">${item.text}</li>
+    `).join('');
+  }
+
+  // ==================== MODAL ÁRVORE GENEALÓGICA ====================
+
+  function openTreeModal() {
+    const lineage = global.GameEngine.state.lineage;
+    const gens = global.LineageSystem.buildGenerationsMap(lineage);
+
+    els.treeFamilySubtitle.textContent = lineage.familyName
+      ? `Casa ${lineage.familyName} • ${lineage.members.length} aventureiro(s) registrado(s)`
+      : 'Nenhum membro registrado ainda — inicie sua primeira jornada!';
+
+    if (!gens.length && (!lineage.ordinaryLives || !lineage.ordinaryLives.length)) {
+      els.treeContainer.innerHTML = '<p class="muted">Sua árvore genealógica começa assim que você criar o primeiro personagem.</p>';
+    } else {
+      let html = '';
+      gens.forEach((g, idx) => {
+        if (idx > 0) {
+          html += '<div class="tree-connector">↓ sucessão da linhagem ↓</div>';
+        }
+        html += `<div class="tree-generation">
+          <div class="tree-gen-title">Geração ${g.generation}</div>
+          <div class="tree-nodes">
+            ${g.members.map(m => {
+              const statusLabel = m.status === 'dead' ? '✝ Caído' : (m.status === 'retired' ? '★ Aposentado' : '● Ativo');
+              return `
+                <div class="tree-node status-${m.status}">
+                  <div class="tree-node-top">
+                    <h4>${m.name} ${m.surname}</h4>
+                    <span class="small muted">${statusLabel}</span>
+                  </div>
+                  <p>${m.raceName} • ${m.className} Nv.${m.level} • ${m.relation}</p>
+                  <p>One-Shots concluídos: <strong>${m.oneshotsCompleted || 0}</strong></p>
+                  ${m.relic ? `<p>👑 Relíquia: <strong>${m.relic.name}</strong></p>` : ''}
+                  ${m.causeOfDeath ? `<p style="color:#ff989e;">Queda: ${m.causeOfDeath}</p>` : ''}
+                  ${m.deeds && m.deeds.length ? `<p class="small">Feitos: ${m.deeds.join(' • ')}</p>` : ''}
+                  ${m.lifePrologue ? `<details class="prologue-details"><summary>📜 Ler Prólogo de Vida</summary><p class="prologue-text">${m.lifePrologue}</p><button type="button" class="btn btn-secondary btn-sm btn-dl-prologue" data-member-id="${m.id}" style="margin-top:8px;">📄 Baixar Prólogo (.TXT)</button></details>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>`;
+      });
+
+      if (lineage.ordinaryLives && lineage.ordinaryLives.length) {
+        html += `<div class="ordinary-archive">
+          <h3>☀ Registros de Vidas Comuns</h3>
+          <div class="tree-nodes">
+            ${lineage.ordinaryLives.map(l => `
+              <div class="tree-node status-alive">
+                <div class="tree-node-top">
+                  <h4>${l.profession}</h4>
+                  <span class="small muted">${l.timestamp}</span>
+                </div>
+                <p>${l.ending}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+      }
+
+      els.treeContainer.innerHTML = html;
+
+      // Liga botões de download de prólogo dentro da Árvore Genealógica
+      els.treeContainer.querySelectorAll('.btn-dl-prologue').forEach(btn => {
+        btn.addEventListener('click', () => {
+          downloadMemberPrologue(btn.getAttribute('data-member-id'));
+        });
+      });
+    }
+
+    els.treeModal.classList.remove('hidden');
+  }
+
+  function downloadTextFile(filename, content) {
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadMemberPrologue(memberId) {
+    const st = global.GameEngine.state;
+    const member = (st.lineage && st.lineage.members || []).find(m => m.id === memberId) || st.character;
+    if (!member) return;
+
+    const chronicleLines = (st.character && st.character.id === member.id && st.storyChronicle && st.storyChronicle.length)
+      ? '\n\n--- MARCOS DA HISTÓRIA ---\n' + st.storyChronicle.map((line, i) => `${i + 1}. ${line}`).join('\n')
+      : '';
+
+    const text = [
+      '==================================================',
+      `CRÔNICAS DO ABSURDO — PRÓLOGO DE VIDA`,
+      '==================================================',
+      `Nome: ${member.name} ${member.surname}`,
+      `Geração: ${member.generation || 1}ª (${member.relation || 'Aventureiro'})`,
+      `Raça / Vocação: ${member.raceName || member.raceId} • ${member.className || 'Sem Classe'} (Nível ${member.level || 0})`,
+      member.causeOfDeath ? `Fim da Jornada: ${member.causeOfDeath}` : '',
+      '',
+      '--- PRÓLOGO ---',
+      member.lifePrologue || 'História ainda em andamento.',
+      chronicleLines,
+      '',
+      '=================================================='
+    ].filter(line => line !== '').join('\n');
+
+    const safeName = `${member.name}_${member.surname}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+    downloadTextFile(`Prologo_${safeName}.txt`, text);
+  }
+
+  function closeTreeModal() {
+    els.treeModal.classList.add('hidden');
+  }
+
+  // ==================== MODAL DE RANKING ====================
+
+  async function openRankingModal() {
+    els.rankingModal.classList.remove('hidden');
+    els.rankDeathsList.innerHTML = '<li class="muted small">Carregando ranking...</li>';
+    els.rankOrdinaryList.innerHTML = '<li class="muted small">Carregando ranking...</li>';
+
+    const list = await global.LineageSystem.fetchRanking(global.GameEngine.state.lineage);
+
+    const byDeaths = list
+      .filter(item => (item.deaths || 0) > 0)
+      .sort((a, b) => (b.deaths - a.deaths) || (b.maxGeneration - a.maxGeneration));
+
+    const byOrdinary = list
+      .filter(item => (item.ordinaryFamilySize || 0) > 0)
+      .sort((a, b) => (b.ordinaryFamilySize - a.ordinaryFamilySize) || (b.totalMembers - a.totalMembers));
+
+    if (!byDeaths.length) {
+      els.rankDeathsList.innerHTML = '<li class="muted small">Nenhuma morte registrada ainda.</li>';
+    } else {
+      els.rankDeathsList.innerHTML = byDeaths.slice(0, 10).map((item, idx) => `
+        <li class="ranking-item ${idx === 0 ? 'top-1' : ''}">
+          <span class="ranking-rank">#${idx + 1}</span>
+          <div class="ranking-main">
+            <strong>Casa ${item.familyName}</strong>
+            <span class="muted small">Ger. ${item.maxGeneration}${item.lastDeathCause ? ' • Última: ' + item.lastDeathCause : ''}</span>
+          </div>
+          <span class="ranking-score">${item.deaths} ☠</span>
+        </li>
+      `).join('');
+    }
+
+    if (!byOrdinary.length) {
+      els.rankOrdinaryList.innerHTML = '<li class="muted small">Nenhuma família nascida no modo Pessoa Normal ainda.</li>';
+    } else {
+      els.rankOrdinaryList.innerHTML = byOrdinary.slice(0, 10).map((item, idx) => `
+        <li class="ranking-item ${idx === 0 ? 'top-1' : ''}">
+          <span class="ranking-rank">#${idx + 1}</span>
+          <div class="ranking-main">
+            <strong>Casa ${item.familyName}</strong>
+            <span class="muted small">Atualizado: ${item.updatedAt || 'agora'}</span>
+          </div>
+          <span class="ranking-score">${item.ordinaryFamilySize} pessoas</span>
+        </li>
+      `).join('');
+    }
+  }
+
+  function closeRankingModal() {
+    els.rankingModal.classList.add('hidden');
+  }
+
+  // ==================== EVENTOS & ATALHOS ====================
+
+  function bindEvents() {
+    els.selectRace.addEventListener('change', updateRaceClassPreviews);
+
+    els.btnRandName.addEventListener('click', () => {
+      els.inputName.value = pickRandomName();
+    });
+    els.btnRandSurname.addEventListener('click', () => {
+      els.inputSurname.value = pickRandomSurname();
+    });
+
+    els.charForm.addEventListener('submit', e => {
+      e.preventDefault();
+      global.GameEngine.startNewCharacter({
+        name: els.inputName.value,
+        surname: els.inputSurname.value,
+        raceId: els.selectRace.value,
+        isHeir: setupContext.isHeir,
+        ancestorId: setupContext.ancestorId,
+        relation: els.selectRelation.value
+      });
+      renderAll();
+    });
+
+    els.btnStartOrdinaryFromSetup.addEventListener('click', () => {
+      global.GameEngine.startOrdinaryLife();
+      renderAll();
+    });
+
+    els.btnOrdinaryLife.addEventListener('click', () => {
+      global.GameEngine.startOrdinaryLife();
+      renderAll();
+    });
+
+    els.btnNewSetup.addEventListener('click', () => {
+      const latest = global.LineageSystem.getLatestAncestor(global.GameEngine.state.lineage);
+      openSetup(latest && latest.status === 'dead' ? { isHeir: true, ancestorId: latest.id } : {});
+    });
+
+    els.btnOpenRanking.addEventListener('click', openRankingModal);
+    els.btnCloseRanking.addEventListener('click', closeRankingModal);
+    els.rankingBackdrop.addEventListener('click', closeRankingModal);
+
+    els.btnOpenTree.addEventListener('click', openTreeModal);
+    els.btnCloseTree.addEventListener('click', closeTreeModal);
+    els.treeBackdrop.addEventListener('click', closeTreeModal);
+
+    els.btnResetLineage.addEventListener('click', () => {
+      if (confirm('Deseja apagar toda a árvore genealógica e começar uma crônica do zero?')) {
+        global.GameEngine.state.lineage = global.LineageSystem.clearLineage();
+        closeTreeModal();
+        openSetup({});
+      }
+    });
+
+    // Navegação por teclado (WASD / Setas) no mapa 5x5
+    document.addEventListener('keydown', e => {
+      if (els.rankingModal && !els.rankingModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeRankingModal();
+        return;
+      }
+      if (els.treeModal && !els.treeModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeTreeModal();
+        return;
+      }
+      if (global.GameEngine.state.mode !== 'playing') return;
+      if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+      const mapKeys = {
+        ArrowUp: 'N', w: 'N', W: 'N',
+        ArrowDown: 'S', s: 'S', S: 'S',
+        ArrowRight: 'L', d: 'L', D: 'L',
+        ArrowLeft: 'O', a: 'O', A: 'O'
+      };
+      const dir = mapKeys[e.key];
+      if (dir) {
+        e.preventDefault();
+        global.GameEngine.moveInDirection(dir);
+        renderAll();
+      }
+    });
+  }
+
+  function boot() {
+    cacheDom();
+    global.GameEngine.init();
+    populateSelectors();
+    bindEvents();
+    openSetup({});
+  }
+
+  document.addEventListener('DOMContentLoaded', boot);
+})(window);

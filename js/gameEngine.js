@@ -1,0 +1,2028 @@
+/* ==========================================================================
+   CRÔNICAS 3.5 — Orquestrador Principal do Jogo
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const state = {
+    mode: 'setup', // 'setup' | 'playing' | 'combat' | 'awakening' | 'spell_prep' | 'victory' | 'death' | 'ordinary'
+    lineage: null,
+    character: null,
+    theme: null,
+    map: null,
+    storyFlags: {},
+    storyChronicle: [],
+    classAffinities: { guerreiro: 0, ladino: 0, clerigo: 0, mago: 0, patrulheiro: 0, bardo: 0 },
+    pendingAwakening: false,
+    usedEventIds: new Set(),
+    currentScene: null,
+    combat: null,
+    ordinaryState: null,
+    log: [],
+    lastRoll: null,
+    turnCount: 0,
+    daysPassed: 0,
+    prevPos: null
+  };
+
+  function isInDarkness() {
+    if (!state.theme || !state.theme.isDark) return false;
+    const char = state.character;
+    if (!char) return false;
+    return !(char.torchLit && char.torchTurns > 0);
+  }
+
+  function init() {
+    state.lineage = global.LineageSystem.loadLineage();
+    return state;
+  }
+
+  function recordStoryBeat(sentence) {
+    if (!sentence) return;
+    if (!state.storyChronicle) state.storyChronicle = [];
+    // Evita duplicata exata consecutiva
+    if (state.storyChronicle[state.storyChronicle.length - 1] !== sentence) {
+      state.storyChronicle.push(sentence);
+    }
+  }
+
+  function weaveStoryMemory(contextType) {
+    const char = state.character;
+    if (!char) return '';
+    const f = state.storyFlags || {};
+    const fragments = [];
+
+    if (contextType === 'boss') {
+      if (f.known_weakness) {
+        fragments.push('O guardião estreita os olhos ao vê-lo: "Então o prisioneiro escapou e revelou minha brecha... isso não o salvará!" (+2 ataque neste duelo)');
+      }
+      if (f.blood_pact) {
+        fragments.push('Ele fareja o ar e sorri sombriamente: "Você carrega o cheiro do Pacto Escarlate. Sua ambição o trouxe direto às minhas mãos."');
+      }
+      if (f.cold_heart) {
+        fragments.push('"Você passou pelos corredores sem estender a mão a ninguém", ecoa a voz dele. "Agora enfrentará o fim sozinho."');
+      }
+      if (char.heritageNote && char.heritageNote.includes('Vínculo de Batalha')) {
+        fragments.push(`Ao seu lado, a promessa do seu ${char.heritageNote} aquece seu punho antes do primeiro golpe.`);
+      }
+      if (char.equippedWeapon && char.equippedWeapon.name === 'Lâmina da Bigorna') {
+        fragments.push('A Lâmina da Bigorna que você mesmo forjou brilha diante do inimigo, pronta para provar seu valor.');
+      }
+      return fragments.length ? '\n\n' + fragments.join('\n') : '';
+    }
+
+    // Para salas normais de história/exploração, escolhe 1 eco vivo das escolhas passadas
+    const echoes = [];
+    if (f.known_weakness) {
+      echoes.push('Pelas paredes, pequenas marcas de giz deixadas pelo cativo que você libertou indicam que você está no caminho certo.');
+    }
+    if (f.blood_pact) {
+      echoes.push('A cicatriz do Pacto Escarlate arde levemente, como se o próprio lugar reconhecesse o preço que você pagou.');
+    }
+    if (f.blessed) {
+      echoes.push('A serenidade das suas escolhas anteriores mantém sua mente clara mesmo entre as sombras.');
+    }
+    if (f.cold_heart) {
+      echoes.push('O silêncio parece mais pesado desde que você deu as costas a quem pediu ajuda.');
+    }
+    if (char.heritageNote && char.heritageNote.includes('Vínculo de Batalha')) {
+      echoes.push(`Lembrar do ${char.heritageNote} renova sua coragem para seguir adiante.`);
+    }
+    if (char.equippedWeapon && char.equippedWeapon.name === 'Lâmina da Bigorna') {
+      echoes.push('O peso familiar da Lâmina da Bigorna em sua mão lembra de onde você veio.');
+    }
+
+    if (!echoes.length) return '';
+    return '\n\n✦ ' + global.StoryData.pickRandom(echoes);
+  }
+
+  function addLog(text, kind) {
+    state.log.unshift({
+      id: Date.now() + Math.random(),
+      text,
+      kind: kind || 'info', // 'info' | 'roll' | 'combat' | 'success' | 'danger' | 'lineage'
+      turn: state.turnCount
+    });
+    if (state.log.length > 60) {
+      state.log.pop();
+    }
+  }
+
+  function pickNextTheme() {
+    const themes = global.StoryData.ONESHOT_THEMES;
+    const played = state.lineage.playedThemeIds || [];
+    const unseen = themes.filter(t => !played.includes(t.id));
+    const pool = unseen.length ? unseen : themes;
+    const chosen = global.StoryData.pickRandom(pool);
+    if (!played.includes(chosen.id)) {
+      played.push(chosen.id);
+      state.lineage.playedThemeIds = played;
+      global.LineageSystem.saveLineage(state.lineage);
+    }
+    return chosen;
+  }
+
+  function startNewCharacter({ name, surname, raceId, isHeir, ancestorId, relation }) {
+    let heritageBonus = null;
+    let generation = 1;
+    let parentId = null;
+    let relic = null;
+    let relLabel = 'Fundador da Linhagem';
+
+    if (isHeir && ancestorId) {
+      const ancestor = state.lineage.members.find(m => m.id === ancestorId);
+      if (ancestor) {
+        heritageBonus = global.LineageSystem.computeHeritageFromAncestor(ancestor);
+        generation = (ancestor.generation || 1) + 1;
+        parentId = ancestor.id;
+        relic = heritageBonus ? heritageBonus.relic : null;
+        relLabel = relation || 'Filho(a) Herdeiro(a)';
+      }
+    }
+
+    const char = global.DnD35.createCharacter({
+      name: name.trim() || 'Aldric',
+      surname: surname.trim() || state.lineage.familyName || 'Valken',
+      raceId,
+      heritageBonus,
+      relic,
+      generation,
+      parentId,
+      relation: relLabel
+    });
+
+    state.character = char;
+    state.storyChronicle = [
+      `${char.name} ${char.surname} partiu sem classe e sem equipamento, pronto(a) para escrever a própria história na linhagem da família.`
+    ];
+    state.classAffinities = { guerreiro: 0, ladino: 0, clerigo: 0, mago: 0, patrulheiro: 0, bardo: 0 };
+    state.pendingAwakening = false;
+    global.LineageSystem.upsertMember(state.lineage, char);
+    startOneShot();
+  }
+
+  function startOneShot(isNextFloor) {
+    const char = state.character;
+    const race = global.DnD35.RACES[char.raceId] || global.DnD35.RACES.humano;
+
+    // Avança o tempo de vida a cada andar / expedição concluída!
+    if (isNextFloor) {
+      const years = race.yearsPerFloor || 5;
+      char.age = (char.age || race.startAge || 18) + years;
+      addLog(`⏳ ${years} anos se passaram entre os andares. ${char.name} agora tem ${char.age} anos.`, 'lineage');
+      if (char.age >= (char.maxAge || race.maxAge || 75)) {
+        triggerDeath(`Velhice aos ${char.age} anos — o tempo finalmente alcançou seu corpo`);
+        return state;
+      }
+    }
+
+    state.theme = pickNextTheme();
+    state.map = global.MapEngine.generateMap(state.theme, char.level);
+    state.storyFlags = {};
+    state.usedEventIds = new Set();
+    state.combat = null;
+    state.turnCount = 1;
+    state.prevPos = null;
+    state.mode = 'playing';
+
+    if (!char.stats) {
+      char.stats = { roomsExplored: 0, monstersDefeated: 0, themesVisited: [], notableFoes: [] };
+    }
+    if (!char.stats.themesVisited.includes(state.theme.title)) {
+      char.stats.themesVisited.push(state.theme.title);
+    }
+
+    // Restaura habilidades especiais no início de cada One-Shot
+    char.specialUses = char.maxSpecialUses;
+    char.hp = Math.max(char.hp, Math.ceil(char.maxHp * 0.8));
+    char.energy = Math.max(char.energy || 0, 85);
+
+    addLog(`Novo Andar iniciado: "${state.theme.title}" — Mapa ${state.map.size}x${state.map.size} (Nível ${char.level}, ${char.age} anos).`, 'lineage');
+    recordStoryBeat(`Adentrou ${state.theme.title} aos ${char.age} anos, decidido(a) a descobrir o que o destino reservava.`);
+    if (char.heritageNote) {
+      addLog(`Legado ativo — ${char.heritageNote}.`, 'lineage');
+    }
+
+    const startCell = state.map.grid[state.map.start.y][state.map.start.x];
+    state.currentScene = buildStartScene(startCell);
+    return state;
+  }
+
+  function buildStartScene(cell) {
+    const lineageHook = state.character.generation > 1
+      ? ` O peso do sobrenome ${state.character.surname} acompanha cada passo seu — a ${state.character.generation}ª geração da linhagem entra em cena.`
+      : '';
+    const zeroHook = state.character.level === 0
+      ? '\n\nVocê começa de mãos vazias, sem classe, sem ouro e sem equipamento. Explore as salas, colete o que puder e deixe suas escolhas despertarem sua verdadeira vocação.'
+      : '';
+    const darkHook = isInDarkness()
+      ? '\n\n🌑 Este local é uma caverna/subterrâneo mergulhado na escuridão! Sem uma tocha acesa, você não enxerga as passagens no mapa — tateie no escuro ou encontre/acenda uma tocha.'
+      : '';
+
+    return {
+      badge: state.character.level === 0 ? 'Início • Nível 0 (Sem Classe)' : 'Início do One-Shot',
+      badgeType: 'story',
+      title: cell.roomTitle,
+      narrative: `${state.theme.hook}\n\n${cell.roomFlavor}${lineageHook}${zeroHook}${darkHook}`,
+      hint: 'Escolha uma direção no Mapa (ou use as setas / WASD) para explorar. Você pode voltar por salas já visitadas sempre que precisar.',
+      cards: buildNavigationCards()
+    };
+  }
+
+  function buildNavigationCards() {
+    const { x, y } = state.map.playerPos;
+    const cell = state.map.grid[y][x];
+    const cards = [];
+    const dark = isInDarkness();
+
+    global.MapEngine.DIRS.forEach(d => {
+      if (cell.exits[d.key]) {
+        const nx = x + d.dx;
+        const ny = y + d.dy;
+        const target = state.map.grid[ny][nx];
+        const statusText = dark
+          ? 'Escuridão total — você tateia a parede sem enxergar o que há adiante.'
+          : (target.visited
+            ? `Voltar para: ${target.roomTitle || 'Sala Explorada'}`
+            : 'Caminho desconhecido (nova carta de história)');
+        cards.push({
+          id: `move_${d.key}`,
+          kind: dark ? 'backtrack' : (target.visited ? 'backtrack' : 'move'),
+          tag: dark ? `No Escuro • ${d.label}` : (target.visited ? `Retornar • ${d.label}` : `Avançar • ${d.label}`),
+          title: dark ? `Tatear para o ${d.label}` : `Seguir para o ${d.label}`,
+          desc: statusText,
+          action: { type: 'move', dir: d.key }
+        });
+      }
+    });
+
+    const char = state.character;
+
+    // Cartas de Tocha (Acender / Apagar)
+    if (char.torchLit && char.torchTurns > 0) {
+      cards.push({
+        id: 'extinguish_torch',
+        kind: 'backtrack',
+        tag: `Tocha Acesa (${char.torchTurns} turnos)`,
+        title: 'Apagar a Tocha',
+        desc: 'Economiza a chama da tocha atual (em cavernas, você voltará a ficar no escuro).',
+        action: { type: 'toggle_torch' }
+      });
+    } else if ((char.torches || 0) > 0 || (char.torchTurns || 0) > 0) {
+      cards.push({
+        id: 'light_torch',
+        kind: 'gold',
+        tag: `Iluminação • ${char.torches || 0} tocha(s)`,
+        title: 'Acender Tocha',
+        desc: 'Ilumina cavernas e revela os caminhos no mapa por 8 turnos.',
+        action: { type: 'toggle_torch' }
+      });
+    }
+
+    // Ações de sobrevivência & preparo disponíveis em qualquer sala livre
+    if (char.rations > 0 && char.hunger < 90) {
+      cards.push({
+        id: 'eat_ration',
+        kind: 'heal',
+        tag: `Alimentação • ${char.rations} ração(ões)`,
+        title: 'Comer Ração de Viagem',
+        desc: 'Restaura +45% de Saciedade e +2 PV imediatamente.',
+        action: { type: 'eat_ration' }
+      });
+    }
+
+    cards.push({
+      id: 'camp_rest',
+      kind: 'safe',
+      tag: global.DnD35.isSpellcaster(char.classId) ? 'Descanso & Preparar Magias' : 'Acampamento • 1 Dia',
+      title: global.DnD35.isSpellcaster(char.classId) ? 'Acampar, Descansar & Preparar Magias' : 'Acampar e Descansar',
+      desc: `Recupera Energia, PV e habilidades (consome 1 ração se tiver)${global.DnD35.isSpellcaster(char.classId) ? ' e permite memorizar seus slots de magia.' : '.'}`,
+      action: { type: 'camp_rest' }
+    });
+
+    if (char.disease && char.potions > 0) {
+      cards.push({
+        id: 'cure_disease_potion',
+        kind: 'heal',
+        tag: `Doença: ${char.disease.name}`,
+        title: 'Usar Poção como Antídoto',
+        desc: `Consome 1 Poção para curar ${char.disease.name} imediatamente.`,
+        action: { type: 'cure_disease_potion' }
+      });
+    }
+
+    // Magias utilitárias preparadas fora de combate (Curar Ferimentos / Curar Doença)
+    if (global.DnD35.isSpellcaster(char.classId) && char.preparedSpells && char.preparedSpells.length) {
+      const avail = global.DnD35.getAvailableSpells(char);
+      const uniqueIds = Array.from(new Set(char.preparedSpells));
+      uniqueIds.forEach(spId => {
+        const sp = avail.find(s => s.id === spId);
+        if (sp && sp.mode === 'any') {
+          const count = char.preparedSpells.filter(id => id === spId).length;
+          cards.push({
+            id: `cast_explore_${sp.id}`,
+            kind: 'lineage',
+            tag: `Magia Preparada (${count}x)`,
+            title: `Conjurar ${sp.name}`,
+            desc: sp.desc,
+            action: { type: 'cast_explore_spell', spellId: sp.id }
+          });
+        }
+      });
+    }
+
+    // Opção de beber poção de cura se ferido
+    if (char.hp < char.maxHp && char.potions > 0) {
+      cards.push({
+        id: 'drink_potion_explore',
+        kind: 'heal',
+        tag: `Item • ${char.potions} restante(s)`,
+        title: 'Beber Poção de Cura',
+        desc: 'Recupera 1d8 + 2 pontos de vida imediatamente antes de seguir.',
+        action: { type: 'use_potion' }
+      });
+    }
+
+    return cards;
+  }
+
+  function applySurvivalStep() {
+    const char = state.character;
+    char.hunger = Math.max(0, (char.hunger ?? 85) - 5);
+    char.energy = Math.max(0, (char.energy ?? 90) - 6);
+
+    // Queima da tocha acesa
+    if (char.torchLit && char.torchTurns > 0) {
+      char.torchTurns -= 1;
+      if (char.torchTurns <= 0) {
+        char.torchLit = false;
+        char.torchTurns = 0;
+        addLog('🌑 Sua tocha se apagou! O ambiente mergulha nas sombras.', 'danger');
+      }
+    }
+
+    if (char.hunger === 0) {
+      char.hp -= 2;
+      addLog('⚠ Fome extrema! Você perde -2 PV por inanição. Coma uma ração!', 'danger');
+      if (char.hp <= 0) {
+        triggerDeath('Inanição — sucumbiu à fome nas profundezas');
+        return false;
+      }
+    } else if (char.hunger <= 20) {
+      addLog('⚠ Você está faminto (-2 em ataques e perícias).', 'danger');
+    }
+
+    if (char.energy === 0) {
+      char.hp -= 1;
+      addLog('⚠ Exaustão severa! Você perde -1 PV e precisa descansar.', 'danger');
+      if (!char.disease && Math.random() < 0.2) {
+        tryInfectCharacter('febre_catacumbas');
+      }
+      if (char.hp <= 0) {
+        triggerDeath('Exaustão extrema — seu corpo não suportou seguir sem descanso');
+        return false;
+      }
+    }
+
+    if (char.disease) {
+      const dmg = char.disease.dmgPerStep || 1;
+      char.hp -= dmg;
+      addLog(`☣ ${char.disease.name} drena -${dmg} PV. Procure cura ou descanse!`, 'danger');
+      if (char.hp <= 0) {
+        triggerDeath(`Doença (${char.disease.name})`);
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  function tryInfectCharacter(preferredId) {
+    const char = state.character;
+    if (char.disease) return false;
+    const derived = global.DnD35.getDerivedStats(char);
+    const disease = preferredId
+      ? (global.DnD35.DISEASES.find(d => d.id === preferredId) || global.DnD35.DISEASES[0])
+      : global.StoryData.pickRandom(global.DnD35.DISEASES);
+    const roll = global.DnD35.rollCheck(derived.fort, disease.dc, `Fortitude vs ${disease.name}`);
+    logRoll(roll);
+    if (!roll.success) {
+      char.disease = Object.assign({}, disease);
+      addLog(`☣ Você contraiu ${disease.name}! ${disease.desc}`, 'danger');
+      return true;
+    }
+    return false;
+  }
+
+  function moveInDirection(dirKey) {
+    if (state.mode !== 'playing') return;
+    if (state.currentScene && state.currentScene.locked) return;
+
+    const oldPos = Object.assign({}, state.map.playerPos);
+    const result = global.MapEngine.movePlayer(state.map, dirKey);
+    if (!result) return;
+
+    state.prevPos = oldPos;
+    state.turnCount += 1;
+
+    // Aplica fome, cansaço e doença ao caminhar
+    if (!applySurvivalStep()) return;
+
+    const cell = result.cell;
+    global.StoryData.generateRoomIdentity(state.theme, cell);
+
+    if (result.wasVisited) {
+      handleRevisitRoom(cell, result.direction);
+    } else {
+      handleNewRoom(cell, result.direction);
+    }
+  }
+
+  function handleRevisitRoom(cell, dirLabel) {
+    addLog(`Retornou para o ${dirLabel}: ${cell.roomTitle} (${cell.x + 1},${cell.y + 1}).`, 'info');
+
+    // Se a sala ainda não foi concluída (ex: recuou de um combate), reabre o desafio!
+    if (!cell.cleared && (cell.type === 'combat' || cell.type === 'boss')) {
+      handleNewRoom(cell, dirLabel);
+      return;
+    }
+
+    // Pequena chance (15%) de encontro errante ao vagar demais em salas comuns já limpas
+    if (cell.type !== 'start' && cell.type !== 'shrine' && cell.visitCount >= 3 && Math.random() < 0.15) {
+      addLog('Um patrulheiro errante surgiu nos corredores já percorridos!', 'danger');
+      startCombatEncounter(cell, false, 'Enquanto você refazia seus passos, passos pesados ecoaram atrás de você — um inimigo errante bloqueou a passagem!');
+      return;
+    }
+
+    const summary = cell.resolvedSummary
+      ? `\n\nMemória do local: ${cell.resolvedSummary}`
+      : '';
+
+    state.currentScene = {
+      badge: 'Sala Revisitada (Retorno)',
+      badgeType: 'safe',
+      title: cell.roomTitle,
+      narrative: `Você retorna com cautela para ${cell.roomTitle}. ${cell.roomFlavor}${summary}`,
+      hint: 'Este trecho já é conhecido. Escolha por onde continuar no mapa 5x5.',
+      cards: buildNavigationCards()
+    };
+  }
+
+  function handleNewRoom(cell, dirLabel) {
+    if (state.character.stats) {
+      state.character.stats.roomsExplored += 1;
+    }
+    addLog(`Explorou ao ${dirLabel}: ${cell.roomTitle} (${cell.x + 1},${cell.y + 1}).`, 'info');
+
+    if (cell.type === 'boss') {
+      const wovenBoss = weaveStoryMemory('boss');
+      recordStoryBeat(`Alcançou o coração de ${state.theme.title} para encarar o guardião final.`);
+      startCombatEncounter(cell, true, `${cell.roomFlavor}${wovenBoss}`);
+      return;
+    }
+
+    if (cell.type === 'combat') {
+      startCombatEncounter(cell, false, `${cell.roomFlavor} Algo se move nas sombras e avança contra você!`);
+      return;
+    }
+
+    if (cell.type === 'trap') {
+      const trap = global.StoryData.pickRandom(global.StoryData.TRAPS);
+      presentEventScene(cell, trap, 'Armadilha', 'danger');
+      return;
+    }
+
+    if (cell.type === 'shrine') {
+      const shrine = global.StoryData.pickRandom(global.StoryData.SHRINES);
+      presentEventScene(cell, shrine, 'Refúgio / Santuário', 'safe');
+      return;
+    }
+
+    if (cell.type === 'merchant') {
+      const merchant = global.StoryData.pickRandom(global.StoryData.MERCHANTS);
+      presentEventScene(cell, merchant, 'Comércio Errante', 'story');
+      return;
+    }
+
+    if (cell.type === 'echo') {
+      presentAncestralEchoScene(cell);
+      return;
+    }
+
+    // Sala de História (Story Event)
+    const available = global.StoryData.STORY_EVENTS.filter(ev => !state.usedEventIds.has(ev.id));
+    const pool = available.length ? available : global.StoryData.STORY_EVENTS;
+    const ev = global.StoryData.pickRandom(pool);
+    state.usedEventIds.add(ev.id);
+    presentEventScene(cell, ev, ev.tag || 'Carta de História', 'story');
+  }
+
+  function presentAncestralEchoScene(cell) {
+    const deadAncestors = global.LineageSystem.getDeadAncestors(state.lineage);
+    const ancestor = deadAncestors.length ? global.StoryData.pickRandom(deadAncestors) : null;
+
+    const text = ancestor
+      ? `${cell.roomFlavor}\n\nEncostado a uma coluna há um marco de pedra com o brasão da família ${state.character.surname}. Um sussurro familiar ecoa na sala — a memória de ${ancestor.name} (${ancestor.className} Nv.${ancestor.level}), que caiu enfrentando ${ancestor.causeOfDeath || 'as sombras'}.`
+      : `${cell.roomFlavor}\n\nVocê encontra um altar antigo gravado com nomes de aventureiros esquecidos. Há espaço em branco para gravar o brasão da casa ${state.character.surname}.`;
+
+    const ev = {
+      id: 'eco_ancestral',
+      title: ancestor ? `Eco de ${ancestor.name} ${ancestor.surname}` : 'O Monólito das Linhagens',
+      text,
+      choices: [
+        {
+          id: 'honrar_linhagem',
+          title: ancestor ? 'Honrar a memória do antecessor' : 'Gravar o nome da sua família',
+          type: 'safe',
+          desc: 'Recebe inspiração ancestral (+PV e +XP).',
+          onSuccess: {
+            text: ancestor
+              ? `Você toca o brasão e promete levar o legado de ${ancestor.name} mais longe. Uma calma firme aquece seu peito.`
+              : `Você entalha o nome ${state.character.name} ${state.character.surname} na pedra. A história da sua linhagem ecoará neste lugar.`,
+            hpDelta: 6,
+            xp: 170,
+            flag: 'blessed',
+            deed: ancestor ? `Honrou o eco de ${ancestor.name}` : 'Gravou o brasão da família no Monólito'
+          }
+        },
+        {
+          id: 'buscar_reliquia',
+          title: 'Vasculhar oferendas ao redor',
+          type: 'skill',
+          skill: 'perceber',
+          dcOffset: 10,
+          desc: 'Procura itens úteis deixados por viajantes anteriores.',
+          onSuccess: {
+            text: 'Entre velas apagadas, você encontra uma poção intacta e moedas antigas.',
+            potions: 1,
+            gold: 25,
+            xp: 140
+          },
+          onFail: {
+            text: 'Apenas cinzas e metal corroído restam ao redor do marco.',
+            xp: 60
+          }
+        }
+      ]
+    };
+
+    presentEventScene(cell, ev, 'Eco de Linhagem', 'lineage');
+  }
+
+  function presentEventScene(cell, ev, badge, badgeType) {
+    const derived = global.DnD35.getDerivedStats(state.character);
+    const level = state.character.level;
+
+    // Contexto dinâmico baseado em escolhas anteriores (a história lembra!)
+    const extraContext = weaveStoryMemory('event');
+
+    const cards = ev.choices.map(ch => {
+      let tag = 'Escolha';
+      let kind = 'story';
+      let dc = null;
+
+      if (ch.type === 'skill') {
+        const sk = global.DnD35.SKILLS[ch.skill];
+        dc = Math.max(9, (level === 0 ? ch.dcOffset - 2 : ch.dcOffset) + Math.floor(level * 0.8));
+        const mod = derived.skills[ch.skill] || 0;
+        tag = `${sk.name} (${global.DnD35.formatMod(mod)}) • CD ${dc}`;
+        kind = 'skill';
+      } else if (ch.type === 'save') {
+        dc = Math.max(9, (level === 0 ? ch.dcOffset - 2 : ch.dcOffset) + Math.floor(level * 0.8));
+        const saveMap = { fort: ['Fortitude', derived.fort], ref: ['Reflexos', derived.ref], will: ['Vontade', derived.will] };
+        const info = saveMap[ch.save];
+        tag = `${info[0]} (${global.DnD35.formatMod(info[1])}) • CD ${dc}`;
+        kind = 'danger';
+      } else if (ch.type === 'buy') {
+        tag = `Custo: ${ch.cost} PO (Você tem ${state.character.gold} PO)`;
+        kind = 'gold';
+      } else if (ch.type === 'combat_trigger') {
+        tag = 'Iniciar Combate';
+        kind = 'combat';
+      } else if (ch.type === 'risk') {
+        tag = 'Sacrifício & Poder';
+        kind = 'danger';
+      } else {
+        tag = 'Ação Segura';
+        kind = 'safe';
+      }
+
+      return {
+        id: ch.id,
+        kind,
+        tag,
+        title: ch.title,
+        desc: ch.desc,
+        disabled: ch.type === 'buy' && state.character.gold < ch.cost,
+        action: { type: 'event_choice', choice: ch, dc, cell, evTitle: ev.title }
+      };
+    });
+
+    // Em mercador ou santuário, permite também sair sem interagir
+    if (cell.type === 'merchant') {
+      cards.push({
+        id: 'leave_merchant',
+        kind: 'safe',
+        tag: 'Seguir Viagem',
+        title: 'Despedir-se do Mascate',
+        desc: 'Guarda seu ouro e libera os caminhos da sala.',
+        action: { type: 'leave_event', cell, summary: 'Passou pelo mascate das profundezas.' }
+      });
+    }
+
+    state.currentScene = {
+      badge,
+      badgeType,
+      title: `${cell.roomTitle} — ${ev.title}`,
+      narrative: `${cell.roomFlavor}\n\n${ev.text}${extraContext}`,
+      hint: 'Escolha uma Carta de Decisão para moldar a história desta sala.',
+      locked: true,
+      cards
+    };
+  }
+
+  function resolveEventChoice(payload) {
+    const { choice, dc, cell, evTitle } = payload;
+    const char = state.character;
+    const derived = global.DnD35.getDerivedStats(char);
+
+    if (choice.type === 'combat_trigger') {
+      startCombatEncounter(cell, false, 'Você aproveita o elemento surpresa e parte para o ataque!');
+      return;
+    }
+
+    if (choice.type === 'buy') {
+      if (char.gold < choice.cost) return;
+      char.gold -= choice.cost;
+      applyOutcome(choice.onSuccess, cell, evTitle, null);
+      return;
+    }
+
+    if (choice.type === 'skill') {
+      bumpAffinityFromSkill(choice.skill);
+      const sk = global.DnD35.SKILLS[choice.skill];
+      const bonus = (derived.skills[choice.skill] || 0) + (state.storyFlags.blessed ? 1 : 0);
+      const roll = global.DnD35.rollCheck(bonus, dc, sk.name);
+      logRoll(roll);
+      const outcome = roll.success ? choice.onSuccess : choice.onFail;
+      applyOutcome(outcome, cell, evTitle, roll);
+      return;
+    }
+
+    if (choice.type === 'save') {
+      const saveMap = { fort: ['Fortitude', derived.fort], ref: ['Reflexos', derived.ref], will: ['Vontade', derived.will] };
+      const info = saveMap[choice.save];
+      const roll = global.DnD35.rollCheck(info[1], dc, info[0]);
+      logRoll(roll);
+      const outcome = roll.success ? choice.onSuccess : choice.onFail;
+      applyOutcome(outcome, cell, evTitle, roll);
+      return;
+    }
+
+    // safe / risk
+    applyOutcome(choice.onSuccess, cell, evTitle, null);
+  }
+
+  function applyOutcome(outcome, cell, evTitle, roll) {
+    const char = state.character;
+    const effects = [];
+
+    if (outcome.hpDelta) {
+      char.hp = Math.min(char.maxHp, char.hp + outcome.hpDelta);
+      effects.push(outcome.hpDelta > 0 ? `+${outcome.hpDelta} PV` : `${outcome.hpDelta} PV`);
+    }
+    if (outcome.healFullFraction) {
+      const healAmt = Math.max(4, Math.round(char.maxHp * outcome.healFullFraction));
+      char.hp = Math.min(char.maxHp, char.hp + healAmt);
+      effects.push(`+${healAmt} PV`);
+    }
+    if (outcome.restoreSpecial) {
+      char.specialUses = char.maxSpecialUses;
+      effects.push('Habilidades recarregadas');
+    }
+    if (outcome.gold) {
+      char.gold += outcome.gold;
+      effects.push(`+${outcome.gold} PO`);
+    }
+    if (outcome.potions) {
+      char.potions += outcome.potions;
+      effects.push(`+${outcome.potions} Poção`);
+    }
+    if (outcome.rations) {
+      char.rations = (char.rations || 0) + outcome.rations;
+      effects.push(`+${outcome.rations} Ração(ões)`);
+    }
+    if (outcome.torches) {
+      char.torches = (char.torches || 0) + outcome.torches;
+      effects.push(`+${outcome.torches} Tocha(s)`);
+    }
+    if (outcome.hungerDelta) {
+      char.hunger = Math.min(100, Math.max(0, (char.hunger ?? 85) + outcome.hungerDelta));
+    }
+    if (outcome.energyDelta) {
+      char.energy = Math.min(100, Math.max(0, (char.energy ?? 90) + outcome.energyDelta));
+    }
+    if (outcome.cureDisease && char.disease) {
+      effects.push(`Curado de ${char.disease.name}`);
+      char.disease = null;
+    }
+    if (outcome.diseaseId) {
+      if (tryInfectCharacter(outcome.diseaseId)) {
+        effects.push(`Contraiu doença!`);
+      }
+    }
+    if (outcome.weaponBonus) {
+      char.weaponBonus += outcome.weaponBonus;
+      effects.push(`+${outcome.weaponBonus} Ataque/Dano`);
+    }
+    if (outcome.armorBonus) {
+      char.armorBonus += outcome.armorBonus;
+      effects.push(`+${outcome.armorBonus} CA`);
+    }
+    if (outcome.grantLoot) {
+      const lootText = grantProgressiveLoot(char);
+      if (lootText) effects.push(lootText);
+    }
+    if (outcome.flag) {
+      state.storyFlags[outcome.flag] = true;
+    }
+    if (outcome.deed && !char.deeds.includes(outcome.deed)) {
+      char.deeds.push(outcome.deed);
+    }
+    if (outcome.xp) {
+      const lvlMsg = grantXp(outcome.xp);
+      effects.push(`+${outcome.xp} XP`);
+      if (lvlMsg) effects.push(lvlMsg);
+    }
+
+    cell.cleared = true;
+    cell.resolvedSummary = outcome.text;
+    recordStoryBeat(`Em ${cell.roomTitle}: ${outcome.text}`);
+
+    if (char.hp <= 0) {
+      triggerDeath(evTitle || 'Armadilha mortal');
+      return;
+    }
+
+    global.LineageSystem.upsertMember(state.lineage, char);
+
+    if (state.pendingAwakening) {
+      presentClassAwakeningScene(cell, outcome.text);
+      return;
+    }
+
+    const rollSummary = roll
+      ? `[d20: ${roll.d20} ${global.DnD35.formatMod(roll.bonus)} = ${roll.total} vs CD ${roll.dc} — ${roll.success ? 'SUCESSO' : 'FALHA'}]\n\n`
+      : '';
+    const effText = effects.length ? `\n\nEfeitos: ${effects.join(' • ')}` : '';
+
+    state.currentScene = {
+      badge: roll ? (roll.success ? 'Sucesso no Teste' : 'Consequência') : 'Desfecho',
+      badgeType: roll ? (roll.success ? 'safe' : 'danger') : 'story',
+      title: cell.roomTitle,
+      narrative: `${rollSummary}${outcome.text}${effText}`,
+      hint: 'Sala concluída! Escolha uma direção no Mapa 5x5 ou nas cartas abaixo para continuar.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  function leaveEvent(payload) {
+    payload.cell.cleared = true;
+    payload.cell.resolvedSummary = payload.summary;
+    state.currentScene = {
+      badge: 'Caminho Livre',
+      badgeType: 'safe',
+      title: payload.cell.roomTitle,
+      narrative: `${payload.summary} Os corredores adiante e atrás de você estão livres.`,
+      hint: 'Escolha para onde ir no mapa 5x5.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  // ==================== COMBATE POR CARTAS D&D 3.5 ====================
+
+  function startCombatEncounter(cell, isBoss, introText) {
+    const monster = global.DnD35.pickMonsterForLevel(state.character.level, isBoss);
+    state.mode = 'combat';
+    state.combat = {
+      cell,
+      monster,
+      isBoss,
+      round: 1,
+      defending: false,
+      inspired: false,
+      lastExchange: introText || `${monster.desc}`
+    };
+
+    addLog(`Combate iniciado contra ${monster.name} (ND ${monster.cr} • PV ${monster.hp} • CA ${monster.ac})!`, 'combat');
+    refreshCombatScene();
+  }
+
+  function refreshCombatScene() {
+    const c = state.combat;
+    const m = c.monster;
+    const char = state.character;
+    const derived = global.DnD35.getDerivedStats(char);
+    const cls = derived.cls;
+
+    const atkModTotal = derived.attackBonus + (c.inspired ? 2 : 0) + (c.isBoss && state.storyFlags.known_weakness ? 2 : 0);
+
+    const cards = [
+      {
+        id: 'combat_attack',
+        kind: 'combat',
+        tag: `Ataque ${global.DnD35.formatMod(atkModTotal)} vs CA ${m.ac}`,
+        title: `Atacar com ${derived.weapon.name}`,
+        desc: `Rola 1d20 ${global.DnD35.formatMod(atkModTotal)}. Dano: 1d${derived.weapon.die} ${global.DnD35.formatMod(derived.damageBonus + (c.inspired ? 2 : 0))}.`,
+        action: { type: 'combat_action', move: 'attack' }
+      }
+    ];
+
+    // Se for classe mágica, exibe as MAGIAS PREPARADAS como cartas individuais!
+    if (global.DnD35.isSpellcaster(char.classId)) {
+      const avail = global.DnD35.getAvailableSpells(char);
+      const counts = {};
+      (char.preparedSpells || []).forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+      const preparedIds = Object.keys(counts);
+
+      if (preparedIds.length > 0) {
+        preparedIds.forEach(spId => {
+          const sp = avail.find(s => s.id === spId);
+          if (!sp) return;
+          cards.push({
+            id: `combat_spell_${sp.id}`,
+            kind: 'lineage',
+            tag: `Magia Preparada (${counts[spId]}x)`,
+            title: `Conjurar ${sp.name}`,
+            desc: sp.desc,
+            action: { type: 'combat_action', move: 'cast_spell', spellId: sp.id }
+          });
+        });
+      } else {
+        cards.push({
+          id: 'combat_no_spells',
+          kind: 'skill',
+          tag: 'Sem Magias Preparadas',
+          title: 'Grimório Vazio',
+          desc: 'Você gastou todas as magias preparadas. Acampe e descanse fora de combate para preparar novos slots!',
+          disabled: true,
+          action: null
+        });
+      }
+    } else {
+      cards.push({
+        id: 'combat_special',
+        kind: 'skill',
+        tag: `${cls.specialName} • ${char.specialUses}/${char.maxSpecialUses} usos`,
+        title: cls.specialName,
+        desc: cls.specialDesc,
+        disabled: char.specialUses <= 0,
+        action: { type: 'combat_action', move: 'special' }
+      });
+    }
+
+    cards.push({
+      id: 'combat_defend',
+      kind: 'safe',
+      tag: '+4 CA neste turno • Contra-ataque leve',
+      title: 'Postura Defensiva Total',
+      desc: 'Aumenta sua CA em +4 até o próximo turno e tenta abrir uma brecha (1d4 de dano garantido).',
+      action: { type: 'combat_action', move: 'defend' }
+    });
+
+    if (char.potions > 0) {
+      cards.push({
+        id: 'combat_potion',
+        kind: 'heal',
+        tag: `Poção • ${char.potions} restante(s)`,
+        title: 'Beber Poção de Cura',
+        desc: 'Recupera 1d8 + 2 PV rapidamente durante o combate.',
+        action: { type: 'combat_action', move: 'potion' }
+      });
+    }
+
+    if (state.prevPos && !c.isBoss) {
+      cards.push({
+        id: 'combat_flee',
+        kind: 'backtrack',
+        tag: 'Recuar no Mapa 5x5',
+        title: 'Recuar para a Sala Anterior',
+        desc: 'Tenta um teste de Reflexos/Furtividade (CD 11) para voltar sem sofrer ataque de oportunidade.',
+        action: { type: 'combat_action', move: 'flee' }
+      });
+    }
+
+    state.currentScene = {
+      badge: c.isBoss ? `DESAFIO FINAL • ND ${m.cr}` : `Combate • Rodada ${c.round} • ND ${m.cr}`,
+      badgeType: 'danger',
+      title: `${m.name}`,
+      monster: m,
+      narrative: `${m.desc}\n\n${c.lastExchange}`,
+      hint: 'Jogue uma Carta Tática de Combate para resolver esta rodada.',
+      locked: true,
+      cards
+    };
+  }
+
+  function resolveCombatAction(move, spellId) {
+    const c = state.combat;
+    const m = c.monster;
+    const char = state.character;
+    const derived = global.DnD35.getDerivedStats(char);
+    const cls = derived.cls;
+
+    c.defending = false;
+    const lines = [];
+    const bonusWeakness = (c.isBoss && state.storyFlags.known_weakness) ? 2 : 0;
+    const bonusInsp = c.inspired ? 2 : 0;
+
+    if (move === 'cast_spell' && spellId) {
+      const idx = (char.preparedSpells || []).indexOf(spellId);
+      if (idx < 0) return;
+      char.preparedSpells.splice(idx, 1);
+
+      if (spellId === 'misseis_magicos') {
+        const missiles = Math.min(5, Math.max(1, char.level));
+        let totalDmg = 0;
+        for (let i = 0; i < missiles; i++) totalDmg += global.DnD35.rollDie(4) + 1;
+        m.hp -= totalDmg;
+        addLog(`✨ Mísseis Mágicos (${missiles}x): ${totalDmg} de dano arcano automático!`, 'combat');
+        lines.push(`Você conjura ${missiles} Mísseis Mágicos que atingem ${m.name} sem erro, causando ${totalDmg} de dano!`);
+      } else if (spellId === 'armadura_arcana') {
+        c.mageArmor = true;
+        addLog('✨ Armadura Arcana ativa (+4 CA neste combate)!', 'success');
+        lines.push('Um escudo invisível de força envolve seu corpo (+4 CA até o fim do combate).');
+      } else if (spellId === 'toque_chocante') {
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 2 + bonusInsp + bonusWeakness, m.ac, 'Toque Chocante');
+        logRoll(roll);
+        if (roll.success) {
+          const dice = Math.min(5, Math.max(1, char.level));
+          const dmg = global.DnD35.rollDice(dice, 6).total;
+          m.hp -= dmg;
+          lines.push(`TOQUE CHOCANTE! Raios azuis atravessam ${m.name} causando ${dmg} de dano elétrico!`);
+        } else {
+          lines.push(`A descarga elétrica se dissipa no ar (${roll.total} vs CA ${m.ac}).`);
+        }
+      } else if (spellId === 'bola_de_fogo') {
+        const dmg = global.DnD35.rollDice(6, 6).total;
+        m.hp -= dmg;
+        addLog(`🔥 Bola de Fogo: ${dmg} de dano flamejante!`, 'combat');
+        lines.push(`BOLA DE FOGO! Uma esfera incandescente explode sobre ${m.name} causando ${dmg} de dano!`);
+      } else if (spellId === 'curar_ferimentos' || spellId === 'curar_bardo') {
+        const statBonus = spellId === 'curar_bardo' ? derived.mods.cha : derived.mods.wis;
+        const heal = Math.max(5, global.DnD35.rollDie(8) + char.level + statBonus);
+        char.hp = Math.min(char.maxHp, char.hp + heal);
+        addLog(`✨ Magia de Cura: +${heal} PV.`, 'success');
+        lines.push(`Energia restauradora fecha suas feridas (+${heal} PV)!`);
+      } else if (spellId === 'bencao' || spellId === 'inspirar_coragem') {
+        c.inspired = true;
+        const chip = spellId === 'inspirar_coragem' ? global.DnD35.rollDie(4) : 0;
+        if (chip > 0) m.hp -= chip;
+        addLog('✨ Inspiração/Bênção ativa (+2 ataque e dano)!', 'success');
+        lines.push(`Você recebe +2 em ataques e danos até o fim do combate${chip ? ` e abala ${m.name} (${chip} de dano)` : ''}!`);
+      } else if (spellId === 'infligir_ferimentos') {
+        let dmg = global.DnD35.rollDie(8) + char.level + Math.max(0, derived.mods.wis);
+        if (m.type === 'morto-vivo') dmg *= 2;
+        m.hp -= dmg;
+        addLog(`✨ Luz Purificadora: ${dmg} de dano divino!`, 'combat');
+        lines.push(`Um feixe sagrado queima ${m.name} causando ${dmg} de dano divino!`);
+      } else if (spellId === 'remover_doenca') {
+        const oldDis = char.disease ? char.disease.name : null;
+        char.disease = null;
+        char.hp = Math.min(char.maxHp, char.hp + 4);
+        lines.push(oldDis ? `Você purifica ${oldDis} do seu corpo e recupera +4 PV!` : 'Luz pura revigora seu corpo (+4 PV).');
+      } else if (spellId === 'som_fantasma') {
+        const dmg = Math.max(3, global.DnD35.rollDice(2, 6).total + derived.mods.cha);
+        m.hp -= dmg;
+        lines.push(`Uma nota dissonante rasga o ar e atordoa ${m.name} causando ${dmg} de dano!`);
+      }
+    } else if (move === 'attack') {
+      state.classAffinities.guerreiro += 1;
+      const atkTotalBonus = derived.attackBonus + bonusInsp + bonusWeakness;
+      const roll = global.DnD35.rollCheck(atkTotalBonus, m.ac, `Ataque (${derived.weapon.name})`);
+      logRoll(roll);
+      if (roll.success) {
+        let dmg = Math.max(1, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + bonusInsp);
+        if (roll.isCrit) {
+          dmg *= 2;
+          lines.push(`CRÍTICO! Você acerta ${m.name} (d20: 20) causando ${dmg} de dano devastador!`);
+        } else {
+          lines.push(`Você acerta ${m.name} (${roll.total} vs CA ${m.ac}) causando ${dmg} de dano.`);
+        }
+        m.hp -= dmg;
+      } else {
+        lines.push(`Seu golpe passa raspando (${roll.total} vs CA ${m.ac}) sem ferir ${m.name}.`);
+      }
+    } else if (move === 'special') {
+      if (char.specialUses <= 0) return;
+      char.specialUses -= 1;
+
+      if (!cls.id) {
+        // Nível 0 — Improvisar!
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 2 + bonusInsp + bonusWeakness, m.ac, 'Improvisar');
+        logRoll(roll);
+        if (roll.success) {
+          const dmg = Math.max(2, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + 2);
+          m.hp -= dmg;
+          lines.push(`IMPROVISO CERTEIRO! Você usa o terreno a seu favor e acerta ${m.name} causando ${dmg} de dano!`);
+        } else {
+          lines.push(`Você tenta improvisar um golpe, mas ${m.name} se esquiva (${roll.total} vs CA ${m.ac}).`);
+        }
+      } else if (cls.id === 'mago') {
+        const missiles = Math.min(5, Math.max(1, char.level));
+        let totalDmg = 0;
+        for (let i = 0; i < missiles; i++) {
+          totalDmg += global.DnD35.rollDie(4) + 1;
+        }
+        m.hp -= totalDmg;
+        addLog(`Mísseis Mágicos (${missiles}x): ${totalDmg} de dano arcano automático!`, 'combat');
+        lines.push(`Você dispara ${missiles} Mísseis Mágicos que acertam automaticamente ${m.name} causando ${totalDmg} de dano arcano!`);
+      } else if (cls.id === 'clerigo') {
+        const heal = Math.max(4, global.DnD35.rollDie(8) + char.level + derived.mods.wis);
+        char.hp = Math.min(char.maxHp, char.hp + heal);
+        const smite = m.type === 'morto-vivo' ? global.DnD35.rollDie(8) + char.level : 0;
+        if (smite > 0) {
+          m.hp -= smite;
+          lines.push(`Luz Divina! Você cura +${heal} PV e queima o morto-vivo em ${smite} de dano radiante!`);
+        } else {
+          lines.push(`Você canaliza energia divina e recupera +${heal} PV!`);
+        }
+        addLog(`Canalizar Cura: +${heal} PV.`, 'success');
+      } else if (cls.id === 'bardo') {
+        c.inspired = true;
+        const dmg = Math.max(2, global.DnD35.rollDie(4) + derived.mods.cha);
+        m.hp -= dmg;
+        addLog('Inspiração de Bardo ativada (+2 ataque/dano)!', 'success');
+        lines.push(`Sua melodia ressoa pela câmara! Você ganha +2 em ataques e danos até o fim do combate e desconcerta ${m.name} (${dmg} de dano).`);
+      } else if (cls.id === 'ladino') {
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 2 + bonusInsp + bonusWeakness, m.ac, 'Ataque Furtivo');
+        logRoll(roll);
+        if (roll.success) {
+          const sneakDice = Math.max(1, Math.ceil(char.level / 2));
+          const sneak = global.DnD35.rollDice(sneakDice, 6).total;
+          const dmg = Math.max(2, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + sneak + bonusInsp);
+          m.hp -= dmg;
+          lines.push(`ATAQUE FURTIVO! Você encontra uma brecha letal e causa ${dmg} de dano (+${sneak} furtivo)!`);
+        } else {
+          lines.push(`Você finta, mas ${m.name} acompanha seu movimento (${roll.total} vs CA ${m.ac}).`);
+        }
+      } else if (cls.id === 'patrulheiro') {
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 2 + bonusInsp + bonusWeakness, m.ac, 'Tiro Preciso');
+        logRoll(roll);
+        if (roll.success) {
+          const dmg = Math.max(2, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + 3 + bonusInsp);
+          m.hp -= dmg;
+          lines.push(`TIRO PRECISO! Seu disparo certeiro atravessa a guarda de ${m.name} causando ${dmg} de dano!`);
+        } else {
+          lines.push(`A flecha ricocheteia na pedra ao lado de ${m.name} (${roll.total} vs CA ${m.ac}).`);
+        }
+      } else {
+        // Guerreiro — Golpe Poderoso
+        const roll = global.DnD35.rollCheck(derived.attackBonus - 1 + bonusInsp + bonusWeakness, m.ac, 'Golpe Poderoso');
+        logRoll(roll);
+        if (roll.success) {
+          const dmg = Math.max(3, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + 5 + bonusInsp);
+          m.hp -= dmg;
+          lines.push(`GOLPE PODEROSO! O impacto faz o chão vibrar e causa ${dmg} de dano brutal em ${m.name}!`);
+        } else {
+          lines.push(`Seu golpe pesado passa ao largo de ${m.name} (${roll.total} vs CA ${m.ac}).`);
+        }
+      }
+    } else if (move === 'defend') {
+      c.defending = true;
+      const chip = global.DnD35.rollDie(4);
+      m.hp -= chip;
+      lines.push(`Você ergue sua guarda (+4 CA neste turno) e desfere um contra-golpe rápido (${chip} de dano).`);
+    } else if (move === 'potion') {
+      if (char.potions <= 0) return;
+      char.potions -= 1;
+      const heal = global.DnD35.rollDie(8) + 2;
+      char.hp = Math.min(char.maxHp, char.hp + heal);
+      addLog(`Bebeu Poção de Cura: +${heal} PV.`, 'success');
+      lines.push(`Você bebe uma Poção de Cura no calor da batalha (+${heal} PV).`);
+    } else if (move === 'flee') {
+      const roll = global.DnD35.rollCheck(derived.ref, 11, 'Recuo Tático (Reflexos)');
+      logRoll(roll);
+      if (!roll.success) {
+        const oppDmg = Math.max(1, global.DnD35.rollDie(m.dmgDie) + m.dmgBonus - 1);
+        char.hp -= oppDmg;
+        addLog(`Sofreu ataque de oportunidade ao recuar (-${oppDmg} PV)!`, 'danger');
+        if (char.hp <= 0) {
+          triggerDeath(`${m.name} (ao tentar recuar)`);
+          return;
+        }
+      }
+      // Volta para a sala anterior no mapa 5x5!
+      state.map.playerPos = Object.assign({}, state.prevPos);
+      state.mode = 'playing';
+      state.combat = null;
+      const backCell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+      addLog(`Recuou estrategicamente para ${backCell.roomTitle}.`, 'info');
+      state.currentScene = {
+        badge: 'Recuo Tático',
+        badgeType: 'safe',
+        title: backCell.roomTitle,
+        narrative: roll.success
+          ? `Você salta para trás sem dar abertura e fecha a passagem atrás de si, retornando em segurança para ${backCell.roomTitle}.`
+          : `Você consegue recuar para ${backCell.roomTitle}, mas ${m.name} acertou um golpe de raspão durante sua retirada.`,
+        hint: 'Você pode se curar, explorar outro caminho no mapa 5x5 ou voltar quando estiver pronto.',
+        locked: false,
+        cards: buildNavigationCards()
+      };
+      return;
+    }
+
+    // Verifica se o monstro morreu
+    if (m.hp <= 0) {
+      handleCombatVictory();
+      return;
+    }
+
+    // Turno do Monstro (3.5)
+    const targetAc = derived.ac + (c.defending ? 4 : 0) + (c.mageArmor ? 4 : 0);
+    const mRoll = global.DnD35.rollCheck(m.atk, targetAc, `${m.name} ataca`);
+    if (mRoll.success) {
+      let mDmg = Math.max(1, global.DnD35.rollDie(m.dmgDie) + m.dmgBonus);
+      if (mRoll.isCrit) mDmg = Math.round(mDmg * 1.5);
+      char.hp -= mDmg;
+      addLog(`${m.name} acertou (${mRoll.total} vs CA ${targetAc}) causando -${mDmg} PV!`, 'danger');
+      lines.push(`${m.name} contra-ataca (${mRoll.total} vs sua CA ${targetAc}) e causa ${mDmg} de dano!`);
+
+      // Feras e mortos-vivos podem transmitir doenças em caso de golpe!
+      if ((m.type === 'fera' || m.type === 'morto-vivo') && !char.disease && Math.random() < 0.18) {
+        if (tryInfectCharacter()) {
+          lines.push(`☣ A ferida infeccionou: você contraiu ${char.disease.name}!`);
+        }
+      }
+    } else {
+      addLog(`${m.name} errou o golpe (${mRoll.total} vs CA ${targetAc}).`, 'info');
+      lines.push(`${m.name} avança (${mRoll.total} vs sua CA ${targetAc}), mas você bloqueia o golpe!`);
+    }
+
+    if (char.hp <= 0) {
+      triggerDeath(m.name);
+      return;
+    }
+
+    c.round += 1;
+    c.lastExchange = lines.join('\n');
+    refreshCombatScene();
+  }
+
+  function handleCombatVictory() {
+    const c = state.combat;
+    const m = c.monster;
+    const cell = c.cell;
+    const char = state.character;
+
+    cell.cleared = true;
+    cell.resolvedSummary = `Derrotou ${m.name} neste local.`;
+
+    if (char.stats) {
+      char.stats.monstersDefeated += 1;
+      if (char.stats.notableFoes.length < 5 && !char.stats.notableFoes.includes(m.name)) {
+        char.stats.notableFoes.push(m.name);
+      }
+    }
+
+    const goldLoot = 6 + global.DnD35.rollDice(Math.max(1, m.cr), 8).total;
+    char.gold += goldLoot;
+    const foundRation = Math.random() < 0.45 ? 1 : 0;
+    if (foundRation) char.rations = (char.rations || 0) + foundRation;
+    const foundTorch = Math.random() < 0.4 ? 1 : 0;
+    if (foundTorch) char.torches = (char.torches || 0) + foundTorch;
+    const lootNote = (char.level === 0 || Math.random() < 0.45) ? grantProgressiveLoot(char) : null;
+    const lvlMsg = grantXp(m.xp);
+    addLog(`Vitória contra ${m.name}! +${m.xp} XP, +${goldLoot} PO${foundRation ? ', +1 Ração' : ''}${foundTorch ? ', +1 Tocha' : ''}.${lootNote ? ' ' + lootNote : ''}`, 'success');
+
+    state.combat = null;
+
+    if (c.isBoss) {
+      char.oneshotsCompleted += 1;
+      const relic = state.theme.bossRelic;
+      char.relic = relic;
+      if (relic.type === 'weapon') char.weaponBonus += 1;
+      if (relic.type === 'armor') char.armorBonus += 1;
+      char.deeds.push(`Venceu "${state.theme.title}"`);
+      global.LineageSystem.upsertMember(state.lineage, char);
+
+      state.mode = 'victory';
+      state.currentScene = {
+        badge: 'One-Shot Concluído!',
+        badgeType: 'lineage',
+        title: `Vitória em ${state.theme.title}`,
+        narrative: `O guardião ${m.name} cai derrotado! O silêncio retorna às câmaras de ${state.theme.title}.\n\nVocê conquista a relíquia de linhagem: **${relic.name}** (${relic.desc}), além de +${m.xp} XP e +${goldLoot} PO.${lvlMsg ? '\n\n★ ' + lvlMsg : ''}\n\nQual será o próximo capítulo da sua história?`,
+        hint: 'Você pode partir para um novo One-Shot inédito com este personagem, passar o manto para um herdeiro na Árvore Genealógica ou aposentar-se em uma Vida Comum.',
+        locked: true,
+        cards: [
+          {
+            id: 'next_oneshot',
+            kind: 'combat',
+            tag: `Continuar • Nível ${char.level}`,
+            title: 'Partir para um Novo One-Shot',
+            desc: 'Mantém seu personagem, nível e relíquias para enfrentar um novo mapa 5x5 e um desafio inédito.',
+            action: { type: 'start_next_oneshot' }
+          },
+          {
+            id: 'retire_heir',
+            kind: 'lineage',
+            tag: 'Árvore Genealógica',
+            title: 'Aposentar-se e Passar o Manto a um Herdeiro',
+            desc: `${char.name} encerra sua carreira com honra e um descendente assume a relíquia ${relic.name}.`,
+            action: { type: 'open_heir_creation', retired: true }
+          },
+          {
+            id: 'retire_ordinary',
+            kind: 'safe',
+            tag: 'Modo Vida Comum',
+            title: 'Acordar como uma Pessoa Comum',
+            desc: 'Deixa as armas de lado e vive uma história tranquila decidindo o que fazer na vida.',
+            action: { type: 'start_ordinary_life' }
+          }
+        ]
+      };
+      return;
+    }
+
+    global.LineageSystem.upsertMember(state.lineage, char);
+    if (state.pendingAwakening) {
+      presentClassAwakeningScene(cell, `${m.name} tomba derrotado! Você recupera +${goldLoot} PO e +${m.xp} XP.${lootNote ? '\n' + lootNote : ''}`);
+      return;
+    }
+    state.mode = 'playing';
+    state.currentScene = {
+      badge: 'Vitória em Combate',
+      badgeType: 'safe',
+      title: `${cell.roomTitle} — Caminho Liberado`,
+      narrative: `${m.name} tomba sem forças! Você vasculha os pertences caídos e recupera +${goldLoot} PO e +${m.xp} XP.${lootNote ? '\n\n⚔ Equipamento encontrado: ' + lootNote : ''}${lvlMsg ? '\n\n★ ' + lvlMsg : ''}`,
+      hint: 'A sala está segura. Escolha para onde avançar ou retornar no mapa 5x5.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  function bumpAffinityFromSkill(skillId) {
+    const map = {
+      atletismo: 'guerreiro',
+      furtividade: 'ladino',
+      ladinagem: 'ladino',
+      arcano: 'mago',
+      cura: 'clerigo',
+      sobrevivencia: 'patrulheiro',
+      perceber: 'patrulheiro',
+      diplomacia: 'bardo'
+    };
+    const clsKey = map[skillId];
+    if (clsKey && state.classAffinities[clsKey] !== undefined) {
+      state.classAffinities[clsKey] += 2;
+    }
+  }
+
+  function grantProgressiveLoot(char) {
+    const drop = global.DnD35.pickUpgradeLoot(char);
+    if (!drop) return null;
+    if (drop.slot === 'weapon') {
+      char.equippedWeapon = drop.item;
+      addLog(`Equipou nova arma: ${drop.item.name} (1d${drop.item.die}${drop.item.bonus ? ' +' + drop.item.bonus : ''}).`, 'success');
+      return `Equipou ${drop.item.name} (1d${drop.item.die})`;
+    }
+    if (drop.slot === 'armor') {
+      char.equippedArmor = drop.item;
+      addLog(`Equipou nova proteção: ${drop.item.name} (+${drop.item.acBonus} CA).`, 'success');
+      return `Equipou ${drop.item.name} (+${drop.item.acBonus} CA)`;
+    }
+    return null;
+  }
+
+  function presentClassAwakeningScene(cell, priorText) {
+    state.mode = 'awakening';
+    const affinities = state.classAffinities || {};
+    let bestClassId = 'guerreiro';
+    let bestScore = -1;
+    Object.keys(affinities).forEach(k => {
+      if (affinities[k] > bestScore) {
+        bestScore = affinities[k];
+        bestClassId = k;
+      }
+    });
+
+    const cards = Object.values(global.DnD35.CLASSES).map(cls => {
+      const isRecommended = cls.id === bestClassId && bestScore > 0;
+      return {
+        id: `awaken_${cls.id}`,
+        kind: isRecommended ? 'lineage' : 'skill',
+        tag: isRecommended ? `★ Afinidade das suas escolhas • DV d${cls.hitDie}` : `Vocação • DV d${cls.hitDie}`,
+        title: `Despertar como ${cls.name}`,
+        desc: `${cls.specialName}: ${cls.specialDesc}`,
+        action: { type: 'awaken_class', classId: cls.id, cell }
+      };
+    });
+
+    state.currentScene = {
+      badge: 'Despertar de Vocação • Nível 1',
+      badgeType: 'lineage',
+      title: 'Sua Primeira Vocação',
+      narrative: `${priorText ? priorText + '\n\n' : ''}As provações vividas de mãos vazias moldaram seu espírito. Você não é mais apenas um errante sem destino — chegou a hora de despertar sua primeira Classe e subir ao Nível 1!`,
+      hint: 'Escolha qual vocação despertar. Você ganhará PV, BBA, Perícias de Classe e sua Habilidade Especial.',
+      locked: true,
+      cards
+    };
+  }
+
+  function confirmClassAwakening(classId, cell) {
+    const char = state.character;
+    const res = global.DnD35.awakenClass(char, classId);
+    state.pendingAwakening = false;
+    global.LineageSystem.upsertMember(state.lineage, char);
+    recordStoryBeat(`Despertou sua vocação como ${res.cls.name}, deixando para trás a vida de errante sem classe.`);
+    addLog(`★ DESPERTOU COMO ${res.cls.name.toUpperCase()} (Nível 1)! +${res.hpGain} PV e perícias de classe desbloqueadas.`, 'lineage');
+
+    // Se despertou uma classe mágica, já abre a preparação inicial de magias!
+    if (global.DnD35.isSpellcaster(char.classId)) {
+      openSpellPreparationScene(`${res.cls.awakenFlavor}\n\nComo ${res.cls.name}, você precisa preparar suas magias antes de conjurá-las.`);
+      return;
+    }
+
+    state.mode = 'playing';
+    state.currentScene = {
+      badge: `${res.cls.name} • Nível 1`,
+      badgeType: 'lineage',
+      title: `Vocação Desperta: ${res.cls.name}`,
+      narrative: `${res.cls.awakenFlavor}\n\nVocê sobe ao Nível 1 (+${res.hpGain} PV máx, +2 no atributo principal, graduações nas perícias de classe e acesso a **${res.cls.specialName}**).`,
+      hint: 'Sua jornada crescente continua! Escolha o próximo caminho no mapa.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  // ==================== ALIMENTAÇÃO, DESCANSO & PREPARAÇÃO DE MAGIAS ====================
+
+  function toggleTorch() {
+    const char = state.character;
+    if (!char || state.mode !== 'playing') return;
+    const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+
+    if (char.torchLit && char.torchTurns > 0) {
+      char.torchLit = false;
+      addLog('🌑 Você apagou a tocha para economizar chama.', 'info');
+      state.currentScene = {
+        badge: 'Tocha Apagada',
+        badgeType: 'safe',
+        title: cell.roomTitle,
+        narrative: isInDarkness()
+          ? 'Você abafa a chama. A caverna mergulha no breu absoluto — sem luz, os caminhos desaparecem do seu campo de visão.'
+          : 'Você apaga a tocha e guarda o restante da chama para locais escuros.',
+        hint: 'Escolha sua próxima ação.',
+        locked: false,
+        cards: buildNavigationCards()
+      };
+      return;
+    }
+
+    if ((char.torchTurns || 0) > 0) {
+      char.torchLit = true;
+      addLog(`🔥 Reacendeu a tocha (${char.torchTurns} turnos restantes).`, 'success');
+    } else if ((char.torches || 0) > 0) {
+      char.torches -= 1;
+      char.torchLit = true;
+      char.torchTurns = 8;
+      addLog('🔥 Acendeu uma nova tocha! Os caminhos da caverna se revelam por 8 turnos.', 'success');
+    } else {
+      return;
+    }
+
+    state.currentScene = {
+      badge: 'Tocha Acesa',
+      badgeType: 'story',
+      title: cell.roomTitle,
+      narrative: 'A chama crepita em âmbar quente, afastando a escuridão das paredes. Agora você consegue enxergar claramente os corredores e saídas no mapa!',
+      hint: 'Aproveite a luz para explorar ou retornar pelo mapa.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  function eatRation() {
+    const char = state.character;
+    if (!char || char.rations <= 0 || state.mode !== 'playing') return;
+    char.rations -= 1;
+    char.hunger = Math.min(100, (char.hunger ?? 0) + 45);
+    char.hp = Math.min(char.maxHp, char.hp + 2);
+    addLog(`🍖 Comeu uma Ração de Viagem (+45% Saciedade, +2 PV).`, 'success');
+    const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+    state.currentScene = {
+      badge: 'Alimentação',
+      badgeType: 'safe',
+      title: cell.roomTitle,
+      narrative: `Você faz uma pausa breve para comer uma Ração de Viagem. Sua saciedade sobe para ${char.hunger}% e você recupera +2 PV.`,
+      hint: 'Escolha sua próxima ação ou direção no mapa.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  function cureDiseaseWithPotion() {
+    const char = state.character;
+    if (!char || !char.disease || char.potions <= 0 || state.mode !== 'playing') return;
+    const oldName = char.disease.name;
+    char.potions -= 1;
+    char.disease = null;
+    addLog(`🧪 Usou Poção como antídoto e curou ${oldName}!`, 'success');
+    const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+    state.currentScene = {
+      badge: 'Doença Curada',
+      badgeType: 'safe',
+      title: cell.roomTitle,
+      narrative: `O tônico alquímico neutraliza rapidamente os sintomas de ${oldName}. Seu corpo volta a responder normalmente.`,
+      hint: 'Continue sua exploração pelo mapa.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  function castExploreSpell(spellId) {
+    const char = state.character;
+    const idx = (char.preparedSpells || []).indexOf(spellId);
+    if (idx < 0 || state.mode !== 'playing') return;
+    char.preparedSpells.splice(idx, 1);
+
+    const derived = global.DnD35.getDerivedStats(char);
+    let msg = '';
+    if (spellId === 'curar_ferimentos' || spellId === 'curar_bardo') {
+      const mod = spellId === 'curar_bardo' ? derived.mods.cha : derived.mods.wis;
+      const heal = Math.max(5, global.DnD35.rollDie(8) + char.level + mod);
+      char.hp = Math.min(char.maxHp, char.hp + heal);
+      msg = `Você conjura magia de cura e recupera +${heal} PV (${char.hp}/${char.maxHp} PV).`;
+    } else if (spellId === 'remover_doenca') {
+      const old = char.disease ? char.disease.name : null;
+      char.disease = null;
+      char.hp = Math.min(char.maxHp, char.hp + 4);
+      msg = old ? `Você invoca Curar Doença e purifica ${old} completamente (+4 PV)!` : 'Energia divina revigora seu corpo (+4 PV).';
+    }
+    addLog(`✨ ${msg}`, 'success');
+    const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+    state.currentScene = {
+      badge: 'Magia Conjurada',
+      badgeType: 'lineage',
+      title: cell.roomTitle,
+      narrative: msg,
+      hint: 'Escolha sua próxima ação ou direção no mapa.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  function campAndRest() {
+    if (state.mode !== 'playing') return;
+    const char = state.character;
+    const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+    const derived = global.DnD35.getDerivedStats(char);
+    const notes = [];
+
+    // Avança 1 dia de vida (a cada 15 dias acumulados, +1 ano!)
+    state.daysPassed += 1;
+    if (state.daysPassed >= 15) {
+      state.daysPassed = 0;
+      char.age = (char.age || 18) + 1;
+      notes.push(`O tempo passa — você completa ${char.age} anos.`);
+      if (char.age >= (char.maxAge || 75)) {
+        triggerDeath(`Velhice aos ${char.age} anos durante o sono em acampamento`);
+        return;
+      }
+    }
+
+    // Consome 1 ração se tiver; se não tiver, a fome aperta
+    if (char.rations > 0) {
+      char.rations -= 1;
+      char.hunger = Math.min(100, (char.hunger ?? 50) + 45);
+      notes.push('Consumiu 1 Ração de Viagem (+45% Saciedade).');
+    } else {
+      char.hunger = Math.max(0, (char.hunger ?? 50) - 18);
+      notes.push('Acampou sem comida (-18% Saciedade).');
+    }
+
+    char.energy = 100;
+    const heal = Math.max(3, Math.round(char.maxHp * 0.4));
+    char.hp = Math.min(char.maxHp, char.hp + heal);
+    char.specialUses = char.maxSpecialUses;
+    notes.push(`Descanso completo: Energia 100% e +${heal} PV.`);
+
+    // Chance de recuperar doença naturalmente ao descansar (teste de Fortitude)
+    if (char.disease) {
+      const roll = global.DnD35.rollCheck(derived.fort + 2, char.disease.dc, `Recuperação de ${char.disease.name}`);
+      logRoll(roll);
+      if (roll.success) {
+        notes.push(`Seu corpo venceu ${char.disease.name} durante o repouso!`);
+        char.disease = null;
+      } else {
+        notes.push(`${char.disease.name} ainda persiste — procure um antídoto, santuário ou magia.`);
+      }
+    }
+
+    addLog(`⛺ Acampou em ${cell.roomTitle}. ${notes.join(' ')}`, 'safe');
+
+    // Se for classe mágica, abre a preparação de magias (regra D&D 3.5)!
+    if (global.DnD35.isSpellcaster(char.classId)) {
+      char.preparedSpells = [];
+      openSpellPreparationScene(`Você acampa em ${cell.roomTitle}.\n${notes.join(' ')}\n\nCom a mente descansada, abra seu grimório/preces e prepare seus espaços de magia do dia.`);
+      return;
+    }
+
+    state.currentScene = {
+      badge: 'Acampamento Concluído',
+      badgeType: 'safe',
+      title: `${cell.roomTitle} — Novo Dia`,
+      narrative: `Você monta um acampamento discreto e descansa.\n\n${notes.join('\n')}`,
+      hint: 'Revigorado, escolha para onde seguir no mapa.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  function openSpellPreparationScene(introText) {
+    const char = state.character;
+    const maxSlots = global.DnD35.getMaxSpellSlots(char);
+    const prepared = char.preparedSpells || [];
+    const avail = global.DnD35.getAvailableSpells(char);
+
+    state.mode = 'spell_prep';
+
+    const cards = avail.map(sp => {
+      const count = prepared.filter(id => id === sp.id).length;
+      return {
+        id: `prep_${sp.id}`,
+        kind: 'lineage',
+        tag: `Preparada: ${count}x • Restam ${maxSlots - prepared.length} slot(s)`,
+        title: `+ Memorizar ${sp.name}`,
+        desc: sp.desc,
+        disabled: prepared.length >= maxSlots,
+        action: { type: 'prepare_spell_slot', spellId: sp.id }
+      };
+    });
+
+    cards.push({
+      id: 'finish_spell_prep',
+      kind: 'safe',
+      tag: `${prepared.length} / ${maxSlots} slots prontos`,
+      title: 'Concluir Preparação de Magias',
+      desc: 'Fecha o grimório e retorna à exploração com as magias memorizadas.',
+      action: { type: 'finish_spell_prep' }
+    });
+
+    state.currentScene = {
+      badge: `Preparar Magias • ${prepared.length}/${maxSlots} Slots`,
+      badgeType: 'lineage',
+      title: 'Preparação de Magias',
+      narrative: introText || `Escolha até ${maxSlots} magia(s) para preparar nos seus espaços arcanos/divinos. Você pode preparar a mesma magia mais de uma vez.`,
+      hint: 'Clique nas magias desejadas até preencher seus slots e depois clique em "Concluir Preparação".',
+      locked: true,
+      cards
+    };
+  }
+
+  function prepareSpellSlot(spellId) {
+    const char = state.character;
+    const maxSlots = global.DnD35.getMaxSpellSlots(char);
+    if (!char.preparedSpells) char.preparedSpells = [];
+    if (char.preparedSpells.length >= maxSlots) return;
+    char.preparedSpells.push(spellId);
+
+    if (char.preparedSpells.length >= maxSlots) {
+      finishSpellPrep();
+    } else {
+      openSpellPreparationScene();
+    }
+  }
+
+  function finishSpellPrep() {
+    const char = state.character;
+    state.mode = 'playing';
+    const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+    const avail = global.DnD35.getAvailableSpells(char);
+    const names = (char.preparedSpells || []).map(id => {
+      const sp = avail.find(s => s.id === id);
+      return sp ? sp.name : id;
+    });
+    addLog(`📖 Magias preparadas (${names.length}): ${names.length ? names.join(', ') : 'nenhuma'}.`, 'lineage');
+
+    state.currentScene = {
+      badge: 'Magias Preparadas',
+      badgeType: 'lineage',
+      title: cell.roomTitle,
+      narrative: `Você encerra sua meditação com ${names.length} magia(s) pronta(s) na mente: ${names.length ? names.join(', ') : 'nenhuma'}.`,
+      hint: 'Você está pronto para continuar explorando o mapa.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  function grantXp(amount) {
+    const char = state.character;
+    char.xp += amount;
+    let levelMsg = null;
+
+    if (char.level === 0 && !char.classId) {
+      const needed = global.DnD35.xpForNextLevel(0);
+      if (char.xp >= needed) {
+        char.xp -= needed;
+        state.pendingAwakening = true;
+        levelMsg = 'VOCAÇÃO PRONTA! Escolha sua primeira Classe!';
+        addLog(levelMsg, 'lineage');
+      }
+      return levelMsg;
+    }
+
+    while (char.xp >= global.DnD35.xpForNextLevel(char.level)) {
+      char.xp -= global.DnD35.xpForNextLevel(char.level);
+      const prevMapSize = global.MapEngine.getMapSizeForLevel(char.level);
+      const res = global.DnD35.levelUpCharacter(char);
+      const newMapSize = global.MapEngine.getMapSizeForLevel(char.level);
+      const mapExpansionNote = newMapSize > prevMapSize
+        ? ` 🗺 Mundo expandido: próximos mapas serão ${newMapSize}x${newMapSize}!`
+        : '';
+      levelMsg = `SUBIU PARA O NÍVEL ${res.newLevel}! (+${res.hpGain} PV máx, BBA e perícias atualizados)${mapExpansionNote}`;
+      addLog(levelMsg, 'lineage');
+    }
+    return levelMsg;
+  }
+
+  function usePotionExplore() {
+    const char = state.character;
+    if (char.potions <= 0 || state.mode !== 'playing') return;
+    char.potions -= 1;
+    const heal = global.DnD35.rollDie(8) + 2;
+    char.hp = Math.min(char.maxHp, char.hp + heal);
+    addLog(`Bebeu Poção de Cura fora de combate (+${heal} PV).`, 'success');
+    const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+    state.currentScene = {
+      badge: 'Recuperação',
+      badgeType: 'safe',
+      title: cell.roomTitle,
+      narrative: `Você bebe uma Poção de Cura e sente suas feridas fecharem (+${heal} PV). Agora está com ${char.hp}/${char.maxHp} PV.`,
+      hint: 'Escolha sua próxima direção no mapa 5x5.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
+  }
+
+  // ==================== MORTE, SUCESSÃO E VIDA COMUM ====================
+
+  function buildLifePrologue(char, cause) {
+    const race = global.DnD35.RACES[char.raceId];
+    const cls = global.DnD35.getClassProfile(char.classId);
+    const stats = char.stats || { roomsExplored: 1, monstersDefeated: 0, themesVisited: [], notableFoes: [] };
+
+    const originLine = char.generation > 1
+      ? `${char.name} ${char.surname}, ${race ? race.name : 'viajante'} da ${char.generation}ª geração (${char.relation}), entrou no mundo de mãos vazias carregando apenas o peso do sobrenome de sua casa.`
+      : `${char.name} ${char.surname}, ${race ? race.name : 'viajante'} e fundador(a) de sua linhagem, partiu sem classe, sem ouro e sem armas, guiado(a) apenas pela própria coragem.`;
+
+    const growthLine = char.classId
+      ? `Ao longo das provações, despertou sua vocação como ${cls.name} e alcançou o Nível ${char.level}, empunhando ${char.equippedWeapon ? char.equippedWeapon.name : 'sua arma'} e vestindo ${char.equippedArmor ? char.equippedArmor.name : 'suas vestes'}.`
+      : `Mesmo sem ter chegado a despertar uma classe formal (Nível 0), enfrentou o desconhecido apenas com improviso e determinação.`;
+
+    const placesText = stats.themesVisited.length
+      ? `Seus passos cruzaram ${stats.themesVisited.join(', ')}, desbravando ${stats.roomsExplored} sala(s) e superando ${stats.monstersDefeated} inimigo(s)`
+      : `Desbravou ${stats.roomsExplored} sala(s) e enfrentou ${stats.monstersDefeated} inimigo(s)`;
+    const oneshotText = char.oneshotsCompleted > 0
+      ? `, concluindo com glória ${char.oneshotsCompleted} One-Shot(s)`
+      : '';
+    const journeyLine = `${placesText}${oneshotText}.`;
+
+    const deedsLine = (char.deeds && char.deeds.length)
+      ? `Entre seus feitos lembrados: ${char.deeds.join('; ')}.`
+      : (stats.notableFoes.length ? `Ficou conhecido(a) por enfrentar ${stats.notableFoes.join(', ')}.` : '');
+
+    const relicLine = char.relic
+      ? `Deixa para trás a relíquia "${char.relic.name}", pronta para ser herdada pela próxima geração.`
+      : '';
+
+    const endLine = `Sua jornada chegou ao fim diante de ${cause}, mas sua história permanece gravada para sempre na crônica da família ${char.surname}.`;
+
+    return [originLine, growthLine, journeyLine, deedsLine, relicLine, endLine]
+      .filter(Boolean)
+      .join('\n\n');
+  }
+
+  function triggerDeath(cause) {
+    const char = state.character;
+    char.hp = 0;
+    char.status = 'dead';
+    char.causeOfDeath = cause;
+    char.lifePrologue = buildLifePrologue(char, cause);
+    global.LineageSystem.upsertMember(state.lineage, char);
+    global.LineageSystem.syncRanking(state.lineage);
+
+    state.mode = 'death';
+    state.combat = null;
+    addLog(`✝ ${char.name} ${char.surname} caiu em batalha contra: ${cause}. Prólogo de vida registrado.`, 'danger');
+
+    state.currentScene = {
+      badge: 'Prólogo de Vida • Fim de um Capítulo',
+      badgeType: 'danger',
+      title: `A Crônica de ${char.name} ${char.surname}`,
+      narrative: char.lifePrologue,
+      hint: 'O prólogo de vida foi salvo na Árvore Genealógica. Agora escolha: suceder a história da família ou acordar como uma pessoa normal.',
+      locked: true,
+      cards: [
+        {
+          id: 'download_prologue_death',
+          kind: 'gold',
+          tag: 'Exportar História (.TXT)',
+          title: 'Baixar Prólogo de Vida (.TXT)',
+          desc: `Salva a crônica completa de ${char.name} ${char.surname} em um arquivo de texto no seu dispositivo.`,
+          action: { type: 'download_prologue', memberId: char.id }
+        },
+        {
+          id: 'succeed_family',
+          kind: 'lineage',
+          tag: `Geração ${(char.generation || 1) + 1} • Árvore Genealógica`,
+          title: `Suceder a Linhagem dos ${char.surname}`,
+          desc: `Cria um herdeiro conectado a ${char.name} na árvore genealógica, herdando bônus de sangue, memória da casa e relíquias.`,
+          action: { type: 'open_heir_creation', retired: false }
+        },
+        {
+          id: 'wake_ordinary',
+          kind: 'safe',
+          tag: 'Modo Vida Comum • Nível 0',
+          title: 'Acordar como uma Pessoa Normal',
+          desc: 'Esquece masmorras e monstros por enquanto: acorde em uma manhã tranquila e decida que profissão e destino seguir na vida.',
+          action: { type: 'start_ordinary_life' }
+        }
+      ]
+    };
+  }
+
+  function startOrdinaryLife() {
+    if (state.character && state.character.status === 'alive') {
+      state.character.status = 'retired';
+      global.LineageSystem.upsertMember(state.lineage, state.character);
+    }
+    state.mode = 'ordinary';
+    const first = global.StoryData.ORDINARY_LIFE_CHAPTERS[0];
+    const randomName = global.StoryData.pickRandom(global.LineageSystem.SUGGESTED_NAMES);
+    const surname = state.lineage.familyName || global.StoryData.pickRandom(global.LineageSystem.SUGGESTED_SURNAMES);
+
+    // Cria uma pessoa viva no Nível 0 (sua vida só termina quando morrer!)
+    const citizen = global.DnD35.createCharacter({
+      name: randomName,
+      surname,
+      raceId: 'humano',
+      generation: state.lineage.members.length ? (Math.max(...state.lineage.members.map(m => m.generation || 1)) + 1) : 1,
+      relation: 'Cidadão Comum'
+    });
+    state.character = citizen;
+    state.lineage.ordinaryFamilySize = (state.lineage.ordinaryFamilySize || 0) + 1;
+    global.LineageSystem.upsertMember(state.lineage, citizen);
+    global.LineageSystem.syncRanking(state.lineage);
+    state.storyChronicle = [
+      `${citizen.name} ${citizen.surname} despertou em uma manhã tranquila aos ${citizen.age} anos, livre para decidir o próprio caminho na vida.`
+    ];
+
+    state.ordinaryState = {
+      chapterId: first.id,
+      lifeTag: 'Cidadão Comum',
+      originBonus: null,
+      lastEventId: null
+    };
+    addLog(`☀ ${citizen.name} ${citizen.surname} iniciou uma Vida Comum (${citizen.age} anos). A vida segue até a morte!`, 'lineage');
+    renderOrdinaryChapter(first);
+  }
+
+  function renderOrdinaryChapter(chapter) {
+    const char = state.character;
+    const ageTag = char ? ` • ${char.age} / ${char.maxAge} anos` : '';
+    state.currentScene = {
+      badge: `${chapter.subtitle || 'Vida Comum'}${ageTag}`,
+      badgeType: 'safe',
+      title: chapter.title,
+      narrative: chapter.text,
+      hint: 'Suas escolhas desenham a sua história — a vida continua ano após ano até o fim natural ou até você partir em aventura.',
+      locked: true,
+      cards: chapter.choices.map(ch => ({
+        id: ch.id,
+        kind: (ch.action || ch.next === 'taverna_chamado' || ch.nextChapterId === 'taverna_chamado') ? 'lineage' : 'story',
+        tag: (ch.action || ch.next === 'taverna_chamado' || ch.nextChapterId === 'taverna_chamado')
+          ? 'Taverna & Aventura'
+          : (ch.years ? `+${ch.years} anos de vida` : 'Escolha de Vida'),
+        title: ch.title,
+        desc: ch.desc,
+        action: { type: 'ordinary_choice', choice: ch }
+      }))
+    };
+  }
+
+  function drawNextOrdinaryLifeEvent(notePrefix) {
+    const char = state.character;
+    const pool = global.StoryData.ORDINARY_LIFE_EVENTS.filter(ev => ev.id !== state.ordinaryState.lastEventId);
+    const nextEv = global.StoryData.pickRandom(pool.length ? pool : global.StoryData.ORDINARY_LIFE_EVENTS);
+    state.ordinaryState.lastEventId = nextEv.id;
+
+    const chapter = {
+      id: nextEv.id,
+      title: nextEv.title,
+      subtitle: `${state.ordinaryState.lifeTag || 'Vida Comum'}`,
+      text: `${notePrefix ? notePrefix + '\n\n' : ''}${nextEv.text}`,
+      choices: nextEv.choices
+    };
+    renderOrdinaryChapter(chapter);
+  }
+
+  function resolveOrdinaryChoice(choice) {
+    const char = state.character;
+
+    if (choice.lifeTag) {
+      state.ordinaryState.lifeTag = choice.lifeTag;
+      if (char) {
+        char.relation = choice.lifeTag;
+        recordStoryBeat(`Escolheu seguir o caminho de ${choice.lifeTag} na vila.`);
+      }
+    }
+    if (choice.originBonus) {
+      state.ordinaryState.originBonus = choice.originBonus;
+      if (char) {
+        if (choice.originBonus.weapon) char.equippedWeapon = Object.assign({}, choice.originBonus.weapon);
+        if (choice.originBonus.gold) char.gold += choice.originBonus.gold;
+        if (choice.originBonus.rations) char.rations += choice.originBonus.rations;
+        if (choice.originBonus.torches) char.torches += choice.originBonus.torches;
+        if (choice.originBonus.potions) char.potions += choice.originBonus.potions;
+        if (choice.originBonus.skillBoost) {
+          char.skillRanks[choice.originBonus.skillBoost] = (char.skillRanks[choice.originBonus.skillBoost] || 0) + 2;
+        }
+      }
+    }
+
+    if (
+      choice.action === 'launch_adventure_from_tavern' ||
+      choice.action === 'launch_adventure_with_rumor' ||
+      choice.action === 'launch_adventure_with_bond'
+    ) {
+      const originLabel = (state.ordinaryState.originBonus && state.ordinaryState.originBonus.label)
+        || state.ordinaryState.lifeTag
+        || 'Aventureiro da Taverna';
+
+      char.deeds.push(`Partiu da Taverna como ${originLabel}`);
+      recordStoryBeat(`Aos ${char.age} anos, deixou a vida pacata para trás e saiu da Taverna da Fronteira como ${originLabel}.`);
+
+      if (choice.action === 'launch_adventure_with_bond') {
+        const allyPool = global.LineageSystem.SUGGESTED_NAMES.filter(n => n !== char.name);
+        const allyName = global.StoryData.pickRandom(allyPool);
+        char.weaponBonus += 1;
+        char.potions += 1;
+        char.deeds.push(`Firmou vínculo de batalha com ${allyName}`);
+        char.heritageNote = `Vínculo de Batalha com ${allyName} (+1 Ataque/Dano)`;
+        recordStoryBeat(`Firmou um vínculo de batalha com ${allyName} antes de erguer sua arma para a luta.`);
+      }
+
+      state.classAffinities = { guerreiro: 0, ladino: 0, clerigo: 0, mago: 0, patrulheiro: 0, bardo: 0 };
+      state.pendingAwakening = false;
+      global.LineageSystem.upsertMember(state.lineage, char);
+      startOneShot(false);
+
+      if (choice.action === 'launch_adventure_with_rumor') {
+        state.storyFlags.known_weakness = true;
+        addLog('🍺 Os rumores da Taverna revelaram o ponto fraco do guardião final!', 'success');
+      }
+      if (choice.action === 'launch_adventure_with_bond') {
+        addLog(`🤝 ${char.name} firmou um vínculo de batalha na Taverna (+1 Ataque/Dano e +1 Poção) e partiu para a luta!`, 'lineage');
+      }
+      addLog(`⚔ ${char.name} ${char.surname} (${originLabel}) saiu da Taverna e entrou na aventura!`, 'lineage');
+      return {};
+    }
+
+    if (choice.action === 'return_to_adventure') {
+      state.mode = 'setup';
+      addLog('Sentiu o chamado da aventura novamente!', 'lineage');
+      return { openSetup: true };
+    }
+
+    // Se a escolha leva à Taverna da Fronteira
+    if (choice.next === 'taverna_chamado' || choice.nextChapterId === 'taverna_chamado') {
+      recordStoryBeat(`Sentindo o chamado da estrada aos ${char.age} anos, seguiu até a Taverna da Fronteira.`);
+      const tav = global.StoryData.ORDINARY_LIFE_CHAPTERS.find(c => c.id === 'taverna_chamado');
+      if (tav) renderOrdinaryChapter(tav);
+      return {};
+    }
+
+    // Em vez de encerrar a vida precocemente, avança os anos e continua vivendo até morrer!
+    if (choice.next === 'epilogo_paz') {
+      char.age += 6;
+      recordStoryBeat(choice.endingText || 'Viveu anos tranquilos dedicados ao seu ofício.');
+      if (char.age >= char.maxAge) {
+        triggerDeath(`Velhice serena aos ${char.age} anos como ${state.ordinaryState.lifeTag}`);
+        return {};
+      }
+      drawNextOrdinaryLifeEvent(`${choice.endingText}\n\n(Você agora tem ${char.age} anos — sua vida continua.)`);
+      return {};
+    }
+
+    // Aplica efeitos dos eventos contínuos de Vida Comum (incluindo absorção de perícias!)
+    if (choice.years) {
+      char.age += choice.years;
+      if (choice.goldDelta) char.gold += choice.goldDelta;
+      if (choice.potions) char.potions += choice.potions;
+      if (choice.rations) char.rations += choice.rations;
+      if (choice.torches) char.torches = (char.torches || 0) + choice.torches;
+      if (choice.skillBoost) {
+        char.skillRanks[choice.skillBoost] = (char.skillRanks[choice.skillBoost] || 0) + 2;
+      }
+
+      const absorbedNotes = [];
+      [choice.skillGain, choice.skillGain2].forEach(sg => {
+        if (sg && sg.id) {
+          char.skillRanks[sg.id] = (char.skillRanks[sg.id] || 0) + (sg.amount || 1);
+          const skObj = global.DnD35.SKILLS[sg.id];
+          absorbedNotes.push(`+${sg.amount || 1} ${skObj ? skObj.name : sg.id}`);
+        }
+      });
+      if (absorbedNotes.length) {
+        addLog(`📚 Com o passar dos anos, ${char.name} absorveu: ${absorbedNotes.join(', ')}.`, 'success');
+      }
+
+      if (choice.deed && !char.deeds.includes(choice.deed)) {
+        char.deeds.push(choice.deed);
+      }
+
+      // Quando constrói família na vila, nascem novos filhos para o Ranking de Maior Família!
+      let birthNote = '';
+      if (choice.id === 'criar_laco_amor') {
+        const childrenBorn = global.DnD35.rollDie(3);
+        state.lineage.ordinaryFamilySize = (state.lineage.ordinaryFamilySize || 0) + childrenBorn;
+        global.LineageSystem.saveLineage(state.lineage);
+        global.LineageSystem.syncRanking(state.lineage);
+        birthNote = ` Nasceram ${childrenBorn} filho(s) na casa ${char.surname} (Família no modo Pessoa Normal: ${state.lineage.ordinaryFamilySize})!`;
+        addLog(`👶 ${birthNote.trim()}`, 'lineage');
+      }
+
+      if (choice.storyBeat) {
+        recordStoryBeat(`Aos ${char.age} anos: ${choice.storyBeat}${birthNote}`);
+      }
+
+      // Chance de doença em eventos de inverno/praga
+      if (choice.riskDisease && Math.random() < choice.riskDisease) {
+        const derived = global.DnD35.getDerivedStats(char);
+        const roll = global.DnD35.rollCheck(derived.fort, 12, 'Fortitude (Saúde na Vila)');
+        logRoll(roll);
+        if (!roll.success) {
+          triggerDeath(`Febre grave aos ${char.age} anos enquanto vivia como ${state.ordinaryState.lifeTag}`);
+          return {};
+        }
+      }
+
+      // Checa morte natural por velhice!
+      if (char.age >= char.maxAge) {
+        global.LineageSystem.recordOrdinaryLife(state.lineage, {
+          name: `${char.name} ${char.surname}`,
+          profession: state.ordinaryState.lifeTag,
+          ending: `Viveu até os ${char.age} anos como ${state.ordinaryState.lifeTag}.`
+        });
+        triggerDeath(`Velhice tranquila aos ${char.age} anos após uma longa vida como ${state.ordinaryState.lifeTag}`);
+        return {};
+      }
+
+      const skillLine = absorbedNotes.length ? `\n\n✦ Perícias absorvidas com o tempo: ${absorbedNotes.join(' • ')}` : '';
+      drawNextOrdinaryLifeEvent(`${choice.storyBeat || 'Os anos passam tranquilamente.'}${birthNote}${skillLine}\n\n(Você agora tem ${char.age} anos.)`);
+      return {};
+    }
+
+    const nextChapter = global.StoryData.ORDINARY_LIFE_CHAPTERS.find(c => c.id === choice.next);
+    if (nextChapter) {
+      renderOrdinaryChapter(nextChapter);
+    }
+    return {};
+  }
+
+  function logRoll(roll) {
+    state.lastRoll = Object.assign({ id: Date.now() + Math.random() }, roll);
+    const critTag = roll.isCrit ? ' [CRÍTICO!]' : (roll.isFumble ? ' [FALHA CRÍTICA!]' : '');
+    addLog(
+      `🎲 ${roll.label}: d20(${roll.d20}) ${global.DnD35.formatMod(roll.bonus)} = ${roll.total} vs ${roll.dc} → ${roll.success ? 'Sucesso' : 'Falha'}${critTag}`,
+      roll.success ? 'roll' : 'danger'
+    );
+  }
+
+  global.GameEngine = {
+    state,
+    init,
+    isInDarkness,
+    startNewCharacter,
+    startOneShot,
+    moveInDirection,
+    resolveEventChoice,
+    leaveEvent,
+    resolveCombatAction,
+    confirmClassAwakening,
+    toggleTorch,
+    eatRation,
+    cureDiseaseWithPotion,
+    castExploreSpell,
+    campAndRest,
+    prepareSpellSlot,
+    finishSpellPrep,
+    usePotionExplore,
+    startOrdinaryLife,
+    resolveOrdinaryChoice
+  };
+})(window);
