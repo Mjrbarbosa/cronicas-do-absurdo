@@ -28,6 +28,9 @@
 
   function isInDarkness() {
     if (!state.theme || !state.theme.isDark) return false;
+    if (global.Multiplayer && global.Multiplayer.state.active) {
+      return !global.Multiplayer.hasAnyLitTorch();
+    }
     const char = state.character;
     if (!char) return false;
     return !(char.torchLit && char.torchTurns > 0);
@@ -806,6 +809,17 @@
 
   function startCombatEncounter(cell, isBoss, introText) {
     const monster = global.DnD35.pickMonsterForLevel(state.character.level, isBoss);
+    const mpActive = global.Multiplayer && global.Multiplayer.state.active;
+    const aliveParty = mpActive ? global.Multiplayer.getAliveOnlineParty() : [];
+    const partySize = aliveParty.length || 1;
+
+    // Escalona PV do monstro para grupos de 2 a 5 jogadores
+    if (partySize > 1) {
+      monster.hp = Math.round(monster.hp * (1 + (partySize - 1) * 0.55));
+      monster.maxHp = monster.hp;
+      monster.xp = Math.round(monster.xp * (1 + (partySize - 1) * 0.25));
+    }
+
     state.mode = 'combat';
     state.combat = {
       cell,
@@ -814,8 +828,15 @@
       round: 1,
       defending: false,
       inspired: false,
+      turnOrder: partySize > 1 ? aliveParty.map(p => p.peerId) : [],
+      turnCursor: 0,
+      activeTurnPeerId: partySize > 1 ? aliveParty[0].peerId : null,
       lastExchange: introText || `${monster.desc}`
     };
+
+    if (mpActive) {
+      global.Multiplayer.state.votes = {};
+    }
 
     addLog(`Combate iniciado contra ${monster.name} (ND ${monster.cr} • PV ${monster.hp} • CA ${monster.ac})!`, 'combat');
     refreshCombatScene();
@@ -915,13 +936,21 @@
       });
     }
 
+    let activeTurnName = null;
+    if (c.activeTurnPeerId && global.Multiplayer && global.Multiplayer.state.active) {
+      const turnMember = global.Multiplayer.state.party.find(p => p.peerId === c.activeTurnPeerId);
+      if (turnMember) activeTurnName = turnMember.character.name;
+    }
+
     state.currentScene = {
       badge: c.isBoss ? `DESAFIO FINAL • ND ${m.cr}` : `Combate • Rodada ${c.round} • ND ${m.cr}`,
       badgeType: 'danger',
       title: `${m.name}`,
       monster: m,
       narrative: `${m.desc}\n\n${c.lastExchange}`,
-      hint: 'Jogue uma Carta Tática de Combate para resolver esta rodada.',
+      hint: activeTurnName
+        ? `⚔ Turno de ${activeTurnName} — aguarde ou jogue sua carta na sua vez.`
+        : 'Jogue uma Carta Tática de Combate para resolver esta rodada.',
       locked: true,
       cards
     };
@@ -2003,6 +2032,193 @@
     );
   }
 
+  function advanceCombatTurnIfNeeded() {
+    const c = state.combat;
+    if (!c || !global.Multiplayer || !global.Multiplayer.state.active) return;
+    const alive = global.Multiplayer.getAliveOnlineParty();
+    if (!alive.length) return;
+    c.turnOrder = alive.map(p => p.peerId);
+    if (!c.turnOrder.includes(c.activeTurnPeerId)) {
+      c.turnCursor = 0;
+      c.activeTurnPeerId = c.turnOrder[0];
+      refreshCombatScene();
+    }
+  }
+
+  function getActionVoteKey(action) {
+    if (!action) return '';
+    if (action.type === 'move') return `move_${action.dir}`;
+    if (action.type === 'event_choice') return `event_${action.choice && action.choice.id}`;
+    if (action.type === 'leave_event') return 'leave_event';
+    if (action.type === 'camp_rest') return 'camp_rest';
+    if (action.type === 'start_next_oneshot') return 'start_next_oneshot';
+    return action.type;
+  }
+
+  function getActionVoteLabel(action) {
+    if (!action) return 'Ação';
+    if (action.type === 'move') return `Seguir (${action.dir})`;
+    if (action.type === 'event_choice' && action.choice) return action.choice.title;
+    if (action.type === 'camp_rest') return 'Acampar e Descansar';
+    if (action.type === 'start_next_oneshot') return 'Próximo Andar';
+    return action.type;
+  }
+
+  function executeGroupActionDirect(actorMember, action) {
+    const mp = global.Multiplayer.state;
+    const hostMember = mp.party.find(p => p.isHost);
+    const savedHostChar = hostMember ? hostMember.character : state.character;
+
+    // Executa usando o personagem do jogador que agiu/venceu o voto
+    if (actorMember && actorMember.character) {
+      state.character = actorMember.character;
+    }
+
+    mp.votes = {};
+
+    if (action.type === 'move') {
+      moveInDirection(action.dir);
+    } else if (action.type === 'event_choice') {
+      resolveEventChoice(action);
+    } else if (action.type === 'leave_event') {
+      leaveEvent(action);
+    } else if (action.type === 'camp_rest') {
+      // Descansa todos os jogadores vivos do grupo!
+      global.Multiplayer.getAliveOnlineParty().forEach(p => {
+        p.character.energy = 100;
+        const heal = Math.max(3, Math.round(p.character.maxHp * 0.4));
+        p.character.hp = Math.min(p.character.maxHp, p.character.hp + heal);
+        p.character.specialUses = p.character.maxSpecialUses;
+      });
+      campAndRest();
+    } else if (action.type === 'start_next_oneshot') {
+      startOneShot(true);
+    }
+
+    // Restaura referência local do Host para a ficha do Host
+    if (hostMember) {
+      state.character = savedHostChar;
+    }
+  }
+
+  function handleMultiplayerAction(peerId, action) {
+    if (!action || !global.Multiplayer || !global.Multiplayer.state.active) return;
+    const mp = global.Multiplayer.state;
+    const member = mp.party.find(p => p.peerId === peerId);
+    if (!member || !member.character) return;
+
+    const hostMember = mp.party.find(p => p.isHost);
+    const savedHostChar = hostMember ? hostMember.character : state.character;
+
+    // 1. Host força execução da carta mais votada
+    if (action.type === 'force_vote' && member.isHost) {
+      const counts = {};
+      Object.values(mp.votes).forEach(v => {
+        counts[v.key] = (counts[v.key] || 0) + 1;
+      });
+      let bestKey = null;
+      let bestCount = 0;
+      Object.keys(counts).forEach(k => {
+        if (counts[k] > bestCount) { bestCount = counts[k]; bestKey = k; }
+      });
+      if (bestKey) {
+        const winnerEntry = Object.entries(mp.votes).find(([, v]) => v.key === bestKey);
+        const winnerMember = mp.party.find(p => p.peerId === winnerEntry[0]) || member;
+        global.Multiplayer.pushChatLocal('Mesa', `Votação encerrada: "${winnerEntry[1].label}" escolhida!`, 'system');
+        executeGroupActionDirect(winnerMember, winnerEntry[1].action);
+      }
+      return;
+    }
+
+    // 2. Ações pessoais (não precisam de votação!)
+    const personalTypes = ['use_potion', 'eat_ration', 'toggle_torch', 'cure_disease_potion', 'cast_explore_spell', 'prepare_spell_slot', 'finish_spell_prep', 'awaken_class'];
+    if (personalTypes.includes(action.type)) {
+      state.character = member.character;
+      if (action.type === 'use_potion') usePotionExplore();
+      else if (action.type === 'eat_ration') eatRation();
+      else if (action.type === 'toggle_torch') toggleTorch();
+      else if (action.type === 'cure_disease_potion') cureDiseaseWithPotion();
+      else if (action.type === 'cast_explore_spell') castExploreSpell(action.spellId);
+      else if (action.type === 'prepare_spell_slot') prepareSpellSlot(action.spellId);
+      else if (action.type === 'finish_spell_prep') finishSpellPrep();
+      else if (action.type === 'awaken_class') confirmClassAwakening(action.classId, action.cell);
+      if (hostMember) state.character = savedHostChar;
+      return;
+    }
+
+    // 3. Combate por turno individual de cada jogador!
+    if (action.type === 'combat_action' && state.mode === 'combat' && state.combat) {
+      const alive = global.Multiplayer.getAliveOnlineParty();
+      const c = state.combat;
+      if (alive.length > 1 && c.activeTurnPeerId && c.activeTurnPeerId !== peerId) {
+        return; // Ainda não é o turno deste jogador
+      }
+
+      state.character = member.character;
+      const beforeMode = state.mode;
+      resolveCombatAction(action.move, action.spellId);
+
+      // Se o combate acabou em vitória, distribui XP/ouro para todos os aliados vivos
+      if (beforeMode === 'combat' && state.mode !== 'combat' && state.mode !== 'death') {
+        alive.forEach(p => {
+          if (p.peerId !== peerId) {
+            p.character.xp += 120;
+            p.character.gold += 10;
+          }
+        });
+        global.Multiplayer.pushChatLocal('Mesa', `Vitória do grupo! Todos os sobreviventes receberam XP e saque.`, 'system');
+      } else if (state.mode === 'combat' && state.combat) {
+        // Avança para o próximo jogador vivo na ordem de turno
+        const stillAlive = global.Multiplayer.getAliveOnlineParty();
+        if (stillAlive.length > 0) {
+          c.turnOrder = stillAlive.map(p => p.peerId);
+          c.turnCursor = (c.turnCursor + 1) % c.turnOrder.length;
+          c.activeTurnPeerId = c.turnOrder[c.turnCursor];
+          const nextMember = stillAlive[c.turnCursor];
+          if (nextMember) {
+            state.character = nextMember.character;
+            refreshCombatScene();
+          }
+        }
+      }
+
+      if (hostMember) state.character = savedHostChar;
+      return;
+    }
+
+    // 4. Exploração & Cartas de História por Votação do Grupo
+    const alive = global.Multiplayer.getAliveOnlineParty();
+    if (alive.length <= 1) {
+      executeGroupActionDirect(member, action);
+      return;
+    }
+
+    const key = getActionVoteKey(action);
+    const label = getActionVoteLabel(action);
+    mp.votes[peerId] = { key, label, action };
+
+    const counts = {};
+    Object.values(mp.votes).forEach(v => {
+      counts[v.key] = (counts[v.key] || 0) + 1;
+    });
+
+    const totalVotes = Object.keys(mp.votes).length;
+    const majority = Math.floor(alive.length / 2) + 1;
+
+    if (counts[key] >= majority || totalVotes >= alive.length) {
+      // Escolhe a opção com mais votos
+      let winKey = key;
+      let maxV = 0;
+      Object.keys(counts).forEach(k => {
+        if (counts[k] > maxV) { maxV = counts[k]; winKey = k; }
+      });
+      const winEntry = Object.entries(mp.votes).find(([, v]) => v.key === winKey);
+      const winMember = mp.party.find(p => p.peerId === winEntry[0]) || member;
+      global.Multiplayer.pushChatLocal('Mesa', `Grupo decidiu: "${winEntry[1].label}" (${maxV}/${alive.length} votos).`, 'system');
+      executeGroupActionDirect(winMember, winEntry[1].action);
+    }
+  }
+
   global.GameEngine = {
     state,
     init,
@@ -2023,6 +2239,9 @@
     finishSpellPrep,
     usePotionExplore,
     startOrdinaryLife,
-    resolveOrdinaryChoice
+    resolveOrdinaryChoice,
+    handleMultiplayerAction,
+    advanceCombatTurnIfNeeded,
+    getActionVoteKey
   };
 })(window);

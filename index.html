@@ -41,6 +41,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button class="btn btn-ghost" id="btnOpenMultiplayer" type="button">👥 Grupo (1/5)</button>
         <button class="btn btn-ghost" id="btnOpenRanking" type="button">🏆 Ranking</button>
         <button class="btn btn-ghost" id="btnOpenTree" type="button">🌳 Árvore Genealógica</button>
         <button class="btn btn-ghost" id="btnOrdinaryLife" type="button" title="Acordar como uma pessoa normal">☀ Vida Comum</button>
@@ -170,8 +171,20 @@
         <div id="skillsList" class="skills-list"></div>
       </aside>
 
-      <!-- Coluna Central: Carta de História & Mão de Escolhas -->
+      <!-- Coluna Central: Barra do Grupo, Carta de História & Mão de Escolhas -->
       <section class="panel story-panel">
+        <!-- Barra de Grupo (visível apenas em sessão multiplayer) -->
+        <div id="partyStrip" class="party-strip hidden">
+          <div class="party-strip-top">
+            <span id="partyRoomBadge" class="pill pill-lineage">Sessão ABS-XXXX</span>
+            <div class="party-strip-actions">
+              <button type="button" id="btnForceVote" class="btn btn-secondary btn-sm hidden">⚡ Fechar Votação</button>
+              <button type="button" id="btnCopyRoomCode" class="btn btn-secondary btn-sm">📋 Copiar Código</button>
+            </div>
+          </div>
+          <div id="partyMembersList" class="party-members-list"></div>
+        </div>
+
         <article class="scene-card" id="sceneCard">
           <div class="scene-meta">
             <span class="pill" id="sceneBadge">Cena</span>
@@ -249,6 +262,19 @@
           </div>
         </div>
 
+        <!-- Chat da Mesa (visível em sessão em grupo) -->
+        <div id="chatSection" class="chat-section hidden">
+          <div class="panel-header compact">
+            <h3>💬 Chat da Mesa</h3>
+            <span id="chatOnlineCount" class="muted small">1/5</span>
+          </div>
+          <ul id="chatMessages" class="chat-messages"></ul>
+          <form id="chatForm" class="chat-form">
+            <input type="text" id="chatInput" maxlength="220" placeholder="Fale com o grupo..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+          </form>
+        </div>
+
         <div class="log-section">
           <div class="panel-header compact">
             <h3>Crônica &amp; Dados (d20)</h3>
@@ -305,11 +331,57 @@
     </div>
   </div>
 
+  <!-- Modal de Sessão em Grupo (até 5 jogadores P2P) -->
+  <div id="mpModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mpModalTitle">
+    <div class="modal-backdrop" id="mpBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="mpModalTitle">👥 Sessão em Grupo (até 5 Jogadores)</h2>
+          <p class="muted" id="mpStatusText">Modo Solo — crie uma sala ou entre com o código de um amigo</p>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseMp">Fechar</button>
+        </div>
+      </div>
+
+      <div class="mp-grid">
+        <section class="mp-box">
+          <h3>✦ Criar Sessão (Host)</h3>
+          <p class="muted small">Você abre a sala com seu personagem atual e gera um código curto (ex.: <code>ABS-4821</code>) para até 4 amigos entrarem pelo mesmo link.</p>
+          <button type="button" class="btn btn-primary" id="btnCreateSession" style="margin-top:10px;width:100%;">Criar Sala de Grupo</button>
+          <div id="mpHostCodeBox" class="mp-code-box hidden">
+            <span>Código da Sala:</span>
+            <strong id="mpCodeDisplay">ABS-0000</strong>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyRoomCodeModal">📋 Copiar</button>
+          </div>
+        </section>
+
+        <section class="mp-box">
+          <h3>🚪 Entrar em uma Sessão</h3>
+          <p class="muted small">Digite o código compartilhado pelo Host para entrar com seu personagem no grupo, votar nas cartas e conversar no chat.</p>
+          <form id="joinSessionForm" class="mp-join-form">
+            <input type="text" id="inputRoomCode" maxlength="10" placeholder="Ex: ABS-4821" required />
+            <button type="submit" class="btn btn-secondary">Entrar na Sala</button>
+          </form>
+        </section>
+      </div>
+
+      <div id="mpActiveFooter" class="mp-active-footer hidden">
+        <span class="small muted">Enquanto a sessão estiver ativa, a exploração usa <strong>votação do grupo</strong> e o combate alterna <strong>por turno</strong>.</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnLeaveSession">Sair da Sessão (Voltar ao Solo)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PeerJS para conexão P2P direta no navegador -->
+  <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
   <script defer src="js/dnd35.js"></script>
   <script defer src="js/mapEngine.js"></script>
   <script defer src="js/storyData.js"></script>
   <script defer src="js/lineage.js"></script>
+  <script defer src="js/multiplayer.js"></script>
   <script defer src="js/gameEngine.js"></script>
   <script defer src="js/ui.js"></script>
 </body>

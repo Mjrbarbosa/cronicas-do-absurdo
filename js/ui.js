@@ -13,7 +13,12 @@
 
   function cacheDom() {
     const ids = [
-      'oneshotHeader', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
+      'oneshotHeader', 'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
+      'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList',
+      'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
+      'mpModal', 'mpBackdrop', 'btnCloseMp', 'mpStatusText', 'btnCreateSession',
+      'mpHostCodeBox', 'mpCodeDisplay', 'btnCopyRoomCodeModal', 'joinSessionForm',
+      'inputRoomCode', 'mpActiveFooter', 'btnLeaveSession',
       'setupScreen', 'setupModeBadge', 'setupTitle', 'setupDesc', 'heirBanner',
       'charForm', 'inputName', 'inputSurname', 'btnRandName', 'btnRandSurname',
       'relationRow', 'selectRelation', 'selectRace',
@@ -123,11 +128,94 @@
     }
 
     renderSheet();
+    renderMultiplayerUI();
     renderScene();
     renderRoomSketch();
     renderDiceTray();
     renderMap();
     renderLog();
+  }
+
+  function renderMultiplayerUI() {
+    if (!global.Multiplayer) return;
+    const mp = global.Multiplayer.state;
+
+    if (els.mpStatusText) els.mpStatusText.textContent = mp.statusText || 'Modo Solo';
+
+    if (!mp.active) {
+      if (els.btnOpenMultiplayer) els.btnOpenMultiplayer.textContent = '👥 Grupo (1/5)';
+      if (els.partyStrip) els.partyStrip.classList.add('hidden');
+      if (els.chatSection) els.chatSection.classList.add('hidden');
+      if (els.mpHostCodeBox) els.mpHostCodeBox.classList.add('hidden');
+      if (els.mpActiveFooter) els.mpActiveFooter.classList.add('hidden');
+      return;
+    }
+
+    const onlineCount = mp.party.filter(p => p.online).length;
+    if (els.btnOpenMultiplayer) els.btnOpenMultiplayer.textContent = `👥 Grupo (${onlineCount}/${global.Multiplayer.MAX_PLAYERS})`;
+    if (els.partyStrip) els.partyStrip.classList.remove('hidden');
+    if (els.chatSection) els.chatSection.classList.remove('hidden');
+    if (els.mpActiveFooter) els.mpActiveFooter.classList.remove('hidden');
+
+    if (mp.role === 'host' && els.mpHostCodeBox) {
+      els.mpHostCodeBox.classList.remove('hidden');
+      if (els.mpCodeDisplay) els.mpCodeDisplay.textContent = mp.roomCode || '';
+    }
+
+    if (els.partyRoomBadge) {
+      els.partyRoomBadge.textContent = `Sala ${mp.roomCode} • ${onlineCount}/${global.Multiplayer.MAX_PLAYERS} (${mp.role === 'host' ? 'Host' : 'Convidado'})`;
+    }
+
+    // Botão de fechar votação (apenas para o Host quando há votos abertos)
+    const hasVotes = Object.keys(mp.votes || {}).length > 0;
+    if (els.btnForceVote) {
+      if (mp.role === 'host' && hasVotes && global.GameEngine.state.mode === 'playing') {
+        els.btnForceVote.classList.remove('hidden');
+      } else {
+        els.btnForceVote.classList.add('hidden');
+      }
+    }
+
+    const combat = global.GameEngine.state.combat;
+    const activeTurnId = combat ? combat.activeTurnPeerId : null;
+
+    if (els.partyMembersList) {
+      els.partyMembersList.innerHTML = mp.party.map(p => {
+        const ch = p.character;
+        const isTurn = activeTurnId && p.peerId === activeTurnId;
+        const isMe = p.peerId === mp.myPeerId;
+        const isDead = ch.status === 'dead';
+        const torchIcon = (ch.torchLit && ch.torchTurns > 0) ? ' 🔥' : '';
+        const turnTag = isTurn ? ' ⚔' : '';
+        return `
+          <div class="party-chip ${isTurn ? 'active-turn' : ''} ${isDead ? 'is-dead' : ''}">
+            <strong>${ch.name}${isMe ? ' (Você)' : ''}</strong>
+            <span class="muted">Nv.${ch.level} • ${Math.max(0, ch.hp)}/${ch.maxHp} PV${torchIcon}${turnTag}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    if (els.chatOnlineCount) {
+      els.chatOnlineCount.textContent = `${onlineCount}/${global.Multiplayer.MAX_PLAYERS}`;
+    }
+
+    if (els.chatMessages) {
+      els.chatMessages.innerHTML = (mp.chat || []).map(m => {
+        if (m.kind === 'system') {
+          return `<li class="chat-system">✦ ${m.text} <span class="chat-time">${m.time}</span></li>`;
+        }
+        return `<li><span class="chat-sender">${m.sender}:</span> ${escapeHtml(m.text)} <span class="chat-time">${m.time}</span></li>`;
+      }).join('');
+      els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
   }
 
   function renderDiceTray() {
@@ -418,6 +506,16 @@
       story: { icon: '✒', label: 'Escolha' }
     };
 
+    const mp = global.Multiplayer ? global.Multiplayer.state : null;
+    const mpActive = Boolean(mp && mp.active);
+    const waitingCombatTurn = Boolean(
+      mpActive &&
+      st.mode === 'combat' &&
+      st.combat &&
+      st.combat.activeTurnPeerId &&
+      st.combat.activeTurnPeerId !== mp.myPeerId
+    );
+
     els.choiceCards.innerHTML = '';
     (sc.cards || []).forEach((card, index) => {
       const kind = card.kind || 'story';
@@ -426,7 +524,29 @@
       btn.type = 'button';
       btn.className = `choice-card kind-${kind}`;
       btn.style.animationDelay = `${index * 45}ms`;
-      if (card.disabled) btn.disabled = true;
+
+      const isDisabled = Boolean(card.disabled || waitingCombatTurn);
+      if (isDisabled) btn.disabled = true;
+
+      // Calcula votos para esta carta no modo em grupo
+      let voteHtml = '';
+      if (mpActive && card.action && global.GameEngine.getActionVoteKey) {
+        const key = global.GameEngine.getActionVoteKey(card.action);
+        const voters = Object.entries(mp.votes || {})
+          .filter(([, v]) => v.key === key)
+          .map(([pid]) => {
+            const m = mp.party.find(p => p.peerId === pid);
+            return m ? m.character.name : '?';
+          });
+        if (voters.length > 0) {
+          voteHtml = `<span class="vote-badge">🗳 ${voters.length} voto(s): ${voters.join(', ')}</span>`;
+        }
+      }
+
+      const footLabel = waitingCombatTurn
+        ? 'Aguarde seu turno'
+        : (card.disabled ? 'Indisponível' : (mpActive && st.mode === 'playing' && card.action && ['move', 'event_choice', 'leave_event', 'camp_rest', 'start_next_oneshot'].includes(card.action.type) ? 'Votar Carta' : 'Jogar Carta'));
+
       btn.innerHTML = `
         <div class="playing-card-frame">
           <div class="playing-card-head">
@@ -440,9 +560,10 @@
             <span class="card-title">${card.title}</span>
             <span class="card-divider" aria-hidden="true">— ❖ —</span>
             <span class="card-desc">${card.desc || ''}</span>
+            ${voteHtml}
           </div>
           <div class="playing-card-foot">
-            <span class="card-foot-label">${card.disabled ? 'Indisponível' : 'Jogar Carta'}</span>
+            <span class="card-foot-label">${footLabel}</span>
             <span class="card-suit-pip small-pip" aria-hidden="true">${suit.icon}</span>
           </div>
         </div>
@@ -455,6 +576,18 @@
   function handleCardAction(action) {
     if (!action) return;
     const eng = global.GameEngine;
+
+    // Em sessão em grupo, roteia ações de jogo pelo Multiplayer (votação / turno / pessoal)
+    const syncedTypes = [
+      'move', 'event_choice', 'leave_event', 'combat_action', 'awaken_class',
+      'toggle_torch', 'eat_ration', 'camp_rest', 'cure_disease_potion',
+      'cast_explore_spell', 'prepare_spell_slot', 'finish_spell_prep',
+      'use_potion', 'start_next_oneshot'
+    ];
+    if (global.Multiplayer && global.Multiplayer.state.active && syncedTypes.includes(action.type)) {
+      global.Multiplayer.sendAction(action);
+      return;
+    }
 
     if (action.type === 'move') {
       eng.moveInDirection(action.dir);
@@ -571,8 +704,7 @@
           if (adjDir) {
             btn.classList.add('clickable');
             btn.addEventListener('click', () => {
-              global.GameEngine.moveInDirection(adjDir);
-              renderAll();
+              handleCardAction({ type: 'move', dir: adjDir });
             });
           }
         } else if (!cell.seen && !cell.visited) {
@@ -610,8 +742,7 @@
           if (adjDir) {
             btn.classList.add('clickable');
             btn.addEventListener('click', () => {
-              global.GameEngine.moveInDirection(adjDir);
-              renderAll();
+              handleCardAction({ type: 'move', dir: adjDir });
             });
           }
         }
@@ -818,6 +949,30 @@
     els.rankingModal.classList.add('hidden');
   }
 
+  // ==================== MODAL DE SESSÃO EM GRUPO ====================
+
+  function openMpModal() {
+    renderMultiplayerUI();
+    els.mpModal.classList.remove('hidden');
+  }
+
+  function closeMpModal() {
+    els.mpModal.classList.add('hidden');
+  }
+
+  function copyRoomCode() {
+    const code = global.Multiplayer && global.Multiplayer.state.roomCode;
+    if (!code) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).catch(() => {});
+    }
+    if (els.btnCopyRoomCode) {
+      const old = els.btnCopyRoomCode.textContent;
+      els.btnCopyRoomCode.textContent = '✓ Copiado!';
+      setTimeout(() => { els.btnCopyRoomCode.textContent = old; }, 1400);
+    }
+  }
+
   // ==================== EVENTOS & ATALHOS ====================
 
   function bindEvents() {
@@ -858,6 +1013,42 @@
       openSetup(latest && latest.status === 'dead' ? { isHeir: true, ancestorId: latest.id } : {});
     });
 
+    els.btnOpenMultiplayer.addEventListener('click', openMpModal);
+    els.btnCloseMp.addEventListener('click', closeMpModal);
+    els.mpBackdrop.addEventListener('click', closeMpModal);
+
+    els.btnCreateSession.addEventListener('click', () => {
+      global.Multiplayer.createSession(global.GameEngine.state.character);
+    });
+
+    els.joinSessionForm.addEventListener('submit', e => {
+      e.preventDefault();
+      global.Multiplayer.joinSession(els.inputRoomCode.value, global.GameEngine.state.character);
+      closeMpModal();
+    });
+
+    els.btnLeaveSession.addEventListener('click', () => {
+      global.Multiplayer.disconnect();
+      closeMpModal();
+      renderAll();
+    });
+
+    els.btnCopyRoomCode.addEventListener('click', copyRoomCode);
+    els.btnCopyRoomCodeModal.addEventListener('click', copyRoomCode);
+
+    els.btnForceVote.addEventListener('click', () => {
+      global.Multiplayer.sendAction({ type: 'force_vote' });
+    });
+
+    els.chatForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const val = els.chatInput.value;
+      if (val && val.trim()) {
+        global.Multiplayer.sendChat(val);
+        els.chatInput.value = '';
+      }
+    });
+
     els.btnOpenRanking.addEventListener('click', openRankingModal);
     els.btnCloseRanking.addEventListener('click', closeRankingModal);
     els.rankingBackdrop.addEventListener('click', closeRankingModal);
@@ -874,8 +1065,12 @@
       }
     });
 
-    // Navegação por teclado (WASD / Setas) no mapa 5x5
+    // Navegação por teclado (WASD / Setas) no mapa
     document.addEventListener('keydown', e => {
+      if (els.mpModal && !els.mpModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeMpModal();
+        return;
+      }
       if (els.rankingModal && !els.rankingModal.classList.contains('hidden')) {
         if (e.key === 'Escape') closeRankingModal();
         return;
@@ -896,8 +1091,7 @@
       const dir = mapKeys[e.key];
       if (dir) {
         e.preventDefault();
-        global.GameEngine.moveInDirection(dir);
-        renderAll();
+        handleCardAction({ type: 'move', dir });
       }
     });
   }
@@ -905,6 +1099,12 @@
   function boot() {
     cacheDom();
     global.GameEngine.init();
+    if (global.Multiplayer) {
+      global.Multiplayer.state.onUpdate = () => renderAll();
+      global.Multiplayer.state.onError = msg => {
+        if (els.mpStatusText) els.mpStatusText.textContent = msg;
+      };
+    }
     populateSelectors();
     bindEvents();
     openSetup({});
