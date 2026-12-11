@@ -8,7 +8,8 @@
   const els = {};
   let setupContext = {
     isHeir: false,
-    ancestorId: null
+    ancestorId: null,
+    joinRoomCode: null
   };
 
   function cacheDom() {
@@ -18,7 +19,7 @@
       'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
       'mpModal', 'mpBackdrop', 'btnCloseMp', 'mpStatusText', 'btnCreateSession',
       'mpHostCodeBox', 'mpCodeDisplay', 'btnCopyRoomCodeModal', 'btnCopyInviteLink', 'joinSessionForm',
-      'inputRoomCode', 'mpGuestName', 'mpGuestSurname', 'mpGuestRace', 'mpActiveFooter', 'btnLeaveSession',
+      'inputRoomCode', 'mpActiveFooter', 'btnLeaveSession',
       'setupScreen', 'setupModeBadge', 'setupTitle', 'setupDesc', 'heirBanner',
       'charForm', 'inputName', 'inputSurname', 'btnRandName', 'btnRandSurname',
       'relationRow', 'selectRelation', 'selectRace',
@@ -42,18 +43,11 @@
 
   function populateSelectors() {
     els.selectRace.innerHTML = '';
-    if (els.mpGuestRace) els.mpGuestRace.innerHTML = '';
     Object.values(global.DnD35.RACES).forEach(r => {
       const opt = document.createElement('option');
       opt.value = r.id;
       opt.textContent = r.name;
       els.selectRace.appendChild(opt);
-      if (els.mpGuestRace) {
-        const opt2 = document.createElement('option');
-        opt2.value = r.id;
-        opt2.textContent = `${r.name} — ${r.traitName}`;
-        els.mpGuestRace.appendChild(opt2);
-      }
     });
 
     els.selectRelation.innerHTML = '';
@@ -80,10 +74,11 @@
     return global.StoryData.pickRandom(global.LineageSystem.SUGGESTED_SURNAMES);
   }
 
-  function openSetup({ isHeir, ancestorId } = {}) {
+  function openSetup({ isHeir, ancestorId, joinRoomCode } = {}) {
     setupContext = {
       isHeir: Boolean(isHeir),
-      ancestorId: ancestorId || null
+      ancestorId: ancestorId || null,
+      joinRoomCode: joinRoomCode || null
     };
 
     els.setupScreen.classList.remove('hidden');
@@ -92,7 +87,16 @@
     const lineage = global.GameEngine.state.lineage;
     els.inputName.value = pickRandomName();
 
-    if (setupContext.isHeir && setupContext.ancestorId) {
+    if (setupContext.joinRoomCode) {
+      els.setupModeBadge.textContent = `Sessão em Grupo • ${setupContext.joinRoomCode}`;
+      els.setupTitle.textContent = 'Forje seu Aventureiro para o Grupo';
+      els.setupDesc.textContent = 'Escolha seu Nome, Sobrenome e Raça abaixo para entrar conectado na aventura do Host.';
+      els.inputSurname.value = lineage.familyName || pickRandomSurname();
+      els.relationRow.classList.add('hidden');
+      els.heirBanner.classList.remove('hidden');
+      els.heirBanner.innerHTML = `<strong>👥 Convite de Sessão (${setupContext.joinRoomCode}):</strong> preencha seu personagem e clique no botão abaixo para entrar na mesa!`;
+      els.btnStartAdventure.textContent = `Entrar na Sessão ${setupContext.joinRoomCode} →`;
+    } else if (setupContext.isHeir && setupContext.ancestorId) {
       const ancestor = lineage.members.find(m => m.id === setupContext.ancestorId);
       const heritage = global.LineageSystem.computeHeritageFromAncestor(ancestor);
       els.setupModeBadge.textContent = `Sucessão Familiar • Geração ${(ancestor.generation || 1) + 1}`;
@@ -979,17 +983,6 @@
 
   function openMpModal() {
     renderMultiplayerUI();
-    // Preenche os campos de personagem do convidado com o personagem atual ou sugestão
-    const cur = global.GameEngine.state.character;
-    if (els.mpGuestName && !els.mpGuestName.value.trim()) {
-      els.mpGuestName.value = (cur && cur.name) || (els.inputName && els.inputName.value) || pickRandomName();
-    }
-    if (els.mpGuestSurname && !els.mpGuestSurname.value.trim()) {
-      els.mpGuestSurname.value = (cur && cur.surname) || (els.inputSurname && els.inputSurname.value) || pickRandomSurname();
-    }
-    if (els.mpGuestRace && cur && cur.raceId) {
-      els.mpGuestRace.value = cur.raceId;
-    }
     els.mpModal.classList.remove('hidden');
   }
 
@@ -1039,6 +1032,19 @@
 
     els.charForm.addEventListener('submit', e => {
       e.preventDefault();
+      if (setupContext.joinRoomCode && global.Multiplayer) {
+        const guestChar = global.DnD35.createCharacter({
+          name: els.inputName.value.trim() || pickRandomName(),
+          surname: els.inputSurname.value.trim() || pickRandomSurname(),
+          raceId: els.selectRace.value || 'humano'
+        });
+        global.GameEngine.state.character = guestChar;
+        global.LineageSystem.upsertMember(global.GameEngine.state.lineage, guestChar);
+        openMpModal();
+        global.Multiplayer.joinSession(setupContext.joinRoomCode, guestChar);
+        return;
+      }
+
       global.GameEngine.startNewCharacter({
         name: els.inputName.value,
         surname: els.inputSurname.value,
@@ -1083,13 +1089,16 @@
 
     els.joinSessionForm.addEventListener('submit', e => {
       e.preventDefault();
-      const guestChar = global.DnD35.createCharacter({
-        name: (els.mpGuestName && els.mpGuestName.value.trim()) || pickRandomName(),
-        surname: (els.mpGuestSurname && els.mpGuestSurname.value.trim()) || pickRandomSurname(),
-        raceId: (els.mpGuestRace && els.mpGuestRace.value) || 'humano'
-      });
-      global.GameEngine.state.character = guestChar;
-      global.Multiplayer.joinSession(els.inputRoomCode.value, guestChar);
+      const raw = (els.inputRoomCode.value || '').trim().toUpperCase();
+      if (!raw) return;
+      const code = raw.startsWith('ABS-') ? raw : `ABS-${raw.replace(/^ABS/, '')}`;
+      // Se ainda não tem personagem criado, leva para a tela principal de criação!
+      if (!global.GameEngine.state.character || global.GameEngine.state.mode === 'setup') {
+        closeMpModal();
+        openSetup({ joinRoomCode: code });
+        return;
+      }
+      global.Multiplayer.joinSession(code, global.GameEngine.state.character);
     });
 
     els.btnLeaveSession.addEventListener('click', () => {
@@ -1176,13 +1185,14 @@
     bindEvents();
     openSetup({});
 
-    // Se entrou por um link de convite (?sala=ABS-XXXX), já preenche o código e abre o modal!
+    // Se entrou por um link de convite (?sala=ABS-XXXX), fica na tela principal de criação já vinculada à sala!
     try {
       const params = new URLSearchParams(window.location.search);
       const sala = params.get('sala');
-      if (sala && els.inputRoomCode) {
-        els.inputRoomCode.value = sala.toUpperCase();
-        openMpModal();
+      if (sala) {
+        const cleanSala = sala.trim().toUpperCase();
+        if (els.inputRoomCode) els.inputRoomCode.value = cleanSala;
+        openSetup({ joinRoomCode: cleanSala });
       }
     } catch (e) {
       // noop
