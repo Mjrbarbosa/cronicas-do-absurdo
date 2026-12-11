@@ -139,8 +139,11 @@
     });
 
     peer.on('connection', conn => {
+      // Registra imediatamente para nunca perder um broadcastState
+      mp.guestConns[conn.peer] = conn;
+
       conn.on('open', () => {
-        if (mp.party.length >= MAX_PLAYERS) {
+        if (mp.party.length >= MAX_PLAYERS && !mp.party.some(p => p.peerId === conn.peer)) {
           conn.send({ type: 'rejected', reason: `Sala cheia (máximo de ${MAX_PLAYERS} jogadores).` });
           setTimeout(() => conn.close(), 300);
           return;
@@ -174,6 +177,7 @@
 
   function handleHostIncoming(conn, msg) {
     if (!msg || typeof msg !== 'object') return;
+    mp.guestConns[conn.peer] = conn;
 
     if (msg.type === 'join') {
       const existing = mp.party.find(p => p.peerId === conn.peer);
@@ -249,7 +253,7 @@
       mp.statusText = `2/3 Localizando sala ${code}...`;
       notifyUpdate();
       const targetId = `${PEER_PREFIX}${code}`;
-      const conn = peer.connect(targetId, { reliable: true });
+      const conn = peer.connect(targetId, { reliable: true, serialization: 'json' });
       mp.hostConn = conn;
 
       conn.on('open', () => {
@@ -310,7 +314,19 @@
       hostMember.character = st.character;
     }
 
-    return {
+    const cleanCombat = st.combat ? {
+      monster: st.combat.monster,
+      isBoss: st.combat.isBoss,
+      round: st.combat.round,
+      defending: st.combat.defending,
+      inspired: st.combat.inspired,
+      turnOrder: st.combat.turnOrder,
+      turnCursor: st.combat.turnCursor,
+      activeTurnPeerId: st.combat.activeTurnPeerId,
+      lastExchange: st.combat.lastExchange
+    } : null;
+
+    const rawPayload = {
       roomCode: mp.roomCode,
       party: mp.party,
       votes: mp.votes,
@@ -322,12 +338,14 @@
         storyFlags: st.storyFlags,
         storyChronicle: st.storyChronicle,
         currentScene: st.currentScene,
-        combat: st.combat,
+        combat: cleanCombat,
         lastRoll: st.lastRoll,
         log: st.log.slice(0, 35),
         turnCount: st.turnCount
       }
     };
+
+    return JSON.parse(JSON.stringify(rawPayload));
   }
 
   function broadcastState() {
@@ -338,7 +356,7 @@
         try {
           conn.send({ type: 'state_sync', payload });
         } catch (e) {
-          // noop
+          console.warn('Falha ao sincronizar com convidado:', e);
         }
       }
     });

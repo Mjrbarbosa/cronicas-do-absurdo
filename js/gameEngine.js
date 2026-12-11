@@ -209,6 +209,9 @@
 
     const startCell = state.map.grid[state.map.start.y][state.map.start.x];
     state.currentScene = buildStartScene(startCell);
+    if (global.Multiplayer && global.Multiplayer.state.active && global.Multiplayer.state.role === 'host') {
+      global.Multiplayer.broadcastState();
+    }
     return state;
   }
 
