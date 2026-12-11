@@ -1182,34 +1182,57 @@
       return;
     }
 
-    // Turno do Monstro (3.5)
-    const targetAc = derived.ac + (c.defending ? 4 : 0) + (c.mageArmor ? 4 : 0);
-    const mRoll = global.DnD35.rollCheck(m.atk, targetAc, `${m.name} ataca`);
-    if (mRoll.success) {
-      let mDmg = Math.max(1, global.DnD35.rollDie(m.dmgDie) + m.dmgBonus);
-      if (mRoll.isCrit) mDmg = Math.round(mDmg * 1.5);
-      char.hp -= mDmg;
-      addLog(`${m.name} acertou (${mRoll.total} vs CA ${targetAc}) causando -${mDmg} PV!`, 'danger');
-      lines.push(`${m.name} contra-ataca (${mRoll.total} vs sua CA ${targetAc}) e causa ${mDmg} de dano!`);
+    const isGroupCombat = Boolean(c.turnOrder && c.turnOrder.length > 1 && global.Multiplayer && global.Multiplayer.state.active);
+    const isLastOfRound = !isGroupCombat || (c.turnCursor >= c.turnOrder.length - 1);
 
-      // Feras e mortos-vivos podem transmitir doenças em caso de golpe!
-      if ((m.type === 'fera' || m.type === 'morto-vivo') && !char.disease && Math.random() < 0.18) {
-        if (tryInfectCharacter()) {
-          lines.push(`☣ A ferida infeccionou: você contraiu ${char.disease.name}!`);
+    // Em combate de grupo, o monstro/Boss ataca 1 vez por rodada (ao fim do turno do último aliado)
+    if (isLastOfRound) {
+      let targetChar = char;
+      let targetDerived = derived;
+      if (isGroupCombat) {
+        const aliveList = global.Multiplayer.getAliveOnlineParty();
+        if (aliveList.length > 0) {
+          const picked = global.StoryData.pickRandom(aliveList);
+          targetChar = picked.character;
+          targetDerived = global.DnD35.getDerivedStats(targetChar);
         }
       }
-    } else {
-      addLog(`${m.name} errou o golpe (${mRoll.total} vs CA ${targetAc}).`, 'info');
-      lines.push(`${m.name} avança (${mRoll.total} vs sua CA ${targetAc}), mas você bloqueia o golpe!`);
+
+      const targetAc = targetDerived.ac + (targetChar === char && c.defending ? 4 : 0) + (targetChar === char && c.mageArmor ? 4 : 0);
+      const mRoll = global.DnD35.rollCheck(m.atk, targetAc, `${m.name} ataca ${targetChar.name}`);
+      if (mRoll.success) {
+        let mDmg = Math.max(1, global.DnD35.rollDie(m.dmgDie) + m.dmgBonus);
+        if (mRoll.isCrit) mDmg = Math.round(mDmg * 1.5);
+        targetChar.hp -= mDmg;
+        addLog(`${m.name} acertou ${targetChar.name} (${mRoll.total} vs CA ${targetAc}) causando -${mDmg} PV!`, 'danger');
+        lines.push(`${m.name} contra-ataca ${targetChar.name} (${mRoll.total} vs CA ${targetAc}) e causa ${mDmg} de dano!`);
+
+        if ((m.type === 'fera' || m.type === 'morto-vivo') && !targetChar.disease && Math.random() < 0.18) {
+          const prevChar = state.character;
+          state.character = targetChar;
+          if (tryInfectCharacter()) {
+            lines.push(`☣ A ferida infeccionou: ${targetChar.name} contraiu ${targetChar.disease.name}!`);
+          }
+          state.character = prevChar;
+        }
+      } else {
+        addLog(`${m.name} errou o golpe em ${targetChar.name} (${mRoll.total} vs CA ${targetAc}).`, 'info');
+        lines.push(`${m.name} avança contra ${targetChar.name} (${mRoll.total} vs CA ${targetAc}), mas o golpe é bloqueado!`);
+      }
+
+      if (targetChar.hp <= 0) {
+        const prevChar = state.character;
+        state.character = targetChar;
+        triggerDeath(m.name);
+        state.character = prevChar;
+        if (state.mode === 'death') return;
+      }
+
+      c.round += 1;
     }
 
-    if (char.hp <= 0) {
-      triggerDeath(m.name);
-      return;
-    }
-
-    c.round += 1;
-    c.lastExchange = lines.join('\n');
+    const prefix = isGroupCombat ? `[${char.name}] ` : '';
+    c.lastExchange = prefix + lines.join('\n');
     refreshCombatScene();
   }
 
@@ -1242,13 +1265,28 @@
     state.combat = null;
 
     if (c.isBoss) {
-      char.oneshotsCompleted += 1;
       const relic = state.theme.bossRelic;
-      char.relic = relic;
-      if (relic.type === 'weapon') char.weaponBonus += 1;
-      if (relic.type === 'armor') char.armorBonus += 1;
-      char.deeds.push(`Venceu "${state.theme.title}"`);
-      global.LineageSystem.upsertMember(state.lineage, char);
+      const recipients = (global.Multiplayer && global.Multiplayer.state.active)
+        ? global.Multiplayer.getAliveOnlineParty().map(p => p.character)
+        : [char];
+
+      recipients.forEach(rChar => {
+        rChar.oneshotsCompleted += 1;
+        rChar.relic = relic;
+        if (relic.type === 'weapon') rChar.weaponBonus += 1;
+        if (relic.type === 'armor') rChar.armorBonus += 1;
+        if (!rChar.deeds.includes(`Venceu "${state.theme.title}"`)) {
+          rChar.deeds.push(`Venceu "${state.theme.title}"`);
+        }
+        if (rChar !== char) {
+          rChar.gold += goldLoot;
+          const prev = state.character;
+          state.character = rChar;
+          grantXp(m.xp);
+          state.character = prev;
+        }
+        global.LineageSystem.upsertMember(state.lineage, rChar);
+      });
 
       state.mode = 'victory';
       state.currentScene = {
