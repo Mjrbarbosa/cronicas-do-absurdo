@@ -2087,6 +2087,165 @@
     return action.type;
   }
 
+  function applyIndividualEffects(char, outcome) {
+    const effects = [];
+    if (!outcome) return effects;
+
+    if (outcome.hpDelta) {
+      char.hp = Math.min(char.maxHp, char.hp + outcome.hpDelta);
+      effects.push(outcome.hpDelta > 0 ? `+${outcome.hpDelta} PV` : `${outcome.hpDelta} PV`);
+    }
+    if (outcome.healFullFraction) {
+      const healAmt = Math.max(4, Math.round(char.maxHp * outcome.healFullFraction));
+      char.hp = Math.min(char.maxHp, char.hp + healAmt);
+      effects.push(`+${healAmt} PV`);
+    }
+    if (outcome.restoreSpecial) {
+      char.specialUses = char.maxSpecialUses;
+      effects.push('Habilidades recarregadas');
+    }
+    if (outcome.gold) {
+      char.gold += outcome.gold;
+      effects.push(`+${outcome.gold} PO`);
+    }
+    if (outcome.potions) {
+      char.potions += outcome.potions;
+      effects.push(`+${outcome.potions} Poção`);
+    }
+    if (outcome.rations) {
+      char.rations = (char.rations || 0) + outcome.rations;
+      effects.push(`+${outcome.rations} Ração(ões)`);
+    }
+    if (outcome.torches) {
+      char.torches = (char.torches || 0) + outcome.torches;
+      effects.push(`+${outcome.torches} Tocha(s)`);
+    }
+    if (outcome.hungerDelta) {
+      char.hunger = Math.min(100, Math.max(0, (char.hunger ?? 85) + outcome.hungerDelta));
+    }
+    if (outcome.energyDelta) {
+      char.energy = Math.min(100, Math.max(0, (char.energy ?? 90) + outcome.energyDelta));
+    }
+    if (outcome.cureDisease && char.disease) {
+      effects.push(`Curado de ${char.disease.name}`);
+      char.disease = null;
+    }
+    if (outcome.weaponBonus) {
+      char.weaponBonus += outcome.weaponBonus;
+      effects.push(`+${outcome.weaponBonus} Ataque/Dano`);
+    }
+    if (outcome.armorBonus) {
+      char.armorBonus += outcome.armorBonus;
+      effects.push(`+${outcome.armorBonus} CA`);
+    }
+    if (outcome.grantLoot) {
+      const lootText = grantProgressiveLoot(char);
+      if (lootText) effects.push(lootText);
+    }
+    if (outcome.flag) {
+      state.storyFlags[outcome.flag] = true;
+    }
+    if (outcome.deed && !char.deeds.includes(outcome.deed)) {
+      char.deeds.push(outcome.deed);
+    }
+    if (outcome.xp) {
+      const savedChar = state.character;
+      state.character = char;
+      const lvlMsg = grantXp(outcome.xp);
+      state.character = savedChar;
+      effects.push(`+${outcome.xp} XP`);
+      if (lvlMsg) effects.push(lvlMsg);
+    }
+    return effects;
+  }
+
+  function resolveGroupEventChoice(payload) {
+    const { choice, dc, evTitle } = payload;
+    const cell = getCurrentCell();
+    const alive = global.Multiplayer.getAliveOnlineParty();
+    if (!alive.length) return;
+
+    if (choice.type === 'combat_trigger') {
+      startCombatEncounter(cell, false, 'O grupo aproveita o elemento surpresa e parte para o ataque!');
+      return;
+    }
+
+    const lines = [];
+    let anySuccess = false;
+
+    alive.forEach(member => {
+      const ch = member.character;
+      const derived = global.DnD35.getDerivedStats(ch);
+      let roll = null;
+      let outcome = choice.onSuccess;
+
+      if (choice.type === 'buy') {
+        if (ch.gold < choice.cost) {
+          lines.push(`• ${ch.name}: ouro insuficiente (${ch.gold}/${choice.cost} PO).`);
+          return;
+        }
+        ch.gold -= choice.cost;
+      } else if (choice.type === 'skill') {
+        bumpAffinityFromSkill(choice.skill);
+        const sk = global.DnD35.SKILLS[choice.skill];
+        const bonus = (derived.skills[choice.skill] || 0) + (state.storyFlags.blessed ? 1 : 0);
+        roll = global.DnD35.rollCheck(bonus, dc, `${ch.name} (${sk.name})`);
+        logRoll(roll);
+        outcome = roll.success ? choice.onSuccess : choice.onFail;
+      } else if (choice.type === 'save') {
+        const saveMap = { fort: ['Fortitude', derived.fort], ref: ['Reflexos', derived.ref], will: ['Vontade', derived.will] };
+        const info = saveMap[choice.save];
+        roll = global.DnD35.rollCheck(info[1], dc, `${ch.name} (${info[0]})`);
+        logRoll(roll);
+        outcome = roll.success ? choice.onSuccess : choice.onFail;
+      }
+
+      if (!roll || roll.success) anySuccess = true;
+
+      const effs = applyIndividualEffects(ch, outcome);
+      if (outcome && outcome.diseaseId) {
+        const prevChar = state.character;
+        state.character = ch;
+        if (tryInfectCharacter(outcome.diseaseId)) effs.push('Contraiu doença!');
+        state.character = prevChar;
+      }
+
+      if (ch.hp <= 0) {
+        const prevChar = state.character;
+        state.character = ch;
+        triggerDeath(evTitle || 'Armadilha mortal');
+        state.character = prevChar;
+        const rTxt = roll ? `d20(${roll.d20}) ${global.DnD35.formatMod(roll.bonus)} = ${roll.total} vs CD ${roll.dc} — ` : '';
+        lines.push(`• ${ch.name}: ${rTxt}✝ CAIU!`);
+        return;
+      }
+
+      const rollTxt = roll
+        ? `d20(${roll.d20}) ${global.DnD35.formatMod(roll.bonus)} = ${roll.total} vs CD ${roll.dc} → ${roll.success ? '✓ SUCESSO' : '✖ FALHA'}`
+        : '✓ Concluído';
+      lines.push(`• ${ch.name}: ${rollTxt}${effs.length ? ` (${effs.join(', ')})` : ''}`);
+    });
+
+    if (cell) {
+      cell.cleared = true;
+      cell.resolvedSummary = anySuccess ? choice.onSuccess.text : (choice.onFail ? choice.onFail.text : choice.onSuccess.text);
+      recordStoryBeat(`Em ${cell.roomTitle}: ${cell.resolvedSummary}`);
+    }
+
+    if (state.mode !== 'death') {
+      const mainStory = anySuccess ? choice.onSuccess.text : (choice.onFail ? choice.onFail.text : choice.onSuccess.text);
+      state.currentScene = {
+        badge: anySuccess ? 'Testes Individuais do Grupo' : 'Consequência do Grupo',
+        badgeType: anySuccess ? 'safe' : 'danger',
+        title: cell ? cell.roomTitle : 'Resultado',
+        narrative: `Cada aventureiro rolou o próprio teste:\n${lines.join('\n')}\n\n${mainStory}`,
+        hint: 'Sala concluída! Votem na próxima direção no mapa ou nas cartas abaixo.',
+        locked: false,
+        cards: buildNavigationCards()
+      };
+    }
+  }
+
   function executeGroupActionDirect(actorMember, action) {
     const mp = global.Multiplayer.state;
     const hostMember = mp.party.find(p => p.isHost);
@@ -2102,7 +2261,12 @@
     if (action.type === 'move') {
       moveInDirection(action.dir);
     } else if (action.type === 'event_choice') {
-      resolveEventChoice(action);
+      // Em grupo com 2+ jogadores, cada um faz o SEU próprio teste individual!
+      if (global.Multiplayer.getAliveOnlineParty().length > 1) {
+        resolveGroupEventChoice(action);
+      } else {
+        resolveEventChoice(action);
+      }
     } else if (action.type === 'leave_event') {
       leaveEvent(action);
     } else if (action.type === 'camp_rest') {
