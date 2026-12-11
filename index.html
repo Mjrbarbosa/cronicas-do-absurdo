@@ -382,9 +382,11 @@
     </div>
   </div>
 
-  <!-- PeerJS via jsDelivr (mais rápido e estável) -->
-  <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Firebase SDK (Cloud Firestore em tempo real) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
+  <script defer src="js/firebaseClient.js"></script>
   <script defer src="js/dnd35.js"></script>
   <script defer src="js/mapEngine.js"></script>
   <script defer src="js/storyData.js"></script>

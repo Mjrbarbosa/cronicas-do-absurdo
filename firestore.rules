@@ -1,0 +1,219 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Assumed Data Model — Crônicas do Absurdo (Zero-Login Web RPG)
+    // =========================================================================
+    //
+    // Architecture Note:
+    //   This is a static zero-login web RPG (no Firebase Authentication).
+    //   Players connect using a generated client ID (`hostId` / `senderId`) and
+    //   a capability-based room code (`ABS-XXXX`). Because requests are
+    //   unauthenticated, these rules enforce strict schema validation, type
+    //   safety, size/range bounds, immutability, parent-existence checks, and
+    //   non-enumerable session access (`list` denied on `sessions`).
+    //
+    // Collection: sessions
+    // Document ID: {roomCode} — must match `^ABS-[A-Z0-9]{4}$`
+    // Fields (all required, no extraneous fields allowed):
+    //   - roomCode:  string (required, matches doc ID & `^ABS-[A-Z0-9]{4}$`, immutable)
+    //   - hostId:    string (required, 1..64 chars, immutable)
+    //   - party:     list   (required, max 5 items)
+    //   - votes:     map    (required, max 10 entries)
+    //   - chat:      list   (required, max 100 items)
+    //   - game:      map    (required, max 25 top-level keys)
+    //   - updatedAt: number (required, >= 0)
+    //
+    // Subcollection: sessions/{roomCode}/inbox
+    // Document ID: {msgId} — 1..128 chars
+    // Parent Requirement: sessions/{roomCode} must exist
+    // Fields (no extraneous fields allowed; documents are immutable):
+    //   - type:      string (required, enum: 'join' | 'chat' | 'player_action')
+    //   - senderId:  string (required, 1..64 chars)
+    //   - createdAt: number (required, >= 0)
+    //   - text:      string (optional; required 1..250 chars when type == 'chat'; <= 250 chars otherwise)
+    //   - character: map    (optional; required map <= 40 keys when type == 'join'; <= 40 keys otherwise)
+    //   - action:    map    (optional; required map <= 20 keys when type == 'player_action'; <= 20 keys otherwise)
+    //
+    // Collection: rankings
+    // Document ID: {familyKey} — 1..64 chars
+    // Fields (all required, no extraneous fields allowed; public leaderboard, no PII):
+    //   - familyName:         string (required, 1..40 chars)
+    //   - deaths:             int    (required, 0..100000)
+    //   - ordinaryFamilySize: int    (required, 0..100000)
+    //   - maxGeneration:      int    (required, 1..10000)
+    //   - totalMembers:       int    (required, 1..100000)
+    //   - lastDeathCause:     string (required, 0..160 chars)
+    //   - updatedAt:          string (required, 1..40 chars)
+    //
+    // =========================================================================
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidIntRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidNonNegativeNumber(val) {
+      return val is number && val >= 0;
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function isValidBoundedMap(val, maxKeys) {
+      return val is map && val.size() <= maxKeys;
+    }
+
+    function isValidRoomCode(roomCode) {
+      return roomCode is string && roomCode.matches('^ABS-[A-Z0-9]{4}$');
+    }
+
+    function isValidFamilyKey(familyKey) {
+      return familyKey is string && familyKey.size() >= 1 && familyKey.size() <= 64;
+    }
+
+    function sessionExists(roomCode) {
+      return exists(/databases/$(database)/documents/sessions/$(roomCode));
+    }
+
+    // =========================================================================
+    // Domain Validators (Called in BOTH create and update where applicable)
+    // =========================================================================
+
+    function isValidSession(data, roomCode) {
+      let requiredFields = ['roomCode', 'hostId', 'party', 'votes', 'chat', 'game', 'updatedAt'];
+      return hasOnlyAllowedFields(requiredFields) &&
+             hasRequiredFields(requiredFields) &&
+             data.roomCode is string &&
+             data.roomCode == roomCode &&
+             isValidRoomCode(data.roomCode) &&
+             isValidString(data.hostId, 1, 64) &&
+             isValidList(data.party, 5) &&
+             isValidBoundedMap(data.votes, 10) &&
+             isValidList(data.chat, 100) &&
+             isValidBoundedMap(data.game, 25) &&
+             isValidNonNegativeNumber(data.updatedAt);
+    }
+
+    function isValidInboxMessage(data) {
+      let allowedFields = ['type', 'senderId', 'text', 'character', 'action', 'createdAt'];
+      let requiredFields = ['type', 'senderId', 'createdAt'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             data.type in ['join', 'chat', 'player_action'] &&
+             isValidString(data.senderId, 1, 64) &&
+             isValidNonNegativeNumber(data.createdAt) &&
+             // Optional `text`: must be null or string <= 250 chars; required non-empty for 'chat'
+             (!('text' in data) || data.text == null || isValidString(data.text, 0, 250)) &&
+             (data.type != 'chat' || ('text' in data && isValidString(data.text, 1, 250))) &&
+             // Optional `character`: must be null or bounded map <= 40 keys; required for 'join'
+             (!('character' in data) || data.character == null || isValidBoundedMap(data.character, 40)) &&
+             (data.type != 'join' || ('character' in data && isValidBoundedMap(data.character, 40))) &&
+             // Optional `action`: must be null or bounded map <= 20 keys; required for 'player_action'
+             (!('action' in data) || data.action == null || isValidBoundedMap(data.action, 20)) &&
+             (data.type != 'player_action' || ('action' in data && isValidBoundedMap(data.action, 20)));
+    }
+
+    function isValidRanking(data) {
+      let requiredFields = [
+        'familyName',
+        'deaths',
+        'ordinaryFamilySize',
+        'maxGeneration',
+        'totalMembers',
+        'lastDeathCause',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(requiredFields) &&
+             hasRequiredFields(requiredFields) &&
+             isValidString(data.familyName, 1, 40) &&
+             isValidIntRange(data.deaths, 0, 100000) &&
+             isValidIntRange(data.ordinaryFamilySize, 0, 100000) &&
+             isValidIntRange(data.maxGeneration, 1, 10000) &&
+             isValidIntRange(data.totalMembers, 1, 100000) &&
+             isValidString(data.lastDeathCause, 0, 160) &&
+             isValidString(data.updatedAt, 1, 40);
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    // Active multiplayer sessions — capability-based access by exact roomCode
+    match /sessions/{roomCode} {
+      // Allow direct fetch by exact roomCode, but deny collection listing
+      // so strangers cannot enumerate active room codes.
+      allow get: if isValidRoomCode(roomCode);
+      allow list: if false;
+
+      allow create: if isValidRoomCode(roomCode) &&
+                       isValidSession(request.resource.data, roomCode);
+
+      allow update: if isValidRoomCode(roomCode) &&
+                       isValidSession(request.resource.data, roomCode) &&
+                       areImmutableFieldsUnchanged(['roomCode', 'hostId']);
+
+      allow delete: if false;
+
+      // Guest-to-Host message queue (join, chat, player_action)
+      match /inbox/{msgId} {
+        allow read: if isValidRoomCode(roomCode) &&
+                       sessionExists(roomCode);
+
+        allow create: if isValidRoomCode(roomCode) &&
+                         isValidString(msgId, 1, 128) &&
+                         sessionExists(roomCode) &&
+                         isValidInboxMessage(request.resource.data);
+
+        // Inbox messages are immutable once queued
+        allow update: if false;
+
+        // Host deletes processed messages
+        allow delete: if isValidRoomCode(roomCode) &&
+                         sessionExists(roomCode);
+      }
+    }
+
+    // Public Hall of Fame leaderboard (no PII)
+    match /rankings/{familyKey} {
+      allow read: if true;
+
+      allow create: if isValidFamilyKey(familyKey) &&
+                       isValidRanking(request.resource.data);
+
+      allow update: if isValidFamilyKey(familyKey) &&
+                       isValidRanking(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // Default Deny All Other Paths
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

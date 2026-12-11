@@ -218,7 +218,32 @@
     const snap = buildFamilyRankingSnapshot(lineage);
     if (!snap) return loadLocalRanking();
     const localList = mergeIntoLocalRanking(snap);
-    if (typeof fetch === 'function' && global.location && global.location.protocol.startsWith('http')) {
+
+    // 1. Tenta sincronizar com o Cloud Firestore (Ranking Global online!)
+    const db = global.FirebaseClient && global.FirebaseClient.getDb();
+    if (db) {
+      try {
+        const key = snap.familyName.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40) || 'casa';
+        const ref = db.collection('rankings').doc(key);
+        const existing = await ref.get();
+        const prev = existing.exists ? existing.data() : {};
+        await ref.set({
+          familyName: snap.familyName.slice(0, 40),
+          deaths: Math.max(prev.deaths || 0, snap.deaths || 0),
+          ordinaryFamilySize: Math.max(prev.ordinaryFamilySize || 0, snap.ordinaryFamilySize || 0),
+          maxGeneration: Math.max(prev.maxGeneration || 1, snap.maxGeneration || 1),
+          totalMembers: Math.max(prev.totalMembers || 1, snap.totalMembers || 1),
+          lastDeathCause: String(snap.lastDeathCause || prev.lastDeathCause || '').slice(0, 160),
+          updatedAt: String(snap.updatedAt || '').slice(0, 40)
+        });
+        return await fetchRankingFromFirestore(db);
+      } catch (e) {
+        // Fallback silencioso
+      }
+    }
+
+    // 2. Fallback para servidor local Node (se rodando localmente)
+    if (typeof fetch === 'function' && global.location && global.location.hostname === 'localhost') {
       try {
         const resp = await fetch('/api/ranking', {
           method: 'POST',
@@ -233,17 +258,33 @@
           }
         }
       } catch (e) {
-        // Fallback silencioso para localStorage
+        // noop
       }
     }
     return localList;
+  }
+
+  async function fetchRankingFromFirestore(db) {
+    const qSnap = await db.collection('rankings').limit(50).get();
+    const list = [];
+    qSnap.forEach(doc => list.push(doc.data()));
+    saveLocalRanking(list);
+    return list;
   }
 
   async function fetchRanking(lineage) {
     if (lineage && lineage.familyName) {
       await syncRanking(lineage);
     }
-    if (typeof fetch === 'function' && global.location && global.location.protocol.startsWith('http')) {
+    const db = global.FirebaseClient && global.FirebaseClient.getDb();
+    if (db) {
+      try {
+        return await fetchRankingFromFirestore(db);
+      } catch (e) {
+        // Fallback
+      }
+    }
+    if (typeof fetch === 'function' && global.location && global.location.hostname === 'localhost') {
       try {
         const resp = await fetch('/api/ranking');
         if (resp.ok) {
@@ -254,7 +295,7 @@
           }
         }
       } catch (e) {
-        // Fallback silencioso
+        // noop
       }
     }
     return loadLocalRanking();
