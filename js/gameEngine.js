@@ -5,6 +5,8 @@
 (function (global) {
   'use strict';
 
+  const SAVE_KEY = 'cronicas_absurdo_save_v1';
+
   const state = {
     mode: 'setup', // 'setup' | 'playing' | 'combat' | 'awakening' | 'spell_prep' | 'victory' | 'death' | 'ordinary'
     lineage: null,
@@ -39,6 +41,94 @@
   function init() {
     state.lineage = global.LineageSystem.loadLineage();
     return state;
+  }
+
+  function saveActiveRun() {
+    try {
+      if (!state.character || state.mode === 'setup') return;
+      const cleanCombat = state.combat ? {
+        monster: state.combat.monster,
+        isBoss: state.combat.isBoss,
+        round: state.combat.round,
+        defending: state.combat.defending,
+        inspired: state.combat.inspired,
+        mageArmor: state.combat.mageArmor,
+        turnOrder: [],
+        turnInits: {},
+        turnCursor: 0,
+        activeTurnPeerId: null,
+        lastExchange: state.combat.lastExchange
+      } : null;
+
+      const snapshot = {
+        mode: state.mode,
+        character: state.character,
+        theme: state.theme,
+        map: state.map,
+        storyFlags: state.storyFlags,
+        storyChronicle: (state.storyChronicle || []).slice(-50),
+        classAffinities: state.classAffinities,
+        pendingAwakening: state.pendingAwakening,
+        usedEventIds: Array.from(state.usedEventIds || []),
+        currentScene: state.currentScene,
+        combat: cleanCombat,
+        ordinaryState: state.ordinaryState,
+        log: (state.log || []).slice(0, 40),
+        turnCount: state.turnCount,
+        daysPassed: state.daysPassed,
+        prevPos: state.prevPos,
+        savedAt: Date.now()
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+    } catch (e) {
+      // Ignora erro de quota/storage
+    }
+  }
+
+  function loadActiveRun() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const snap = JSON.parse(raw);
+      if (!snap || !snap.character || !snap.mode || snap.mode === 'setup') return false;
+
+      state.mode = snap.mode;
+      state.character = snap.character;
+      state.theme = snap.theme || null;
+      state.map = snap.map || null;
+      state.storyFlags = snap.storyFlags || {};
+      state.storyChronicle = snap.storyChronicle || [];
+      state.classAffinities = snap.classAffinities || { guerreiro: 0, ladino: 0, clerigo: 0, mago: 0, patrulheiro: 0, bardo: 0 };
+      state.pendingAwakening = Boolean(snap.pendingAwakening);
+      state.usedEventIds = new Set(snap.usedEventIds || []);
+      state.currentScene = snap.currentScene || null;
+      state.ordinaryState = snap.ordinaryState || null;
+      state.log = snap.log || [];
+      state.turnCount = snap.turnCount || 1;
+      state.daysPassed = snap.daysPassed || 0;
+      state.prevPos = snap.prevPos || null;
+
+      if (snap.combat && state.map) {
+        state.combat = Object.assign({}, snap.combat, {
+          cell: state.map.grid[state.map.playerPos.y][state.map.playerPos.x]
+        });
+      } else {
+        state.combat = null;
+      }
+
+      addLog('💾 Campanha restaurada exatamente de onde você parou!', 'lineage');
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function clearActiveRun() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch (e) {
+      // noop
+    }
   }
 
   function recordStoryBeat(sentence) {
@@ -2474,6 +2564,9 @@
   global.GameEngine = {
     state,
     init,
+    saveActiveRun,
+    loadActiveRun,
+    clearActiveRun,
     isInDarkness,
     startNewCharacter,
     startOneShot,

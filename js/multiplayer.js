@@ -462,6 +462,20 @@
       unsubInbox();
       unsubInbox = null;
     }
+
+    // Ao sair da sessão em grupo, mantém a campanha atual jogável no modo Solo/Offline!
+    const st = global.GameEngine && global.GameEngine.state;
+    if (st && st.combat) {
+      st.combat.turnOrder = [];
+      st.combat.activeTurnPeerId = null;
+      if (st.map && !st.combat.cell) {
+        st.combat.cell = st.map.grid[st.map.playerPos.y][st.map.playerPos.x];
+      }
+    }
+    if (st && st.character && global.GameEngine.saveActiveRun) {
+      global.GameEngine.saveActiveRun();
+    }
+
     processedInboxIds = new Set();
     mp.active = false;
     mp.role = null;
@@ -470,7 +484,7 @@
     mp.party = [];
     mp.votes = {};
     mp.chat = [];
-    mp.statusText = 'Modo Solo';
+    mp.statusText = 'Modo Solo (você continuou sua campanha offline de onde parou)';
     notifyUpdate();
   }
 

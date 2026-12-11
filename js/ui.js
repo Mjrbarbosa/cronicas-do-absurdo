@@ -168,6 +168,9 @@
     renderDiceTray();
     renderMap();
     renderLog();
+    if (global.GameEngine.saveActiveRun) {
+      global.GameEngine.saveActiveRun();
+    }
   }
 
   function renderMultiplayerUI() {
@@ -1229,6 +1232,7 @@
     els.btnResetLineage.addEventListener('click', () => {
       if (confirm('Deseja apagar toda a árvore genealógica e começar uma crônica do zero?')) {
         global.GameEngine.state.lineage = global.LineageSystem.clearLineage();
+        if (global.GameEngine.clearActiveRun) global.GameEngine.clearActiveRun();
         closeTreeModal();
         openSetup({});
       }
@@ -1277,19 +1281,30 @@
     }
     populateSelectors();
     bindEvents();
-    openSetup({});
 
-    // Se entrou por um link de convite (?sala=ABS-XXXX), fica na tela principal de criação já vinculada à sala!
+    // 1. Se entrou por um link de convite (?sala=ABS-XXXX), prioriza entrar na sala
+    let joinedByLink = false;
     try {
       const params = new URLSearchParams(window.location.search);
       const sala = params.get('sala');
       if (sala) {
+        joinedByLink = true;
         const cleanSala = sala.trim().toUpperCase();
         if (els.inputRoomCode) els.inputRoomCode.value = cleanSala;
         openSetup({ joinRoomCode: cleanSala });
       }
     } catch (e) {
       // noop
+    }
+
+    // 2. Caso contrário, tenta restaurar automaticamente a campanha offline de onde parou!
+    if (!joinedByLink) {
+      const restored = global.GameEngine.loadActiveRun && global.GameEngine.loadActiveRun();
+      if (restored) {
+        renderAll();
+      } else {
+        openSetup({});
+      }
     }
   }
 
