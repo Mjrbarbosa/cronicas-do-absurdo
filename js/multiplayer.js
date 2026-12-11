@@ -293,6 +293,7 @@
 
       mp.active = true;
       let firstSyncDone = false;
+      let wasInParty = false;
 
       // Escuta atualizações em tempo real da sessão
       unsubSession = sessionRef.onSnapshot(docSnap => {
@@ -303,6 +304,16 @@
           return;
         }
         const payload = docSnap.data();
+        const inPartyNow = Array.isArray(payload.party) && payload.party.some(p => p.peerId === clientId);
+        if (inPartyNow) wasInParty = true;
+
+        // Se o convidado já estava na sala e foi removido pelo Host, desconecta imediatamente!
+        if (wasInParty && !inPartyNow) {
+          disconnect();
+          notifyError('Você foi removido(a) da sessão pelo Host.');
+          return;
+        }
+
         applySyncedState(payload);
         mp.statusText = `Conectado à sala ${code}`;
         if (!firstSyncDone) {
@@ -422,6 +433,26 @@
     return getAliveOnlineParty().some(p => p.character.torchLit && p.character.torchTurns > 0);
   }
 
+  function kickPlayer(targetPeerId) {
+    if (!mp.active || mp.role !== 'host' || !targetPeerId || targetPeerId === mp.myPeerId) return false;
+    const idx = mp.party.findIndex(p => p.peerId === targetPeerId && !p.isHost);
+    if (idx < 0) return false;
+
+    const removed = mp.party[idx];
+    const removedName = (removed.character && removed.character.name) || 'Aventureiro';
+    mp.party.splice(idx, 1);
+    delete mp.votes[targetPeerId];
+    pushChatLocal('Mesa', `🚪 ${removedName} foi removido(a) da sessão pelo Host.`, 'system');
+
+    if (global.GameEngine.advanceCombatTurnIfNeeded) {
+      global.GameEngine.advanceCombatTurnIfNeeded();
+    }
+
+    broadcastState();
+    notifyUpdate();
+    return true;
+  }
+
   function disconnect() {
     if (typeof unsubSession === 'function') {
       unsubSession();
@@ -448,6 +479,7 @@
     state: mp,
     createSession,
     joinSession,
+    kickPlayer,
     sendChat,
     sendAction,
     broadcastState,

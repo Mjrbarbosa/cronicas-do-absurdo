@@ -1542,6 +1542,28 @@ body {
   text-decoration: line-through;
 }
 
+.btn-kick-chip {
+  border: 1px solid rgba(143, 42, 42, 0.45);
+  background: rgba(143, 42, 42, 0.1);
+  color: var(--wax-red);
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  margin-left: 2px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.btn-kick-chip:hover {
+  background: var(--wax-red);
+  color: #fff6e5;
+}
+
 .vote-badge {
   margin-top: 6px;
   padding: 3px 6px;

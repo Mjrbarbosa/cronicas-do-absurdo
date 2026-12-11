@@ -239,14 +239,26 @@
         const isDead = ch.status === 'dead';
         const torchIcon = (ch.torchLit && ch.torchTurns > 0) ? ' 🔥' : '';
         const turnTag = isTurn ? ' ⚔' : '';
+        const canKick = mp.role === 'host' && !p.isHost;
         return `
           <div class="party-chip ${isTurn ? 'active-turn' : ''} ${isDead ? 'is-dead' : ''}">
             ${isTurn ? '<span style="color:#8f2a2a;font-weight:800;">▶ VEZ</span>' : ''}
             <strong>${ch.name}${isMe ? ' (Você)' : ''}</strong>
             <span class="muted">Nv.${ch.level} • ${Math.max(0, ch.hp)}/${ch.maxHp} PV${torchIcon}${turnTag}</span>
+            ${canKick ? `<button type="button" class="btn-kick-chip" data-kick-id="${p.peerId}" data-kick-name="${escapeHtml(ch.name)}" title="Expulsar ${escapeHtml(ch.name)} da sessão">✕</button>` : ''}
           </div>
         `;
       }).join('');
+
+      els.partyMembersList.querySelectorAll('.btn-kick-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-kick-id');
+          const targetName = btn.getAttribute('data-kick-name') || 'este jogador';
+          if (confirm(`Deseja expulsar ${targetName} da sessão?`)) {
+            global.Multiplayer.kickPlayer(targetId);
+          }
+        });
+      });
     }
 
     if (els.chatOnlineCount) {
