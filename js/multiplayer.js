@@ -321,6 +321,7 @@
       defending: st.combat.defending,
       inspired: st.combat.inspired,
       turnOrder: st.combat.turnOrder,
+      turnInits: st.combat.turnInits || {},
       turnCursor: st.combat.turnCursor,
       activeTurnPeerId: st.combat.activeTurnPeerId,
       lastExchange: st.combat.lastExchange

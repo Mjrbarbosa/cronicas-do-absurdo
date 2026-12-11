@@ -832,6 +832,22 @@
       monster.xp = Math.round(monster.xp * (1 + (partySize - 1) * 0.25));
     }
 
+    // Em grupo, cada jogador rola Iniciativa (1d20 + DES) para ordenar os prendedores de turno!
+    let turnOrder = [];
+    const turnInits = {};
+    if (partySize > 1) {
+      const rolled = aliveParty.map(p => {
+        const d = global.DnD35.getDerivedStats(p.character);
+        const initVal = global.DnD35.rollDie(20) + d.initiative;
+        turnInits[p.peerId] = initVal;
+        return { peerId: p.peerId, name: p.character.name, initVal };
+      }).sort((a, b) => b.initVal - a.initVal);
+
+      turnOrder = rolled.map(r => r.peerId);
+      const orderStr = rolled.map(r => `${r.name} (${r.initVal})`).join(' → ');
+      addLog(`🎲 Iniciativa do grupo: ${orderStr}`, 'roll');
+    }
+
     state.mode = 'combat';
     state.combat = {
       cell,
@@ -840,9 +856,10 @@
       round: 1,
       defending: false,
       inspired: false,
-      turnOrder: partySize > 1 ? aliveParty.map(p => p.peerId) : [],
+      turnOrder,
+      turnInits,
       turnCursor: 0,
-      activeTurnPeerId: partySize > 1 ? aliveParty[0].peerId : null,
+      activeTurnPeerId: turnOrder.length ? turnOrder[0] : null,
       lastExchange: introText || `${monster.desc}`
     };
 

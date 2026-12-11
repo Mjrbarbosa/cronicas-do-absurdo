@@ -578,8 +578,22 @@
           const m = mp.party.find(p => p.peerId === pid);
           const nm = m ? m.character.name : '?';
           const isNow = pid === st.combat.activeTurnPeerId;
-          return `<span class="turn-step ${isNow ? 'now' : ''}">${isNow ? '▶ ' : ''}${nm}${pid === mp.myPeerId ? ' (Você)' : ''}</span>`;
-        }).join(' → ') + ` → <span class="turn-step">☠ ${st.combat.monster ? st.combat.monster.name : 'Inimigo'}</span>`;
+          const isMe = pid === mp.myPeerId;
+          const initVal = st.combat.turnInits && st.combat.turnInits[pid] !== undefined ? `Init ${st.combat.turnInits[pid]}` : (isMe ? 'Você' : 'Aliado');
+          return `
+            <div class="clothespin ${isNow ? 'now' : ''}" title="${isNow ? 'Turno atual' : 'Na fila de iniciativa'}">
+              <span class="pin-spring" aria-hidden="true"></span>
+              <span class="pin-name">${isNow ? '⚔ ' : ''}${nm}</span>
+              <span class="pin-role">${isNow ? `VEZ • ${initVal}` : initVal}</span>
+            </div>
+          `;
+        }).join('') + `
+          <div class="clothespin enemy" title="Age ao fim da rodada">
+            <span class="pin-spring" aria-hidden="true"></span>
+            <span class="pin-name">☠ ${st.combat.monster ? st.combat.monster.name.split(' ')[0] : 'Inimigo'}</span>
+            <span class="pin-role">Inimigo</span>
+          </div>
+        `;
 
         els.combatTurnBanner.classList.remove('hidden', 'is-my-turn', 'is-other-turn');
         els.combatTurnBanner.classList.add(isMyCombatTurn ? 'is-my-turn' : 'is-other-turn');
