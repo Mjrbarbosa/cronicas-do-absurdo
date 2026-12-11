@@ -17,7 +17,7 @@
       'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList',
       'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
       'mpModal', 'mpBackdrop', 'btnCloseMp', 'mpStatusText', 'btnCreateSession',
-      'mpHostCodeBox', 'mpCodeDisplay', 'btnCopyRoomCodeModal', 'joinSessionForm',
+      'mpHostCodeBox', 'mpCodeDisplay', 'btnCopyRoomCodeModal', 'btnCopyInviteLink', 'joinSessionForm',
       'inputRoomCode', 'mpActiveFooter', 'btnLeaveSession',
       'setupScreen', 'setupModeBadge', 'setupTitle', 'setupDesc', 'heirBanner',
       'charForm', 'inputName', 'inputSurname', 'btnRandName', 'btnRandSurname',
@@ -112,6 +112,8 @@
 
   function renderAll() {
     const st = global.GameEngine.state;
+    // Sempre atualiza a UI do modal/status multiplayer, mesmo na tela de setup!
+    renderMultiplayerUI();
     if (st.mode === 'setup') {
       els.setupScreen.classList.remove('hidden');
       els.gameLayout.classList.add('hidden');
@@ -128,7 +130,6 @@
     }
 
     renderSheet();
-    renderMultiplayerUI();
     renderScene();
     renderRoomSketch();
     renderDiceTray();
@@ -973,6 +974,21 @@
     }
   }
 
+  function copyInviteLink() {
+    const code = global.Multiplayer && global.Multiplayer.state.roomCode;
+    if (!code) return;
+    const baseUrl = window.location.href.split('?')[0];
+    const inviteUrl = `${baseUrl}?sala=${encodeURIComponent(code)}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inviteUrl).catch(() => {});
+    }
+    if (els.btnCopyInviteLink) {
+      const old = els.btnCopyInviteLink.textContent;
+      els.btnCopyInviteLink.textContent = '✓ Link Copiado!';
+      setTimeout(() => { els.btnCopyInviteLink.textContent = old; }, 1600);
+    }
+  }
+
   // ==================== EVENTOS & ATALHOS ====================
 
   function bindEvents() {
@@ -1024,7 +1040,6 @@
     els.joinSessionForm.addEventListener('submit', e => {
       e.preventDefault();
       global.Multiplayer.joinSession(els.inputRoomCode.value, global.GameEngine.state.character);
-      closeMpModal();
     });
 
     els.btnLeaveSession.addEventListener('click', () => {
@@ -1035,6 +1050,7 @@
 
     els.btnCopyRoomCode.addEventListener('click', copyRoomCode);
     els.btnCopyRoomCodeModal.addEventListener('click', copyRoomCode);
+    if (els.btnCopyInviteLink) els.btnCopyInviteLink.addEventListener('click', copyInviteLink);
 
     els.btnForceVote.addEventListener('click', () => {
       global.Multiplayer.sendAction({ type: 'force_vote' });
@@ -1101,6 +1117,7 @@
     global.GameEngine.init();
     if (global.Multiplayer) {
       global.Multiplayer.state.onUpdate = () => renderAll();
+      global.Multiplayer.state.onConnected = () => closeMpModal();
       global.Multiplayer.state.onError = msg => {
         if (els.mpStatusText) els.mpStatusText.textContent = msg;
       };
@@ -1108,6 +1125,18 @@
     populateSelectors();
     bindEvents();
     openSetup({});
+
+    // Se entrou por um link de convite (?sala=ABS-XXXX), já preenche o código e abre o modal!
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const sala = params.get('sala');
+      if (sala && els.inputRoomCode) {
+        els.inputRoomCode.value = sala.toUpperCase();
+        openMpModal();
+      }
+    } catch (e) {
+      // noop
+    }
   }
 
   document.addEventListener('DOMContentLoaded', boot);

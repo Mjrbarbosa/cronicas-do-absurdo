@@ -7,6 +7,18 @@
 
   const MAX_PLAYERS = 5;
   const PEER_PREFIX = 'cronicas-absurdo-';
+  const PEER_OPTIONS = {
+    debug: 1,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ]
+    }
+  };
+  let joinTimeout = null;
 
   const mp = {
     active: false,
@@ -93,10 +105,10 @@
     const peerId = `${PEER_PREFIX}${code}`;
     mp.role = 'host';
     mp.roomCode = code;
-    mp.statusText = 'Abrindo sala na rede...';
+    mp.statusText = '1/2 Conectando ao servidor P2P para abrir a sala...';
     notifyUpdate();
 
-    const peer = new global.Peer(peerId);
+    const peer = new global.Peer(peerId, PEER_OPTIONS);
     mp.peer = peer;
 
     peer.on('open', id => {
@@ -219,21 +231,31 @@
     disconnect();
     mp.role = 'guest';
     mp.roomCode = code;
-    mp.statusText = `Conectando à sala ${code}...`;
+    mp.statusText = `1/3 Conectando ao servidor P2P...`;
     notifyUpdate();
 
-    const peer = new global.Peer();
+    const peer = new global.Peer(PEER_OPTIONS);
     mp.peer = peer;
+
+    if (joinTimeout) clearTimeout(joinTimeout);
+    joinTimeout = setTimeout(() => {
+      if (!mp.active) {
+        notifyError(`Tempo esgotado ao conectar em ${code}. Verifique se o Host está com a aba aberta e se a rede não bloqueia WebRTC.`);
+      }
+    }, 12000);
 
     peer.on('open', id => {
       mp.myPeerId = id;
+      mp.statusText = `2/3 Localizando sala ${code}...`;
+      notifyUpdate();
       const targetId = `${PEER_PREFIX}${code}`;
       const conn = peer.connect(targetId, { reliable: true });
       mp.hostConn = conn;
 
       conn.on('open', () => {
+        if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
         mp.active = true;
-        mp.statusText = `Conectado à sala ${code}`;
+        mp.statusText = `3/3 Conectado à sala ${code}! Sincronizando mesa...`;
         const charObj = buildMyCharacterForLobby(guestCharacter);
         conn.send({ type: 'join', character: charObj });
         notifyUpdate();
@@ -249,12 +271,17 @@
       });
 
       conn.on('error', err => {
+        if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
         notifyError(`Falha ao conectar na sala ${code}: ${err.message || err.type}`);
       });
     });
 
     peer.on('error', err => {
-      notifyError(`Não foi possível encontrar a sala ${code} (${err.type || 'erro de rede'}).`);
+      if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
+      const friendly = err.type === 'peer-unavailable'
+        ? `Sala ${code} não encontrada. Confira se o código está correto e se o Host está com a sala aberta.`
+        : `Erro de conexão P2P (${err.type || err.message}).`;
+      notifyError(friendly);
     });
   }
 
@@ -266,7 +293,9 @@
       return;
     }
     if (msg.type === 'state_sync' && msg.payload) {
+      mp.statusText = `Conectado à sala ${mp.roomCode}`;
       applySyncedState(msg.payload);
+      if (typeof mp.onConnected === 'function') mp.onConnected();
       notifyUpdate();
     }
   }
@@ -387,6 +416,7 @@
   }
 
   function disconnect() {
+    if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
     Object.values(mp.guestConns).forEach(c => {
       try { c.close(); } catch (e) { /* noop */ }
     });

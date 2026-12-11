@@ -351,9 +351,14 @@
           <p class="muted small">Você abre a sala com seu personagem atual e gera um código curto (ex.: <code>ABS-4821</code>) para até 4 amigos entrarem pelo mesmo link.</p>
           <button type="button" class="btn btn-primary" id="btnCreateSession" style="margin-top:10px;width:100%;">Criar Sala de Grupo</button>
           <div id="mpHostCodeBox" class="mp-code-box hidden">
-            <span>Código da Sala:</span>
-            <strong id="mpCodeDisplay">ABS-0000</strong>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyRoomCodeModal">📋 Copiar</button>
+            <div>
+              <span class="small muted">Código da Sala:</span>
+              <strong id="mpCodeDisplay" style="display:block;">ABS-0000</strong>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnCopyRoomCodeModal">📋 Código</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnCopyInviteLink">🔗 Link</button>
+            </div>
           </div>
         </section>
 
@@ -374,8 +379,8 @@
     </div>
   </div>
 
-  <!-- PeerJS para conexão P2P direta no navegador -->
-  <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- PeerJS via jsDelivr (mais rápido e estável) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
   <script defer src="js/dnd35.js"></script>
   <script defer src="js/mapEngine.js"></script>
