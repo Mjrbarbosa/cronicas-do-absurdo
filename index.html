@@ -364,10 +364,15 @@
 
         <section class="mp-box">
           <h3>🚪 Entrar em uma Sessão</h3>
-          <p class="muted small">Digite o código compartilhado pelo Host para entrar com seu personagem no grupo, votar nas cartas e conversar no chat.</p>
+          <p class="muted small">Crie seu personagem (Nível 0, sem classe) e digite o código do Host para entrar no grupo.</p>
           <form id="joinSessionForm" class="mp-join-form">
-            <input type="text" id="inputRoomCode" maxlength="10" placeholder="Ex: ABS-4821" required />
-            <button type="submit" class="btn btn-secondary">Entrar na Sala</button>
+            <input type="text" id="inputRoomCode" maxlength="10" placeholder="Código da Sala (Ex: ABS-4821)" required />
+            <div class="mp-char-fields">
+              <input type="text" id="mpGuestName" maxlength="24" placeholder="Seu Nome" required />
+              <input type="text" id="mpGuestSurname" maxlength="24" placeholder="Sobrenome" required />
+            </div>
+            <select id="mpGuestRace"></select>
+            <button type="submit" class="btn btn-primary">Criar Personagem &amp; Entrar na Sala</button>
           </form>
         </section>
       </div>

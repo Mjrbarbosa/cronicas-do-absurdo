@@ -18,7 +18,7 @@
       'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
       'mpModal', 'mpBackdrop', 'btnCloseMp', 'mpStatusText', 'btnCreateSession',
       'mpHostCodeBox', 'mpCodeDisplay', 'btnCopyRoomCodeModal', 'btnCopyInviteLink', 'joinSessionForm',
-      'inputRoomCode', 'mpActiveFooter', 'btnLeaveSession',
+      'inputRoomCode', 'mpGuestName', 'mpGuestSurname', 'mpGuestRace', 'mpActiveFooter', 'btnLeaveSession',
       'setupScreen', 'setupModeBadge', 'setupTitle', 'setupDesc', 'heirBanner',
       'charForm', 'inputName', 'inputSurname', 'btnRandName', 'btnRandSurname',
       'relationRow', 'selectRelation', 'selectRace',
@@ -42,11 +42,18 @@
 
   function populateSelectors() {
     els.selectRace.innerHTML = '';
+    if (els.mpGuestRace) els.mpGuestRace.innerHTML = '';
     Object.values(global.DnD35.RACES).forEach(r => {
       const opt = document.createElement('option');
       opt.value = r.id;
       opt.textContent = r.name;
       els.selectRace.appendChild(opt);
+      if (els.mpGuestRace) {
+        const opt2 = document.createElement('option');
+        opt2.value = r.id;
+        opt2.textContent = `${r.name} — ${r.traitName}`;
+        els.mpGuestRace.appendChild(opt2);
+      }
     });
 
     els.selectRelation.innerHTML = '';
@@ -179,9 +186,27 @@
 
     const combat = global.GameEngine.state.combat;
     const activeTurnId = combat ? combat.activeTurnPeerId : null;
+    const voteEntries = Object.entries(mp.votes || {});
+    const aliveCount = global.Multiplayer.getAliveOnlineParty().length;
+
+    let bannerHtml = '';
+    if (global.GameEngine.state.mode === 'combat' && activeTurnId) {
+      const activeMember = mp.party.find(p => p.peerId === activeTurnId);
+      const isMyTurn = activeTurnId === mp.myPeerId;
+      bannerHtml = isMyTurn
+        ? `<div class="vote-badge" style="margin-top:0;background:rgba(143,42,42,0.14);border-color:#8f2a2a;color:#8f2a2a;">⚔ É A SUA VEZ NO COMBATE! Jogue uma carta abaixo.</div>`
+        : `<div class="vote-badge" style="margin-top:0;">⏳ Aguardando turno de combate de ${activeMember ? activeMember.character.name : 'aliado'}...</div>`;
+    } else if (voteEntries.length > 0 && global.GameEngine.state.mode === 'playing') {
+      const iVoted = Boolean(mp.votes[mp.myPeerId]);
+      const summary = voteEntries.map(([pid, v]) => {
+        const m = mp.party.find(p => p.peerId === pid);
+        return `${m ? m.character.name : '?'}: "${v.label}"`;
+      }).join(' • ');
+      bannerHtml = `<div class="vote-badge" style="margin-top:0;">🗳 Votação (${voteEntries.length}/${aliveCount}): ${summary}${iVoted ? ' — aguardando os demais' : ' — CLIQUE em uma carta ou sala no mapa para votar!'}</div>`;
+    }
 
     if (els.partyMembersList) {
-      els.partyMembersList.innerHTML = mp.party.map(p => {
+      els.partyMembersList.innerHTML = bannerHtml + mp.party.map(p => {
         const ch = p.character;
         const isTurn = activeTurnId && p.peerId === activeTurnId;
         const isMe = p.peerId === mp.myPeerId;
@@ -954,6 +979,17 @@
 
   function openMpModal() {
     renderMultiplayerUI();
+    // Preenche os campos de personagem do convidado com o personagem atual ou sugestão
+    const cur = global.GameEngine.state.character;
+    if (els.mpGuestName && !els.mpGuestName.value.trim()) {
+      els.mpGuestName.value = (cur && cur.name) || (els.inputName && els.inputName.value) || pickRandomName();
+    }
+    if (els.mpGuestSurname && !els.mpGuestSurname.value.trim()) {
+      els.mpGuestSurname.value = (cur && cur.surname) || (els.inputSurname && els.inputSurname.value) || pickRandomSurname();
+    }
+    if (els.mpGuestRace && cur && cur.raceId) {
+      els.mpGuestRace.value = cur.raceId;
+    }
     els.mpModal.classList.remove('hidden');
   }
 
@@ -1034,12 +1070,26 @@
     els.mpBackdrop.addEventListener('click', closeMpModal);
 
     els.btnCreateSession.addEventListener('click', () => {
-      global.Multiplayer.createSession(global.GameEngine.state.character);
+      let hostChar = global.GameEngine.state.character;
+      if (!hostChar || global.GameEngine.state.mode === 'setup') {
+        hostChar = global.DnD35.createCharacter({
+          name: (els.inputName && els.inputName.value.trim()) || pickRandomName(),
+          surname: (els.inputSurname && els.inputSurname.value.trim()) || pickRandomSurname(),
+          raceId: (els.selectRace && els.selectRace.value) || 'humano'
+        });
+      }
+      global.Multiplayer.createSession(hostChar);
     });
 
     els.joinSessionForm.addEventListener('submit', e => {
       e.preventDefault();
-      global.Multiplayer.joinSession(els.inputRoomCode.value, global.GameEngine.state.character);
+      const guestChar = global.DnD35.createCharacter({
+        name: (els.mpGuestName && els.mpGuestName.value.trim()) || pickRandomName(),
+        surname: (els.mpGuestSurname && els.mpGuestSurname.value.trim()) || pickRandomSurname(),
+        raceId: (els.mpGuestRace && els.mpGuestRace.value) || 'humano'
+      });
+      global.GameEngine.state.character = guestChar;
+      global.Multiplayer.joinSession(els.inputRoomCode.value, guestChar);
     });
 
     els.btnLeaveSession.addEventListener('click', () => {

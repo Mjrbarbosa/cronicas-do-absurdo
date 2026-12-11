@@ -618,7 +618,7 @@
         title: ch.title,
         desc: ch.desc,
         disabled: ch.type === 'buy' && state.character.gold < ch.cost,
-        action: { type: 'event_choice', choice: ch, dc, cell, evTitle: ev.title }
+        action: { type: 'event_choice', choice: ch, dc, evTitle: ev.title }
       };
     });
 
@@ -630,7 +630,7 @@
         tag: 'Seguir Viagem',
         title: 'Despedir-se do Mascate',
         desc: 'Guarda seu ouro e libera os caminhos da sala.',
-        action: { type: 'leave_event', cell, summary: 'Passou pelo mascate das profundezas.' }
+        action: { type: 'leave_event', summary: 'Passou pelo mascate das profundezas.' }
       });
     }
 
@@ -645,8 +645,14 @@
     };
   }
 
+  function getCurrentCell() {
+    if (!state.map) return null;
+    return state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+  }
+
   function resolveEventChoice(payload) {
-    const { choice, dc, cell, evTitle } = payload;
+    const { choice, dc, evTitle } = payload;
+    const cell = payload.cell && state.map ? state.map.grid[state.map.playerPos.y][state.map.playerPos.x] : getCurrentCell();
     const char = state.character;
     const derived = global.DnD35.getDerivedStats(char);
 
@@ -792,14 +798,17 @@
   }
 
   function leaveEvent(payload) {
-    payload.cell.cleared = true;
-    payload.cell.resolvedSummary = payload.summary;
+    const cell = getCurrentCell();
+    if (cell) {
+      cell.cleared = true;
+      cell.resolvedSummary = payload.summary;
+    }
     state.currentScene = {
       badge: 'Caminho Livre',
       badgeType: 'safe',
-      title: payload.cell.roomTitle,
+      title: cell ? cell.roomTitle : 'Sala',
       narrative: `${payload.summary} Os corredores adiante e atrás de você estão livres.`,
-      hint: 'Escolha para onde ir no mapa 5x5.',
+      hint: 'Escolha para onde ir no mapa.',
       locked: false,
       cards: buildNavigationCards()
     };
@@ -1743,6 +1752,17 @@
     char.lifePrologue = buildLifePrologue(char, cause);
     global.LineageSystem.upsertMember(state.lineage, char);
     global.LineageSystem.syncRanking(state.lineage);
+
+    // Em grupo: se ainda há aliados vivos, a aventura continua para os sobreviventes!
+    if (global.Multiplayer && global.Multiplayer.state.active) {
+      const survivors = global.Multiplayer.getAliveOnlineParty();
+      if (survivors.length > 0) {
+        addLog(`✝ ${char.name} ${char.surname} caiu diante de ${cause}! Os sobreviventes seguem na luta.`, 'danger');
+        global.Multiplayer.pushChatLocal('Mesa', `✝ ${char.name} ${char.surname} tombou diante de ${cause}! Prólogo registrado.`, 'system');
+        advanceCombatTurnIfNeeded();
+        return;
+      }
+    }
 
     state.mode = 'death';
     state.combat = null;

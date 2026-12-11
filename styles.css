@@ -1508,15 +1508,26 @@ body {
   margin-top: 6px;
 }
 
-.mp-join-form input {
-  padding: 9px 11px;
+.mp-join-form input,
+.mp-join-form select {
+  padding: 8px 10px;
   border-radius: 7px;
   border: 1px solid var(--paper-border-strong);
   background: #fffcf5;
   color: var(--ink);
+  font-size: 0.9rem;
+}
+
+#inputRoomCode {
   font-family: var(--font-mono);
   font-size: 0.96rem;
   text-transform: uppercase;
+}
+
+.mp-char-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .mp-active-footer {
