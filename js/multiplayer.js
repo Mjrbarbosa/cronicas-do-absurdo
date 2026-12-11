@@ -9,16 +9,20 @@
   const PEER_PREFIX = 'cronicas-absurdo-';
   const PEER_OPTIONS = {
     debug: 1,
+    pingInterval: 5000,
     config: {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
         { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun3.l.google.com:19302' },
+        { urls: 'stun:stun4.l.google.com:19302' },
         { urls: 'stun:stun.cloudflare.com:3478' }
       ]
     }
   };
   let joinTimeout = null;
+  let retryTimer = null;
 
   const mp = {
     active: false,
@@ -170,7 +174,18 @@
       });
     });
 
+    peer.on('disconnected', () => {
+      // Mantém a sala do Host viva caso a aba fique em segundo plano
+      if (mp.active && mp.role === 'host' && !peer.destroyed) {
+        try { peer.reconnect(); } catch (e) { /* noop */ }
+      }
+    });
+
     peer.on('error', err => {
+      if (err.type === 'network' && mp.active && !peer.destroyed) {
+        try { peer.reconnect(); } catch (e) { /* noop */ }
+        return;
+      }
       notifyError(`Erro na sessão P2P: ${err.type || err.message}`);
     });
   }
@@ -242,22 +257,37 @@
     mp.peer = peer;
 
     if (joinTimeout) clearTimeout(joinTimeout);
+    if (retryTimer) clearTimeout(retryTimer);
+
     joinTimeout = setTimeout(() => {
       if (!mp.active) {
-        notifyError(`Tempo esgotado ao conectar em ${code}. Verifique se o Host está com a aba aberta e se a rede não bloqueia WebRTC.`);
+        notifyError(`Tempo esgotado ao conectar em ${code}. Peça para o Host manter a aba visível e tente clicar novamente em Entrar.`);
       }
-    }, 12000);
+    }, 22000);
 
-    peer.on('open', id => {
-      mp.myPeerId = id;
-      mp.statusText = `2/3 Localizando sala ${code}...`;
+    function attemptConnect(isRetry) {
+      if (!peer || peer.destroyed || mp.active) return;
+      mp.statusText = isRetry
+        ? `2/3 Tentando reconectar à sala ${code}...`
+        : `2/3 Localizando sala ${code}...`;
       notifyUpdate();
+
       const targetId = `${PEER_PREFIX}${code}`;
       const conn = peer.connect(targetId, { reliable: true, serialization: 'json' });
       mp.hostConn = conn;
 
+      if (!isRetry) {
+        retryTimer = setTimeout(() => {
+          if (!mp.active && mp.role === 'guest' && peer && !peer.destroyed) {
+            try { conn.close(); } catch (e) { /* noop */ }
+            attemptConnect(true);
+          }
+        }, 8500);
+      }
+
       conn.on('open', () => {
         if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
         mp.active = true;
         mp.statusText = `3/3 Conectado à sala ${code}! Sincronizando mesa...`;
         const charObj = buildMyCharacterForLobby(guestCharacter);
@@ -268,20 +298,29 @@
       conn.on('data', msg => handleGuestIncoming(msg));
 
       conn.on('close', () => {
-        mp.active = false;
-        mp.statusText = 'Conexão encerrada pelo Host.';
-        pushChatLocal('Mesa', 'A sessão foi encerrada pelo Host.', 'system');
-        notifyUpdate();
+        if (mp.active) {
+          mp.active = false;
+          mp.statusText = 'Conexão encerrada pelo Host.';
+          pushChatLocal('Mesa', 'A sessão foi encerrada pelo Host.', 'system');
+          notifyUpdate();
+        }
       });
 
       conn.on('error', err => {
-        if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
-        notifyError(`Falha ao conectar na sala ${code}: ${err.message || err.type}`);
+        if (mp.active) {
+          notifyError(`Falha na conexão com a sala ${code}: ${err.message || err.type}`);
+        }
       });
+    }
+
+    peer.on('open', id => {
+      mp.myPeerId = id;
+      attemptConnect(false);
     });
 
     peer.on('error', err => {
       if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
       const friendly = err.type === 'peer-unavailable'
         ? `Sala ${code} não encontrada. Confira se o código está correto e se o Host está com a sala aberta.`
         : `Erro de conexão P2P (${err.type || err.message}).`;
@@ -436,6 +475,7 @@
 
   function disconnect() {
     if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
     Object.values(mp.guestConns).forEach(c => {
       try { c.close(); } catch (e) { /* noop */ }
     });
