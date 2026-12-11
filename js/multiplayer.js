@@ -122,10 +122,10 @@
       game: {
         mode: st.mode,
         theme: st.theme,
-        map: st.map,
+        mapJson: st.map ? JSON.stringify(st.map) : '',
+        sceneJson: st.currentScene ? JSON.stringify(st.currentScene) : '',
         storyFlags: st.storyFlags || {},
         storyChronicle: (st.storyChronicle || []).slice(-40),
-        currentScene: st.currentScene,
         combat: cleanCombat,
         lastRoll: st.lastRoll,
         log: (st.log || []).slice(0, 35),
@@ -345,10 +345,10 @@
     if (g) {
       st.mode = g.mode;
       st.theme = g.theme;
-      st.map = g.map;
+      st.map = g.mapJson ? JSON.parse(g.mapJson) : (g.map || null);
+      st.currentScene = g.sceneJson ? JSON.parse(g.sceneJson) : (g.currentScene || null);
       st.storyFlags = g.storyFlags || {};
       st.storyChronicle = g.storyChronicle || [];
-      st.currentScene = g.currentScene;
       st.combat = g.combat;
       st.lastRoll = g.lastRoll;
       st.log = g.log || [];
