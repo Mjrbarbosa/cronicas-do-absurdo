@@ -1252,24 +1252,45 @@
       }
     }
 
+    const mpActive = Boolean(global.Multiplayer && global.Multiplayer.state.active);
+    const recipients = mpActive
+      ? global.Multiplayer.getAliveOnlineParty().map(p => p.character)
+      : [char];
+    const partyCount = Math.max(1, recipients.length);
+
     const goldLoot = 6 + global.DnD35.rollDice(Math.max(1, m.cr), 8).total;
-    char.gold += goldLoot;
+    const xpShare = Math.max(15, Math.round(m.xp / partyCount));
+    const goldShare = Math.max(2, Math.round(goldLoot / partyCount));
+
     const foundRation = Math.random() < 0.45 ? 1 : 0;
     if (foundRation) char.rations = (char.rations || 0) + foundRation;
     const foundTorch = Math.random() < 0.4 ? 1 : 0;
     if (foundTorch) char.torches = (char.torches || 0) + foundTorch;
     const lootNote = (char.level === 0 || Math.random() < 0.45) ? grantProgressiveLoot(char) : null;
-    const lvlMsg = grantXp(m.xp);
-    addLog(`Vitória contra ${m.name}! +${m.xp} XP, +${goldLoot} PO${foundRation ? ', +1 Ração' : ''}${foundTorch ? ', +1 Tocha' : ''}.${lootNote ? ' ' + lootNote : ''}`, 'success');
+
+    let lvlMsg = null;
+    recipients.forEach(rChar => {
+      if (rChar.stats && rChar !== char) {
+        rChar.stats.monstersDefeated += 1;
+      }
+      rChar.gold += goldShare;
+      const prev = state.character;
+      state.character = rChar;
+      const msg = grantXp(xpShare);
+      if (rChar === char) lvlMsg = msg;
+      state.character = prev;
+      global.LineageSystem.upsertMember(state.lineage, rChar);
+    });
+
+    const rewardSummary = partyCount > 1
+      ? `${m.xp} XP divididos (${xpShare} XP e ${goldShare} PO para cada um dos ${partyCount} integrantes)`
+      : `+${xpShare} XP e +${goldShare} PO`;
+    addLog(`Vitória contra ${m.name}! ${rewardSummary}${foundRation ? ', +1 Ração' : ''}${foundTorch ? ', +1 Tocha' : ''}.${lootNote ? ' ' + lootNote : ''}`, 'success');
 
     state.combat = null;
 
     if (c.isBoss) {
       const relic = state.theme.bossRelic;
-      const recipients = (global.Multiplayer && global.Multiplayer.state.active)
-        ? global.Multiplayer.getAliveOnlineParty().map(p => p.character)
-        : [char];
-
       recipients.forEach(rChar => {
         rChar.oneshotsCompleted += 1;
         rChar.relic = relic;
@@ -1277,13 +1298,6 @@
         if (relic.type === 'armor') rChar.armorBonus += 1;
         if (!rChar.deeds.includes(`Venceu "${state.theme.title}"`)) {
           rChar.deeds.push(`Venceu "${state.theme.title}"`);
-        }
-        if (rChar !== char) {
-          rChar.gold += goldLoot;
-          const prev = state.character;
-          state.character = rChar;
-          grantXp(m.xp);
-          state.character = prev;
         }
         global.LineageSystem.upsertMember(state.lineage, rChar);
       });
@@ -1293,7 +1307,7 @@
         badge: 'One-Shot Concluído!',
         badgeType: 'lineage',
         title: `Vitória em ${state.theme.title}`,
-        narrative: `O guardião ${m.name} cai derrotado! O silêncio retorna às câmaras de ${state.theme.title}.\n\nVocê conquista a relíquia de linhagem: **${relic.name}** (${relic.desc}), além de +${m.xp} XP e +${goldLoot} PO.${lvlMsg ? '\n\n★ ' + lvlMsg : ''}\n\nQual será o próximo capítulo da sua história?`,
+        narrative: `O guardião ${m.name} cai derrotado! O silêncio retorna às câmaras de ${state.theme.title}.\n\nConquista da relíquia de linhagem: **${relic.name}** (${relic.desc}), além de ${rewardSummary}.${lvlMsg ? '\n\n★ ' + lvlMsg : ''}\n\nQual será o próximo capítulo da sua história?`,
         hint: 'Você pode partir para um novo One-Shot inédito com este personagem, passar o manto para um herdeiro na Árvore Genealógica ou aposentar-se em uma Vida Comum.',
         locked: true,
         cards: [
@@ -1336,7 +1350,7 @@
       badge: 'Vitória em Combate',
       badgeType: 'safe',
       title: `${cell.roomTitle} — Caminho Liberado`,
-      narrative: `${m.name} tomba sem forças! Você vasculha os pertences caídos e recupera +${goldLoot} PO e +${m.xp} XP.${lootNote ? '\n\n⚔ Equipamento encontrado: ' + lootNote : ''}${lvlMsg ? '\n\n★ ' + lvlMsg : ''}`,
+      narrative: `${m.name} tomba sem forças! ${rewardSummary}.${lootNote ? '\n\n⚔ Equipamento encontrado: ' + lootNote : ''}${lvlMsg ? '\n\n★ ' + lvlMsg : ''}`,
       hint: 'A sala está segura. Escolha para onde avançar ou retornar no mapa 5x5.',
       locked: false,
       cards: buildNavigationCards()
@@ -2125,9 +2139,10 @@
     return action.type;
   }
 
-  function applyIndividualEffects(char, outcome) {
+  function applyIndividualEffects(char, outcome, partyCount) {
     const effects = [];
     if (!outcome) return effects;
+    const divisor = Math.max(1, partyCount || 1);
 
     if (outcome.hpDelta) {
       char.hp = Math.min(char.maxHp, char.hp + outcome.hpDelta);
@@ -2187,11 +2202,12 @@
       char.deeds.push(outcome.deed);
     }
     if (outcome.xp) {
+      const xpEarned = Math.max(10, Math.round(outcome.xp / divisor));
       const savedChar = state.character;
       state.character = char;
-      const lvlMsg = grantXp(outcome.xp);
+      const lvlMsg = grantXp(xpEarned);
       state.character = savedChar;
-      effects.push(`+${outcome.xp} XP`);
+      effects.push(`+${xpEarned} XP`);
       if (lvlMsg) effects.push(lvlMsg);
     }
     return effects;
@@ -2240,7 +2256,7 @@
 
       if (!roll || roll.success) anySuccess = true;
 
-      const effs = applyIndividualEffects(ch, outcome);
+      const effs = applyIndividualEffects(ch, outcome, alive.length);
       if (outcome && outcome.diseaseId) {
         const prevChar = state.character;
         state.character = ch;
@@ -2383,15 +2399,9 @@
       const beforeMode = state.mode;
       resolveCombatAction(action.move, action.spellId);
 
-      // Se o combate acabou em vitória, distribui XP/ouro para todos os aliados vivos
+      // Se o combate acabou em vitória, a XP e o ouro já foram divididos igualmente em handleCombatVictory
       if (beforeMode === 'combat' && state.mode !== 'combat' && state.mode !== 'death') {
-        alive.forEach(p => {
-          if (p.peerId !== peerId) {
-            p.character.xp += 120;
-            p.character.gold += 10;
-          }
-        });
-        global.Multiplayer.pushChatLocal('Mesa', `Vitória do grupo! Todos os sobreviventes receberam XP e saque.`, 'system');
+        global.Multiplayer.pushChatLocal('Mesa', `Vitória do grupo! XP e saque divididos igualmente entre todos os sobreviventes.`, 'system');
       } else if (state.mode === 'combat' && state.combat) {
         // Avança para o próximo jogador vivo na ordem de turno
         const stillAlive = global.Multiplayer.getAliveOnlineParty();
