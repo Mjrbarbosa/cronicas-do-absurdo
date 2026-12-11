@@ -29,7 +29,7 @@
       'statLevel', 'statXpText', 'xpBar',
       'abilitiesGrid', 'savesGrid', 'resourcesBox', 'skillsList',
       'sceneBadge', 'sceneCoords', 'sceneTitle', 'roomSketch', 'monsterBox', 'monsterName',
-      'monsterStats', 'monsterHpBar', 'sceneNarrative', 'chronicleDetails', 'chronicleSummary', 'chronicleText', 'sceneHint', 'choiceCards',
+      'monsterStats', 'monsterHpBar', 'combatTurnBanner', 'sceneNarrative', 'chronicleDetails', 'chronicleSummary', 'chronicleText', 'sceneHint', 'choiceCards',
       'diceTray', 'diceVisual', 'diceNumber', 'diceLabel', 'diceMath', 'diceVerdict',
       'mapTitle', 'mapViewport', 'mapGrid', 'gameLog',
       'treeModal', 'treeBackdrop', 'btnCloseTree', 'btnResetLineage',
@@ -120,6 +120,28 @@
 
   let lastAnimatedRollId = null;
   let diceTimer = null;
+  let lastTurnNotifiedKey = null;
+
+  function playTurnChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14); // A5
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.36);
+    } catch (e) {
+      // Ignora se o navegador bloquear áudio automático
+    }
+  }
 
   function renderAll() {
     const st = global.GameEngine.state;
@@ -219,6 +241,7 @@
         const turnTag = isTurn ? ' ⚔' : '';
         return `
           <div class="party-chip ${isTurn ? 'active-turn' : ''} ${isDead ? 'is-dead' : ''}">
+            ${isTurn ? '<span style="color:#8f2a2a;font-weight:800;">▶ VEZ</span>' : ''}
             <strong>${ch.name}${isMe ? ' (Você)' : ''}</strong>
             <span class="muted">Nv.${ch.level} • ${Math.max(0, ch.hp)}/${ch.maxHp} PV${torchIcon}${turnTag}</span>
           </div>
@@ -538,13 +561,58 @@
 
     const mp = global.Multiplayer ? global.Multiplayer.state : null;
     const mpActive = Boolean(mp && mp.active);
-    const waitingCombatTurn = Boolean(
-      mpActive &&
-      st.mode === 'combat' &&
-      st.combat &&
-      st.combat.activeTurnPeerId &&
-      st.combat.activeTurnPeerId !== mp.myPeerId
-    );
+    const isGroupCombat = Boolean(mpActive && st.mode === 'combat' && st.combat && st.combat.activeTurnPeerId);
+    const isMyCombatTurn = Boolean(isGroupCombat && st.combat.activeTurnPeerId === mp.myPeerId);
+    const waitingCombatTurn = Boolean(isGroupCombat && !isMyCombatTurn);
+
+    // Atualiza o Banner de Turno + Ordem de Iniciativa + Título da Aba + Sino
+    if (els.combatTurnBanner) {
+      if (isGroupCombat) {
+        const activeMember = mp.party.find(p => p.peerId === st.combat.activeTurnPeerId);
+        const activeName = activeMember ? activeMember.character.name : 'Aliado';
+        const orderIds = (st.combat.turnOrder && st.combat.turnOrder.length)
+          ? st.combat.turnOrder
+          : mp.party.filter(p => p.online && p.character.status === 'alive').map(p => p.peerId);
+
+        const queueHtml = orderIds.map(pid => {
+          const m = mp.party.find(p => p.peerId === pid);
+          const nm = m ? m.character.name : '?';
+          const isNow = pid === st.combat.activeTurnPeerId;
+          return `<span class="turn-step ${isNow ? 'now' : ''}">${isNow ? '▶ ' : ''}${nm}${pid === mp.myPeerId ? ' (Você)' : ''}</span>`;
+        }).join(' → ') + ` → <span class="turn-step">☠ ${st.combat.monster ? st.combat.monster.name : 'Inimigo'}</span>`;
+
+        els.combatTurnBanner.classList.remove('hidden', 'is-my-turn', 'is-other-turn');
+        els.combatTurnBanner.classList.add(isMyCombatTurn ? 'is-my-turn' : 'is-other-turn');
+        els.combatTurnBanner.innerHTML = `
+          <div class="turn-headline">
+            <span>${isMyCombatTurn ? `⚔ É A SUA VEZ, ${activeName.toUpperCase()}!` : `⏳ Turno de ${activeName}`}</span>
+            <span class="small">Rodada ${st.combat.round || 1}</span>
+          </div>
+          <div class="turn-queue">${queueHtml}</div>
+        `;
+
+        if (isMyCombatTurn) {
+          document.title = '⚔ SUA VEZ! — Crônicas do Absurdo';
+          const turnKey = `${st.combat.round}_${st.combat.activeTurnPeerId}_${st.combat.monster ? st.combat.monster.hp : 0}`;
+          if (turnKey !== lastTurnNotifiedKey) {
+            lastTurnNotifiedKey = turnKey;
+            playTurnChime();
+          }
+        } else {
+          document.title = `⏳ Vez de ${activeName} — Crônicas do Absurdo`;
+        }
+      } else {
+        els.combatTurnBanner.classList.add('hidden');
+        document.title = 'Crônicas do Absurdo — Cartas, Caminhos & Legado';
+        lastTurnNotifiedKey = null;
+      }
+    }
+
+    if (isMyCombatTurn) {
+      els.choiceCards.classList.add('your-turn-hand');
+    } else {
+      els.choiceCards.classList.remove('your-turn-hand');
+    }
 
     els.choiceCards.innerHTML = '';
     (sc.cards || []).forEach((card, index) => {
