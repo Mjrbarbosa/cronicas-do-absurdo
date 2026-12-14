@@ -127,6 +127,8 @@
   let narratorRate = 1.0;
   let narratorVoiceName = '';
   let lastNarratedSignature = null;
+  let narratorPauseTimer = null;
+  let narratorRunToken = 0;
 
   const NARRATOR_KEY = 'cronicas_absurdo_narrator_v1';
   const NARRATOR_RATE_KEY = 'cronicas_absurdo_narrator_rate_v1';
@@ -157,10 +159,11 @@
     else if (/^pt/i.test(lang)) score += 20;
     else return -1;
 
-    // Prioriza fortemente vozes Neurais / Naturais (Edge Online Natural e Google Neural)
-    if (/natural|neural|online/i.test(name)) score += 100;
+    // Prioriza vozes Neurais / Naturais e tons masculinos de contador de história
+    if (/natural|neural|online/i.test(name)) score += 110;
     if (/google/i.test(name)) score += 75;
-    if (/antonio|francisca|thalita|humberto|brenda/i.test(name)) score += 25;
+    if (/antonio|humberto|julio|nicolau|fabio|donato|valerio/i.test(name)) score += 45;
+    else if (/francisca|thalita|brenda|daniel/i.test(name)) score += 20;
     if (/espeak|eloquence/i.test(name)) score -= 40;
     return score;
   }
@@ -228,6 +231,11 @@
   }
 
   function stopNarration() {
+    narratorRunToken += 1;
+    if (narratorPauseTimer) {
+      clearTimeout(narratorPauseTimer);
+      narratorPauseTimer = null;
+    }
     try {
       if (window.speechSynthesis) window.speechSynthesis.cancel();
     } catch (e) { /* noop */ }
@@ -243,32 +251,57 @@
     return ptVoices[0];
   }
 
+  function cleanNarrationChunk(str) {
+    return String(str || '')
+      .replace(/\*\*/g, '')
+      .replace(/[★✦❖☠⚔🛡🧪📖⛺🍖🔥🌑☀🌅🌙🌧⛈🌫⏳👑📜🗳▶✖✓•]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   function speakText(rawText) {
     if (!rawText || !window.speechSynthesis) return;
-    try {
-      window.speechSynthesis.cancel();
-      const clean = String(rawText)
-        .replace(/\*\*/g, '')
-        .replace(/[★✦❖☠⚔🛡🧪📖⛺🍖🔥🌑☀🌅🌙🌧⛈🌫⏳👑📜🗳▶✖✓•]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!clean) return;
-      const utter = new SpeechSynthesisUtterance(clean);
-      utter.lang = 'pt-BR';
-      utter.rate = narratorRate || 1.0;
-      utter.pitch = 1.0; // Pitch natural evita som metálico/robótico
-      const voice = pickPortugueseVoice();
-      if (voice) utter.voice = voice;
-      window.speechSynthesis.speak(utter);
-    } catch (e) {
-      // noop
+    stopNarration();
+    const myToken = narratorRunToken;
+
+    // Quebra em parágrafos para dar pausas dramáticas naturais de contador de história
+    const chunks = String(rawText)
+      .split(/\n+/)
+      .map(cleanNarrationChunk)
+      .filter(Boolean);
+    if (!chunks.length) return;
+
+    const voice = pickPortugueseVoice();
+    let idx = 0;
+
+    function speakNext() {
+      if (myToken !== narratorRunToken || idx >= chunks.length) return;
+      try {
+        const utter = new SpeechSynthesisUtterance(chunks[idx]);
+        utter.lang = 'pt-BR';
+        utter.rate = narratorRate || 1.0;
+        utter.pitch = 0.98;
+        if (voice) utter.voice = voice;
+        utter.onend = () => {
+          if (myToken !== narratorRunToken) return;
+          idx += 1;
+          if (idx < chunks.length) {
+            narratorPauseTimer = setTimeout(speakNext, 320);
+          }
+        };
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // noop
+      }
     }
+
+    speakNext();
   }
 
   function narrateCurrentScene(force) {
     const sc = global.GameEngine.state.currentScene;
     if (!sc) return;
-    const textToRead = `${sc.title}. ${sc.narrative || ''}`;
+    const textToRead = `${sc.title}\n\n${sc.narrative || ''}`;
     const sig = `${sc.title}|${(sc.narrative || '').slice(0, 120)}`;
     if (!force && (!narratorEnabled || sig === lastNarratedSignature)) return;
     lastNarratedSignature = sig;
