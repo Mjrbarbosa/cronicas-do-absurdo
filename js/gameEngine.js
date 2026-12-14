@@ -716,12 +716,13 @@
 
     // Opção de beber poção de cura se ferido
     if (char.hp < char.maxHp && char.potions > 0) {
+      const potBonus = 3 + (char.level * 2);
       cards.push({
         id: 'drink_potion_explore',
         kind: 'heal',
         tag: `Item • ${char.potions} restante(s)`,
         title: 'Beber Poção de Cura',
-        desc: 'Recupera 1d8 + 2 pontos de vida imediatamente antes de seguir.',
+        desc: `Recupera 1d8 + ${potBonus} pontos de vida imediatamente antes de seguir.`,
         action: { type: 'use_potion' }
       });
     }
@@ -1114,8 +1115,12 @@
     const effects = [];
 
     if (outcome.hpDelta) {
-      char.hp = Math.min(char.maxHp, char.hp + outcome.hpDelta);
-      effects.push(outcome.hpDelta > 0 ? `+${outcome.hpDelta} PV` : `${outcome.hpDelta} PV`);
+      // No Nível 0, reduz danos negativos de armadilhas/eventos pela metade para evitar morte instantânea
+      const adjDelta = (outcome.hpDelta < 0 && char.level === 0)
+        ? Math.max(-3, Math.ceil(outcome.hpDelta * 0.5))
+        : outcome.hpDelta;
+      char.hp = Math.min(char.maxHp, char.hp + adjDelta);
+      effects.push(adjDelta > 0 ? `+${adjDelta} PV` : `${adjDelta} PV`);
     }
     if (outcome.healFullFraction) {
       const healAmt = Math.max(4, Math.round(char.maxHp * outcome.healFullFraction));
@@ -1357,12 +1362,13 @@
     });
 
     if (char.potions > 0) {
+      const potBonus = 3 + (char.level * 2);
       cards.push({
         id: 'combat_potion',
         kind: 'heal',
         tag: `Poção • ${char.potions} restante(s)`,
         title: 'Beber Poção de Cura',
-        desc: 'Recupera 1d8 + 2 PV rapidamente durante o combate.',
+        desc: `Recupera 1d8 + ${potBonus} PV rapidamente durante o combate.`,
         action: { type: 'combat_action', move: 'potion' }
       });
     }
@@ -1564,13 +1570,13 @@
       }
     } else if (move === 'defend') {
       c.defending = true;
-      const chip = global.DnD35.rollDie(4);
+      const chip = global.DnD35.rollDie(4) + Math.floor(char.level / 2);
       m.hp -= chip;
       lines.push(`Você ergue sua guarda (+4 CA neste turno) e desfere um contra-golpe rápido (${chip} de dano).`);
     } else if (move === 'potion') {
       if (char.potions <= 0) return;
       char.potions -= 1;
-      const heal = global.DnD35.rollDie(8) + 2;
+      const heal = global.DnD35.rollDie(8) + 3 + (char.level * 2);
       char.hp = Math.min(char.maxHp, char.hp + heal);
       addLog(`Bebeu Poção de Cura: +${heal} PV.`, 'success');
       lines.push(`Você bebe uma Poção de Cura no calor da batalha (+${heal} PV).`);
@@ -2225,7 +2231,7 @@
     const char = state.character;
     if (char.potions <= 0 || state.mode !== 'playing') return;
     char.potions -= 1;
-    const heal = global.DnD35.rollDie(8) + 2;
+    const heal = global.DnD35.rollDie(8) + 3 + (char.level * 2);
     char.hp = Math.min(char.maxHp, char.hp + heal);
     addLog(`Bebeu Poção de Cura fora de combate (+${heal} PV).`, 'success');
     const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
@@ -2632,8 +2638,12 @@
     const divisor = Math.max(1, partyCount || 1);
 
     if (outcome.hpDelta) {
-      char.hp = Math.min(char.maxHp, char.hp + outcome.hpDelta);
-      effects.push(outcome.hpDelta > 0 ? `+${outcome.hpDelta} PV` : `${outcome.hpDelta} PV`);
+      // No Nível 0, reduz danos negativos de armadilhas/eventos pela metade para evitar morte instantânea
+      const adjDelta = (outcome.hpDelta < 0 && char.level === 0)
+        ? Math.max(-3, Math.ceil(outcome.hpDelta * 0.5))
+        : outcome.hpDelta;
+      char.hp = Math.min(char.maxHp, char.hp + adjDelta);
+      effects.push(adjDelta > 0 ? `+${adjDelta} PV` : `${adjDelta} PV`);
     }
     if (outcome.healFullFraction) {
       const healAmt = Math.max(4, Math.round(char.maxHp * outcome.healFullFraction));

@@ -266,13 +266,13 @@
     { tier: 4, name: 'Cota de Malha Obra-Prima', acBonus: 5 }
   ];
 
-  // Bestiário D&D 3.5 escalonado por ND (incluindo ND 0 para iniciantes sem equipamento!)
+  // Bestiário D&D 3.5 escalonado por ND (incluindo ND 0 calibrado para iniciantes de mãos vazias)
   const MONSTERS = [
     // ND 0 (para Nível 0 sem classe/armas)
-    { id: 'rato_esgoto', name: 'Rato de Esgoto', cr: 0, hp: 5, ac: 11, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 90, type: 'fera', desc: 'Um roedor agressivo que disputa os restos do corredor.' },
-    { id: 'goblin_covarde', name: 'Goblin Desgarrado', cr: 0, hp: 6, ac: 12, atk: 1, dmgDie: 4, dmgBonus: 0, xp: 105, type: 'humanoide', desc: 'Pequeno, assustado e armado apenas com um caco de metal.' },
-    { id: 'besouro_fogo', name: 'Besouro-de-Fogo', cr: 0, hp: 6, ac: 11, atk: 1, dmgDie: 4, dmgBonus: 0, xp: 100, type: 'fera', desc: 'Inseto do tamanho de um gato cujas glândulas brilham em brasa.' },
-    { id: 'ladrao_ferido', name: 'Saqueador Exausto', cr: 0, hp: 7, ac: 12, atk: 2, dmgDie: 4, dmgBonus: 0, xp: 115, type: 'humanoide', desc: 'Um vagabundo desesperado tentando tomar qualquer coisa que você carregue.' },
+    { id: 'rato_esgoto', name: 'Rato de Esgoto', cr: 0, hp: 5, ac: 10, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 95, type: 'fera', desc: 'Um roedor agressivo que disputa os restos do corredor.' },
+    { id: 'goblin_covarde', name: 'Goblin Desgarrado', cr: 0, hp: 6, ac: 11, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 110, type: 'humanoide', desc: 'Pequeno, assustado e armado apenas com um caco de metal.' },
+    { id: 'besouro_fogo', name: 'Besouro-de-Fogo', cr: 0, hp: 6, ac: 10, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 105, type: 'fera', desc: 'Inseto do tamanho de um gato cujas glândulas brilham em brasa.' },
+    { id: 'ladrao_ferido', name: 'Saqueador Exausto', cr: 0, hp: 7, ac: 11, atk: 1, dmgDie: 4, dmgBonus: 0, xp: 120, type: 'humanoide', desc: 'Um vagabundo desesperado tentando tomar qualquer coisa que você carregue.' },
     // ND 1
     { id: 'kobold', name: 'Batedor Kobold', cr: 1, hp: 9, ac: 14, atk: 2, dmgDie: 6, dmgBonus: 0, xp: 250, type: 'humanoide', desc: 'Um reptiliano astuto empunhando uma lança enferrujada e armadilhas improvisadas.' },
     { id: 'goblin', name: 'Saqueador Goblin', cr: 1, hp: 11, ac: 15, atk: 3, dmgDie: 6, dmgBonus: 1, xp: 300, type: 'humanoide', desc: 'Pequeno, traiçoeiro e ágil, com olhos amarelados brilhando na penumbra.' },
@@ -340,8 +340,8 @@
   }
 
   function xpForNextLevel(level) {
-    if (level === 0) return 220; // Despertar rápido da primeira classe!
-    return level * 1000;
+    if (level === 0) return 200; // Despertar fluido da primeira classe!
+    return Math.round(level * 850);
   }
 
   function getClassProfile(classId) {
@@ -361,8 +361,8 @@
     });
 
     const conMod = getMod(abilities.con);
-    // Começa no Nível 0, humilde e sem nada
-    const maxHp = Math.max(6, 6 + conMod + (heritageBonus && heritageBonus.hpBonus ? heritageBonus.hpBonus : 0));
+    // Começa no Nível 0 sem classe/equipamento, mas com vitalidade justa para não morrer em 1 golpe
+    const maxHp = Math.max(9, 10 + Math.max(0, conMod) + (heritageBonus && heritageBonus.hpBonus ? heritageBonus.hpBonus : 0));
 
     // Sem treinamento inicial em perícias (0 graduações)
     const skillRanks = {};
@@ -580,9 +580,17 @@
 
     if (isBoss) {
       monster.name = `${monster.name} (Guardião)`;
-      monster.hp = Math.round(monster.hp * 1.2);
+      // No Nível 0, o guardião é calibrado para ser desafiador mas vencível mesmo antes da 1ª classe
+      if (level === 0) {
+        monster.hp = Math.max(8, Math.round(monster.hp * 0.9));
+        monster.ac = Math.min(12, monster.ac);
+        monster.atk = Math.min(2, monster.atk);
+        monster.dmgDie = Math.min(4, monster.dmgDie);
+      } else {
+        monster.hp = Math.round(monster.hp * 1.18);
+        monster.ac += 1;
+      }
       monster.maxHp = monster.hp;
-      monster.ac += 1;
       monster.xp = Math.round(monster.xp * 1.5);
       monster.isBoss = true;
     } else {

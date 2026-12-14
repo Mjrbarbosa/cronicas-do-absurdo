@@ -727,17 +727,17 @@
         },
         {
           id: 'comprar_pocao',
-          title: 'Comprar Poção de Cura (25 PO)',
+          title: 'Comprar Poção de Cura (20 PO)',
           type: 'buy',
-          cost: 25,
+          cost: 20,
           desc: 'Adiciona +1 Poção de Cura ao seu inventário.',
           onSuccess: { text: 'Você guarda o frasco rubi no cinto. "Bom negócio, aventureiro."', potions: 1 }
         },
         {
           id: 'afiar_arma',
-          title: 'Runa de Afiação / Proteção (45 PO)',
+          title: 'Runa de Afiação / Proteção (40 PO)',
           type: 'buy',
-          cost: 45,
+          cost: 40,
           desc: 'Concede +1 permanente de ataque/dano nesta jornada.',
           onSuccess: { text: 'O mascate passa uma pedra rúnica pela sua arma, deixando um brilho metálico duradouro (+1 ataque e dano).', weaponBonus: 1, xp: 80 }
         },
