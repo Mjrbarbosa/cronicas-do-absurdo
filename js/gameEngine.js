@@ -385,17 +385,17 @@
     }
 
     char.stats.activitiesDone = (char.stats.activitiesDone || 0) + 1;
-    // A cada 4 atividades na vila, passa 1 ano de vida
-    if (char.stats.activitiesDone % 4 === 0) {
+    // A cada 12 atividades na vila, passa 1 ano de vida (ritmo fluido)
+    if (char.stats.activitiesDone % 12 === 0) {
       char.age = (char.age || 18) + 1;
-      if (char.age >= (char.maxAge || 75)) {
+      if (char.age >= (char.maxAge || 80)) {
         triggerDeath(`Velhice tranquila aos ${char.age} anos na Vila de Pedralva`);
         return;
       }
     }
 
     if (activity === 'hunt') {
-      char.energy = Math.max(15, (char.energy ?? 90) - 18);
+      char.energy = Math.max(20, (char.energy ?? 100) - 8);
       const roll = global.DnD35.rollCheck(derived.skills.sobrevivencia || 0, 10, 'Caçar & Coletar (Sobrevivência)');
       logRoll(roll);
       char.skillRanks.sobrevivencia = (char.skillRanks.sobrevivencia || 0) + 1;
@@ -422,7 +422,7 @@
     }
 
     if (activity === 'work') {
-      char.energy = Math.max(15, (char.energy ?? 90) - 18);
+      char.energy = Math.max(20, (char.energy ?? 100) - 8);
       const useStr = (derived.skills.atletismo || 0) >= (derived.skills.diplomacia || 0);
       const skKey = useStr ? 'atletismo' : 'diplomacia';
       const roll = global.DnD35.rollCheck(derived.skills[skKey] || 0, 10, useStr ? 'Trabalho na Forja (Atletismo)' : 'Comércio na Praça (Diplomacia)');
@@ -642,8 +642,8 @@
 
   function applySurvivalStep() {
     const char = state.character;
-    char.hunger = Math.max(0, (char.hunger ?? 85) - 5);
-    char.energy = Math.max(0, (char.energy ?? 90) - 6);
+    char.hunger = Math.max(0, (char.hunger ?? 100) - 2);
+    char.energy = Math.max(0, (char.energy ?? 100) - 2);
 
     // Queima da tocha acesa
     if (char.torchLit && char.torchTurns > 0) {
@@ -656,20 +656,20 @@
     }
 
     if (char.hunger === 0) {
-      char.hp -= 2;
-      addLog('⚠ Fome extrema! Você perde -2 PV por inanição. Coma uma ração!', 'danger');
+      char.hp -= 1;
+      addLog('⚠ Fome extrema! Você perde -1 PV por inanição. Coma uma ração!', 'danger');
       if (char.hp <= 0) {
         triggerDeath('Inanição — sucumbiu à fome nas profundezas');
         return false;
       }
-    } else if (char.hunger <= 20) {
+    } else if (char.hunger <= 15) {
       addLog('⚠ Você está faminto (-2 em ataques e perícias).', 'danger');
     }
 
     if (char.energy === 0) {
       char.hp -= 1;
       addLog('⚠ Exaustão severa! Você perde -1 PV e precisa descansar.', 'danger');
-      if (!char.disease && Math.random() < 0.2) {
+      if (!char.disease && Math.random() < 0.12) {
         tryInfectCharacter('febre_catacumbas');
       }
       if (char.hp <= 0) {
@@ -1831,15 +1831,15 @@
     const char = state.character;
     if (!char || char.rations <= 0 || state.mode !== 'playing') return;
     char.rations -= 1;
-    char.hunger = Math.min(100, (char.hunger ?? 0) + 45);
-    char.hp = Math.min(char.maxHp, char.hp + 2);
-    addLog(`🍖 Comeu uma Ração de Viagem (+45% Saciedade, +2 PV).`, 'success');
+    char.hunger = Math.min(100, (char.hunger ?? 0) + 50);
+    char.hp = Math.min(char.maxHp, char.hp + 3);
+    addLog(`🍖 Comeu uma Ração de Viagem (+50% Saciedade, +3 PV).`, 'success');
     const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
     state.currentScene = {
       badge: 'Alimentação',
       badgeType: 'safe',
       title: cell.roomTitle,
-      narrative: `Você faz uma pausa breve para comer uma Ração de Viagem. Sua saciedade sobe para ${char.hunger}% e você recupera +2 PV.`,
+      narrative: `Você faz uma pausa breve para comer uma Ração de Viagem. Sua saciedade sobe para ${char.hunger}% e você recupera +3 PV.`,
       hint: 'Escolha sua próxima ação ou direção no mapa.',
       locked: false,
       cards: buildNavigationCards()
@@ -1904,26 +1904,26 @@
     const derived = global.DnD35.getDerivedStats(char);
     const notes = [];
 
-    // Avança 1 dia de vida (a cada 15 dias acumulados, +1 ano!)
+    // Avança 1 dia de vida (a cada 40 dias acumulados, +1 ano!)
     state.daysPassed += 1;
-    if (state.daysPassed >= 15) {
+    if (state.daysPassed >= 40) {
       state.daysPassed = 0;
       char.age = (char.age || 18) + 1;
       notes.push(`O tempo passa — você completa ${char.age} anos.`);
-      if (char.age >= (char.maxAge || 75)) {
+      if (char.age >= (char.maxAge || 80)) {
         triggerDeath(`Velhice aos ${char.age} anos durante o sono em acampamento`);
         return;
       }
     }
 
-    // Consome 1 ração se tiver; se não tiver, a fome aperta
+    // Consome 1 ração se tiver; se não tiver, a fome aperta suavemente
     if (char.rations > 0) {
       char.rations -= 1;
-      char.hunger = Math.min(100, (char.hunger ?? 50) + 45);
-      notes.push('Consumiu 1 Ração de Viagem (+45% Saciedade).');
+      char.hunger = Math.min(100, (char.hunger ?? 50) + 50);
+      notes.push('Consumiu 1 Ração de Viagem (+50% Saciedade).');
     } else {
-      char.hunger = Math.max(0, (char.hunger ?? 50) - 18);
-      notes.push('Acampou sem comida (-18% Saciedade).');
+      char.hunger = Math.max(0, (char.hunger ?? 50) - 8);
+      notes.push('Acampou sem comida (-8% Saciedade).');
     }
 
     char.energy = 100;
@@ -2051,14 +2051,14 @@
   function returnToVillageAfterVictory() {
     const char = state.character;
     const race = global.DnD35.RACES[char.raceId] || global.DnD35.RACES.humano;
-    const years = Math.max(2, Math.round((race.yearsPerFloor || 5) * 0.7));
+    const years = Math.max(1, race.yearsPerFloor || 1);
     char.age = (char.age || race.startAge || 18) + years;
-    addLog(`⏳ ${years} anos se passaram na viagem de retorno à Vila de Pedralva (${char.age} anos).`, 'lineage');
-    if (char.age >= (char.maxAge || race.maxAge || 75)) {
+    addLog(`⏳ ${years} ano(s) se passaram na viagem de retorno à Vila de Pedralva (${char.age} anos).`, 'lineage');
+    if (char.age >= (char.maxAge || race.maxAge || 80)) {
       triggerDeath(`Velhice honrada aos ${char.age} anos retornando vitorioso para a Vila de Pedralva`);
       return;
     }
-    openVillageHub(`Você retorna vitorioso(a) à Vila de Pedralva após ${years} anos de jornada! Os moradores comemoram seus feitos e o próximo capítulo da história linear já foi destravado.`);
+    openVillageHub(`Você retorna vitorioso(a) à Vila de Pedralva após ${years} ano(s) de jornada! Os moradores comemoram seus feitos e o próximo capítulo da história linear já foi destravado.`);
   }
 
   function grantXp(amount) {
@@ -2363,9 +2363,9 @@
       return {};
     }
 
-    // Em vez de encerrar a vida precocemente, avança os anos e continua vivendo até morrer!
+    // Em vez de encerrar a vida precocemente, avança os anos de forma fluida e continua vivendo até morrer!
     if (choice.next === 'epilogo_paz') {
-      char.age += 6;
+      char.age += 3;
       recordStoryBeat(choice.endingText || 'Viveu anos tranquilos dedicados ao seu ofício.');
       if (char.age >= char.maxAge) {
         triggerDeath(`Velhice serena aos ${char.age} anos como ${state.ordinaryState.lifeTag}`);
@@ -2377,7 +2377,8 @@
 
     // Aplica efeitos dos eventos contínuos de Vida Comum (incluindo absorção de perícias!)
     if (choice.years) {
-      char.age += choice.years;
+      const fluidYears = Math.max(2, Math.round(choice.years * 0.6));
+      char.age += fluidYears;
       if (choice.goldDelta) char.gold += choice.goldDelta;
       if (choice.potions) char.potions += choice.potions;
       if (choice.rations) char.rations += choice.rations;

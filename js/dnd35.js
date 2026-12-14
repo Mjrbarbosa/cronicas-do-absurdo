@@ -23,10 +23,10 @@
       saveBonus: 0,
       extraSkillBonus: 2,
       startAge: 18,
-      maxAge: 72,
-      yearsPerFloor: 5,
+      maxAge: 80,
+      yearsPerFloor: 1,
       traitName: 'Versatilidade Humana',
-      traitDesc: '+2 em perícias da sua futura classe. Expectativa de vida: ~72 anos.'
+      traitDesc: '+2 em perícias da sua futura classe. Expectativa de vida: ~80 anos.'
     },
     anao: {
       id: 'anao',
@@ -36,10 +36,10 @@
       saveBonus: 1,
       extraSkillBonus: 0,
       startAge: 40,
-      maxAge: 210,
-      yearsPerFloor: 12,
+      maxAge: 220,
+      yearsPerFloor: 3,
       traitName: 'Estabilidade da Montanha',
-      traitDesc: '+2 CON, -2 CAR, +1 contra venenos/doenças/magias. Expectativa: ~210 anos.'
+      traitDesc: '+2 CON, -2 CAR, +1 contra venenos/doenças/magias. Expectativa: ~220 anos.'
     },
     elfo: {
       id: 'elfo',
@@ -50,10 +50,10 @@
       extraSkillBonus: 0,
       skillBonuses: { perceber: 2, arcano: 2 },
       startAge: 110,
-      maxAge: 380,
-      yearsPerFloor: 18,
+      maxAge: 400,
+      yearsPerFloor: 4,
       traitName: 'Sentidos Élficos',
-      traitDesc: '+2 DES, -2 CON, +2 Observar/Ouvir e Arcano. Expectativa: ~380 anos.'
+      traitDesc: '+2 DES, -2 CON, +2 Observar/Ouvir e Arcano. Expectativa: ~400 anos.'
     },
     halfling: {
       id: 'halfling',
@@ -64,10 +64,10 @@
       extraSkillBonus: 0,
       skillBonuses: { furtividade: 2 },
       startAge: 22,
-      maxAge: 115,
-      yearsPerFloor: 7,
+      maxAge: 120,
+      yearsPerFloor: 2,
       traitName: 'Sorte dos Pequeninos',
-      traitDesc: '+2 DES, -2 FOR, +1 CA, +1 Resistências e +2 Furtividade. Expectativa: ~115 anos.'
+      traitDesc: '+2 DES, -2 FOR, +1 CA, +1 Resistências e +2 Furtividade. Expectativa: ~120 anos.'
     },
     meio_orc: {
       id: 'meio_orc',
@@ -77,10 +77,10 @@
       saveBonus: 0,
       extraSkillBonus: 0,
       startAge: 15,
-      maxAge: 58,
-      yearsPerFloor: 4,
+      maxAge: 65,
+      yearsPerFloor: 1,
       traitName: 'Sangue Feroz',
-      traitDesc: '+2 FOR, -2 INT, -2 CAR, +1 dano corpo a corpo. Expectativa: ~58 anos.'
+      traitDesc: '+2 FOR, -2 INT, -2 CAR, +1 dano corpo a corpo. Expectativa: ~65 anos.'
     },
     gnomo: {
       id: 'gnomo',
@@ -91,10 +91,10 @@
       extraSkillBonus: 0,
       skillBonuses: { arcano: 2, ladinagem: 2 },
       startAge: 40,
-      maxAge: 240,
-      yearsPerFloor: 14,
+      maxAge: 250,
+      yearsPerFloor: 3,
       traitName: 'Engenhosidade Gnômica',
-      traitDesc: '+2 CON, -2 FOR, +1 CA, +2 Arcano e Mecanismos. Expectativa: ~240 anos.'
+      traitDesc: '+2 CON, -2 FOR, +1 CA, +2 Arcano e Mecanismos. Expectativa: ~250 anos.'
     }
   };
 
@@ -384,8 +384,8 @@
       maxHp,
       age: race.startAge || 18,
       maxAge: race.maxAge || 75,
-      hunger: 85,   // Saciedade: 100 = satisfeito, 0 = inanição
-      energy: 90,   // Descanso: 100 = descansado, 0 = exausto
+      hunger: 100,  // Saciedade: 100 = satisfeito, 0 = inanição
+      energy: 100,  // Descanso: 100 = descansado, 0 = exausto
       rations: 0,   // Começa SEM rações! Precisa encontrar/caçar/comprar
       torches: 0,   // Começa SEM tochas! Precisa encontrar/comprar
       torchLit: false,
@@ -476,8 +476,8 @@
     const will = calcSave(cls.goodSaves.includes('will'), char.level, mods.wis, race.saveBonus);
 
     const atkAbilityMod = mods[weapon.ability || 'str'];
-    const hungerPenalty = (char.hunger !== undefined && char.hunger <= 20) ? -2 : 0;
-    const fatiguePenalty = (char.energy !== undefined && char.energy <= 20) ? -2 : 0;
+    const hungerPenalty = (char.hunger !== undefined && char.hunger <= 15) ? -2 : 0;
+    const fatiguePenalty = (char.energy !== undefined && char.energy <= 15) ? -2 : 0;
     const diseasePenalty = char.disease ? -1 : 0;
     const agePenalty = (char.age >= Math.round((char.maxAge || 75) * 0.85)) ? -1 : 0;
     const conditionPenalty = hungerPenalty + fatiguePenalty + diseasePenalty + agePenalty;
