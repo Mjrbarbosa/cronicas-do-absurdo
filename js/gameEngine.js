@@ -8,7 +8,7 @@
   const SAVE_KEY = 'cronicas_absurdo_save_v1';
 
   const state = {
-    mode: 'setup', // 'setup' | 'playing' | 'combat' | 'awakening' | 'spell_prep' | 'victory' | 'death' | 'ordinary'
+    mode: 'setup', // 'setup' | 'village' | 'playing' | 'combat' | 'awakening' | 'spell_prep' | 'victory' | 'death' | 'ordinary'
     lineage: null,
     character: null,
     theme: null,
@@ -247,15 +247,210 @@
 
     state.character = char;
     state.storyChronicle = [
-      `${char.name} ${char.surname} partiu sem classe e sem equipamento, pronto(a) para escrever a própria história na linhagem da família.`
+      `${char.name} ${char.surname} chegou à Vila de Pedralva sem classe e sem equipamento, pronto(a) para traçar sua história pelos biomas do reino.`
     ];
     state.classAffinities = { guerreiro: 0, ladino: 0, clerigo: 0, mago: 0, patrulheiro: 0, bardo: 0 };
     state.pendingAwakening = false;
     global.LineageSystem.upsertMember(state.lineage, char);
-    startOneShot();
+    openVillageHub('Você desperta na praça da Vila de Pedralva de mãos vazias. Antes de encarar a estrada, você pode cumprir atividades na vila para se preparar ou partir direto para o Capítulo I da história!');
   }
 
-  function startOneShot(isNextFloor) {
+  // ==================== VILA DE PEDRALVA (HUB & LOOP DE ATIVIDADES) ====================
+
+  function openVillageHub(introNote) {
+    const char = state.character;
+    if (!char) return;
+    if (!char.stats) {
+      char.stats = { roomsExplored: 1, monstersDefeated: 0, themesVisited: [], notableFoes: [], campaignChapter: 0, campaignCycle: 1, activitiesDone: 0 };
+    }
+    const chIdx = (char.stats.campaignChapter || 0) % global.StoryData.CAMPAIGN_CHAPTERS.length;
+    const cycle = char.stats.campaignCycle || 1;
+    const nextChap = global.StoryData.CAMPAIGN_CHAPTERS[chIdx];
+
+    state.mode = 'village';
+    state.theme = { id: 'vila_pedralva', title: 'Vila de Pedralva', biome: 'vila', isDark: false };
+    state.combat = null;
+
+    const biomeLabelMap = {
+      estrada: 'Estrada & Planície',
+      floresta: 'Floresta',
+      pantano: 'Pântano',
+      deserto: 'Deserto de Sal',
+      caverna: 'Caverna Escura (leve tochas!)'
+    };
+    const biomeLabel = biomeLabelMap[nextChap.biome] || nextChap.biome;
+
+    const cards = [
+      {
+        id: 'village_main_chapter',
+        kind: 'combat',
+        tag: `Era ${cycle} • ${biomeLabel}`,
+        title: `Partir: ${nextChap.title}`,
+        desc: nextChap.hook,
+        action: { type: 'start_campaign_chapter' }
+      },
+      {
+        id: 'village_hunt',
+        kind: 'safe',
+        tag: 'Atividade • Floresta Próxima',
+        title: 'Caçar & Coletar Ervas',
+        desc: 'Teste de Sobrevivência para conseguir +2 Rações, chance de Poção e absorver +1 Sobrevivência.',
+        action: { type: 'village_activity', activity: 'hunt' }
+      },
+      {
+        id: 'village_work',
+        kind: 'gold',
+        tag: 'Atividade • Forja & Praça',
+        title: 'Trabalhar na Vila',
+        desc: 'Ajuda na forja ou no mercado local para ganhar +20 a +32 PO, chance de Tocha e +1 Atletismo/Diplomacia.',
+        action: { type: 'village_activity', activity: 'work' }
+      },
+      {
+        id: 'village_inn',
+        kind: 'heal',
+        tag: global.DnD35.isSpellcaster(char.classId) ? 'Estalagem & Preparar Magias' : 'Estalagem & Taverna',
+        title: 'Descansar na Estalagem',
+        desc: 'Restaura 100% PV, Descanso e Saciedade, cura doenças e (para conjuradores) prepara suas magias.',
+        action: { type: 'village_activity', activity: 'inn' }
+      },
+      {
+        id: 'village_buy_kit',
+        kind: 'gold',
+        tag: `Mercado • 12 PO (Você tem ${char.gold} PO)`,
+        title: 'Comprar Kit de Viagem',
+        desc: 'Compra +2 Rações de Viagem e +2 Tochas para enfrentar biomas longos e cavernas escuras.',
+        disabled: char.gold < 12,
+        action: { type: 'village_activity', activity: 'buy_kit' }
+      },
+      {
+        id: 'village_side_contract',
+        kind: 'lineage',
+        tag: 'Loop Livre • Outro Bioma',
+        title: 'Aceitar Contrato Secundário',
+        desc: 'Explora um bioma paralelo (Torre, Forte ou Caverna) para ganhar XP, ouro e equipamentos antes do capítulo principal.',
+        action: { type: 'start_side_contract' }
+      }
+    ];
+
+    state.currentScene = {
+      badge: `Vila de Pedralva • Era ${cycle} • Cap. ${chIdx + 1}/5`,
+      badgeType: 'safe',
+      title: 'Praça da Vila de Pedralva',
+      narrative: `${introNote ? introNote + '\n\n' : ''}A vila pulsa entre o som da forja, o cheiro de pão na taverna e o mural de contratos.\n\nPróximo passo da história linear: **${nextChap.title}** (${biomeLabel}). Você pode cumprir atividades na vila para se fortalecer ou partir imediatamente!`,
+      hint: 'Escolha uma Carta de Atividade para se preparar ou parta para o próximo Capítulo da História Linear.',
+      locked: true,
+      cards
+    };
+
+    if (global.Multiplayer && global.Multiplayer.state.active && global.Multiplayer.state.role === 'host') {
+      global.Multiplayer.broadcastState();
+    }
+  }
+
+  function resolveVillageActivity(activity) {
+    const char = state.character;
+    if (!char || state.mode !== 'village') return;
+    const derived = global.DnD35.getDerivedStats(char);
+    if (!char.stats) char.stats = { roomsExplored: 1, monstersDefeated: 0, themesVisited: [], notableFoes: [], campaignChapter: 0, campaignCycle: 1, activitiesDone: 0 };
+
+    if (activity === 'buy_kit') {
+      if (char.gold < 12) return;
+      char.gold -= 12;
+      char.rations = (char.rations || 0) + 2;
+      char.torches = (char.torches || 0) + 2;
+      addLog('🛒 Comprou Kit de Viagem na Vila (+2 Rações e +2 Tochas por 12 PO).', 'success');
+      openVillageHub('Você abastece sua mochila no mercado da vila com +2 Rações e +2 Tochas.');
+      return;
+    }
+
+    if (activity === 'inn') {
+      char.hp = char.maxHp;
+      char.energy = 100;
+      char.hunger = 100;
+      char.specialUses = char.maxSpecialUses;
+      const cured = char.disease ? char.disease.name : null;
+      char.disease = null;
+      state.storyFlags.known_weakness = true; // Rumores na taverna!
+      addLog(`🍺 Descansou na Estalagem da Vila (100% PV/Energia/Saciedade${cured ? ', curou ' + cured : ''} e ouviu rumores úteis).`, 'success');
+
+      if (global.DnD35.isSpellcaster(char.classId)) {
+        char.preparedSpells = [];
+        openSpellPreparationScene('Você passa uma noite tranquila na Estalagem de Pedralva (100% PV, Energia e Saciedade). Antes de sair, prepare seus espaços de magia do dia.');
+        return;
+      }
+      openVillageHub(`Uma noite quente na Estalagem restaurou completamente suas forças${cured ? ` e curou ${cured}` : ''}. No balcão, viajantes ainda sussurraram uma pista sobre o próximo chefe!`);
+      return;
+    }
+
+    char.stats.activitiesDone = (char.stats.activitiesDone || 0) + 1;
+    // A cada 4 atividades na vila, passa 1 ano de vida
+    if (char.stats.activitiesDone % 4 === 0) {
+      char.age = (char.age || 18) + 1;
+      if (char.age >= (char.maxAge || 75)) {
+        triggerDeath(`Velhice tranquila aos ${char.age} anos na Vila de Pedralva`);
+        return;
+      }
+    }
+
+    if (activity === 'hunt') {
+      char.energy = Math.max(15, (char.energy ?? 90) - 18);
+      const roll = global.DnD35.rollCheck(derived.skills.sobrevivencia || 0, 10, 'Caçar & Coletar (Sobrevivência)');
+      logRoll(roll);
+      char.skillRanks.sobrevivencia = (char.skillRanks.sobrevivencia || 0) + 1;
+      let note = '';
+      if (roll.success) {
+        char.rations = (char.rations || 0) + 2;
+        const foundPot = Math.random() < 0.45 ? 1 : 0;
+        if (foundPot) char.potions += 1;
+        const lvlMsg = grantXp(65);
+        note = `Sua caçada na borda da mata foi um sucesso! Você voltou com +2 Rações${foundPot ? ', +1 Poção de ervas' : ''}, +65 XP e absorveu +1 em Sobrevivência.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+      } else {
+        char.rations = (char.rations || 0) + 1;
+        const lvlMsg = grantXp(35);
+        note = `A caça foi arisca, mas você ainda voltou com +1 Ração, +35 XP e absorveu +1 em Sobrevivência.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+      }
+      recordStoryBeat(`Cumpriu uma jornada de caça nos arredores da Vila de Pedralva.`);
+      global.LineageSystem.upsertMember(state.lineage, char);
+      if (state.pendingAwakening) {
+        presentClassAwakeningScene({ roomTitle: 'Vila de Pedralva' }, note);
+        return;
+      }
+      openVillageHub(note);
+      return;
+    }
+
+    if (activity === 'work') {
+      char.energy = Math.max(15, (char.energy ?? 90) - 18);
+      const useStr = (derived.skills.atletismo || 0) >= (derived.skills.diplomacia || 0);
+      const skKey = useStr ? 'atletismo' : 'diplomacia';
+      const roll = global.DnD35.rollCheck(derived.skills[skKey] || 0, 10, useStr ? 'Trabalho na Forja (Atletismo)' : 'Comércio na Praça (Diplomacia)');
+      logRoll(roll);
+      char.skillRanks[skKey] = (char.skillRanks[skKey] || 0) + 1;
+      const wage = roll.success ? (22 + global.DnD35.rollDie(12)) : (12 + global.DnD35.rollDie(8));
+      char.gold += wage;
+      const gotTorch = roll.success && Math.random() < 0.5 ? 1 : 0;
+      if (gotTorch) char.torches = (char.torches || 0) + 1;
+      const lvlMsg = grantXp(roll.success ? 60 : 35);
+      const skLabel = global.DnD35.SKILLS[skKey].name;
+      const note = `Você trabalhou duro na vila e recebeu +${wage} PO${gotTorch ? ', +1 Tocha' : ''}, +${roll.success ? 60 : 35} XP e absorveu +1 em ${skLabel}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+      recordStoryBeat(`Trabalhou na Vila de Pedralva aprimorando ${skLabel}.`);
+      global.LineageSystem.upsertMember(state.lineage, char);
+      if (state.pendingAwakening) {
+        presentClassAwakeningScene({ roomTitle: 'Vila de Pedralva' }, note);
+        return;
+      }
+      openVillageHub(note);
+    }
+  }
+
+  function startCampaignChapter() {
+    const char = state.character;
+    const chIdx = ((char.stats && char.stats.campaignChapter) || 0) % global.StoryData.CAMPAIGN_CHAPTERS.length;
+    const chap = global.StoryData.CAMPAIGN_CHAPTERS[chIdx];
+    startOneShot(false, chap);
+  }
+
+  function startOneShot(isNextFloor, forcedTheme) {
     const char = state.character;
     const race = global.DnD35.RACES[char.raceId] || global.DnD35.RACES.humano;
 
@@ -270,9 +465,9 @@
       }
     }
 
-    state.theme = pickNextTheme();
+    state.theme = forcedTheme || pickNextTheme();
     state.map = global.MapEngine.generateMap(state.theme, char.level);
-    state.storyFlags = {};
+    state.storyFlags = state.storyFlags && state.storyFlags.known_weakness ? { known_weakness: true } : {};
     state.usedEventIds = new Set();
     state.combat = null;
     state.turnCount = 1;
@@ -606,10 +801,17 @@
       return;
     }
 
-    // Sala de História (Story Event)
-    const available = global.StoryData.STORY_EVENTS.filter(ev => !state.usedEventIds.has(ev.id));
-    const pool = available.length ? available : global.StoryData.STORY_EVENTS;
-    const ev = global.StoryData.pickRandom(pool);
+    // Sala de História (prioriza eventos específicos do bioma atual!)
+    const biomePool = (state.theme && state.theme.biome && global.StoryData.BIOME_EVENTS && global.StoryData.BIOME_EVENTS[state.theme.biome]) || [];
+    const availBiome = biomePool.filter(ev => !state.usedEventIds.has(ev.id));
+    let ev;
+    if (availBiome.length && Math.random() < 0.6) {
+      ev = global.StoryData.pickRandom(availBiome);
+    } else {
+      const available = global.StoryData.STORY_EVENTS.filter(item => !state.usedEventIds.has(item.id));
+      const pool = available.length ? available : global.StoryData.STORY_EVENTS;
+      ev = global.StoryData.pickRandom(pool);
+    }
     state.usedEventIds.add(ev.id);
     presentEventScene(cell, ev, ev.tag || 'Carta de História', 'story');
   }
@@ -1398,6 +1600,9 @@
 
     if (c.isBoss) {
       const relic = state.theme.bossRelic;
+      const isMainChapter = Boolean(state.theme && state.theme.chapter);
+      let eraCompletedNote = '';
+
       recipients.forEach(rChar => {
         rChar.oneshotsCompleted += 1;
         rChar.relic = relic;
@@ -1406,25 +1611,34 @@
         if (!rChar.deeds.includes(`Venceu "${state.theme.title}"`)) {
           rChar.deeds.push(`Venceu "${state.theme.title}"`);
         }
+        if (isMainChapter && rChar.stats) {
+          rChar.stats.campaignChapter = (rChar.stats.campaignChapter || 0) + 1;
+          if (rChar.stats.campaignChapter >= global.StoryData.CAMPAIGN_CHAPTERS.length) {
+            rChar.stats.campaignChapter = 0;
+            rChar.stats.campaignCycle = (rChar.stats.campaignCycle || 1) + 1;
+            eraCompletedNote = `\n\n👑 CICLO CONCLUÍDO! Você encerrou esta Era e desbloqueou a Era ${rChar.stats.campaignCycle} da história linear!`;
+            rChar.deeds.push(`Concluiu a Era ${rChar.stats.campaignCycle - 1}`);
+          }
+        }
         global.LineageSystem.upsertMember(state.lineage, rChar);
       });
 
       state.mode = 'victory';
       state.currentScene = {
-        badge: 'One-Shot Concluído!',
+        badge: isMainChapter ? `Capítulo ${state.theme.chapter} Concluído!` : 'Expedição Concluída!',
         badgeType: 'lineage',
         title: `Vitória em ${state.theme.title}`,
-        narrative: `O guardião ${m.name} cai derrotado! O silêncio retorna às câmaras de ${state.theme.title}.\n\nConquista da relíquia de linhagem: **${relic.name}** (${relic.desc}), além de ${rewardSummary}.${lvlMsg ? '\n\n★ ' + lvlMsg : ''}\n\nQual será o próximo capítulo da sua história?`,
-        hint: 'Você pode partir para um novo One-Shot inédito com este personagem, passar o manto para um herdeiro na Árvore Genealógica ou aposentar-se em uma Vida Comum.',
+        narrative: `O guardião ${m.name} cai derrotado! A paz retorna a ${state.theme.title}.\n\nConquista da relíquia de linhagem: **${relic.name}** (${relic.desc}), além de ${rewardSummary}.${lvlMsg ? '\n\n★ ' + lvlMsg : ''}${eraCompletedNote}\n\nQual será o próximo passo da sua jornada?`,
+        hint: 'Retorne à Vila de Pedralva para descansar, cumprir atividades e destravar o próximo bioma da história linear!',
         locked: true,
         cards: [
           {
-            id: 'next_oneshot',
-            kind: 'combat',
-            tag: `Continuar • Nível ${char.level}`,
-            title: 'Partir para um Novo One-Shot',
-            desc: 'Mantém seu personagem, nível e relíquias para enfrentar um novo mapa 5x5 e um desafio inédito.',
-            action: { type: 'start_next_oneshot' }
+            id: 'return_village_next',
+            kind: 'move',
+            tag: 'História Linear • Próximo Bioma',
+            title: 'Retornar à Vila de Pedralva',
+            desc: 'Volta à vila (avança alguns anos de viagem) para fazer atividades, descansar e iniciar o próximo Capítulo da história.',
+            action: { type: 'return_to_village_after_victory' }
           },
           {
             id: 'retire_heir',
@@ -1543,6 +1757,12 @@
     // Se despertou uma classe mágica, já abre a preparação inicial de magias!
     if (global.DnD35.isSpellcaster(char.classId)) {
       openSpellPreparationScene(`${res.cls.awakenFlavor}\n\nComo ${res.cls.name}, você precisa preparar suas magias antes de conjurá-las.`);
+      return;
+    }
+
+    // Se despertou durante uma atividade na Vila, volta para a Vila de Pedralva!
+    if (state.theme && state.theme.biome === 'vila') {
+      openVillageHub(`${res.cls.awakenFlavor}\n\nVocê sobe ao Nível 1 (+${res.hpGain} PV máx, +2 no atributo principal, graduações nas perícias de classe e acesso a **${res.cls.specialName}**).`);
       return;
     }
 
@@ -1799,14 +2019,21 @@
 
   function finishSpellPrep() {
     const char = state.character;
-    state.mode = 'playing';
-    const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
     const avail = global.DnD35.getAvailableSpells(char);
     const names = (char.preparedSpells || []).map(id => {
       const sp = avail.find(s => s.id === id);
       return sp ? sp.name : id;
     });
     addLog(`📖 Magias preparadas (${names.length}): ${names.length ? names.join(', ') : 'nenhuma'}.`, 'lineage');
+
+    // Se estava preparando magias na Estalagem da Vila, volta para a Vila!
+    if (state.theme && state.theme.biome === 'vila') {
+      openVillageHub(`Você encerra sua meditação na Estalagem com ${names.length} magia(s) pronta(s): ${names.length ? names.join(', ') : 'nenhuma'}.`);
+      return;
+    }
+
+    state.mode = 'playing';
+    const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
 
     state.currentScene = {
       badge: 'Magias Preparadas',
@@ -1817,6 +2044,19 @@
       locked: false,
       cards: buildNavigationCards()
     };
+  }
+
+  function returnToVillageAfterVictory() {
+    const char = state.character;
+    const race = global.DnD35.RACES[char.raceId] || global.DnD35.RACES.humano;
+    const years = Math.max(2, Math.round((race.yearsPerFloor || 5) * 0.7));
+    char.age = (char.age || race.startAge || 18) + years;
+    addLog(`⏳ ${years} anos se passaram na viagem de retorno à Vila de Pedralva (${char.age} anos).`, 'lineage');
+    if (char.age >= (char.maxAge || race.maxAge || 75)) {
+      triggerDeath(`Velhice honrada aos ${char.age} anos retornando vitorioso para a Vila de Pedralva`);
+      return;
+    }
+    openVillageHub(`Você retorna vitorioso(a) à Vila de Pedralva após ${years} anos de jornada! Os moradores comemoram seus feitos e o próximo capítulo da história linear já foi destravado.`);
   }
 
   function grantXp(amount) {
@@ -2234,6 +2474,9 @@
     if (action.type === 'leave_event') return 'leave_event';
     if (action.type === 'camp_rest') return 'camp_rest';
     if (action.type === 'start_next_oneshot') return 'start_next_oneshot';
+    if (action.type === 'start_campaign_chapter') return 'start_campaign_chapter';
+    if (action.type === 'start_side_contract') return 'start_side_contract';
+    if (action.type === 'return_to_village_after_victory') return 'return_to_village_after_victory';
     return action.type;
   }
 
@@ -2441,6 +2684,12 @@
       campAndRest();
     } else if (action.type === 'start_next_oneshot') {
       startOneShot(true);
+    } else if (action.type === 'start_campaign_chapter') {
+      startCampaignChapter();
+    } else if (action.type === 'start_side_contract') {
+      startOneShot(false);
+    } else if (action.type === 'return_to_village_after_victory') {
+      returnToVillageAfterVictory();
     }
 
     // Restaura referência local do Host para a ficha do Host
@@ -2479,7 +2728,7 @@
     }
 
     // 2. Ações pessoais (não precisam de votação!)
-    const personalTypes = ['use_potion', 'eat_ration', 'toggle_torch', 'cure_disease_potion', 'cast_explore_spell', 'prepare_spell_slot', 'finish_spell_prep', 'awaken_class'];
+    const personalTypes = ['use_potion', 'eat_ration', 'toggle_torch', 'cure_disease_potion', 'cast_explore_spell', 'prepare_spell_slot', 'finish_spell_prep', 'awaken_class', 'village_activity'];
     if (personalTypes.includes(action.type)) {
       state.character = member.character;
       if (action.type === 'use_potion') usePotionExplore();
@@ -2490,6 +2739,7 @@
       else if (action.type === 'prepare_spell_slot') prepareSpellSlot(action.spellId);
       else if (action.type === 'finish_spell_prep') finishSpellPrep();
       else if (action.type === 'awaken_class') confirmClassAwakening(action.classId, action.cell);
+      else if (action.type === 'village_activity') resolveVillageActivity(action.activity);
       if (hostMember) state.character = savedHostChar;
       return;
     }
@@ -2569,6 +2819,10 @@
     clearActiveRun,
     isInDarkness,
     startNewCharacter,
+    openVillageHub,
+    resolveVillageActivity,
+    startCampaignChapter,
+    returnToVillageAfterVictory,
     startOneShot,
     moveInDirection,
     resolveEventChoice,

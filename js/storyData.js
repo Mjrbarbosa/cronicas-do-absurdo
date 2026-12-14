@@ -5,6 +5,115 @@
 (function (global) {
   'use strict';
 
+  // Capítulos Lineares da Campanha (cada capítulo acontece em um Bioma distinto!)
+  const CAMPAIGN_CHAPTERS = [
+    {
+      chapter: 1,
+      id: 'cap1_estrada',
+      title: 'Cap. I — Estradas da Fronteira',
+      biome: 'estrada',
+      isDark: false,
+      hook: 'Caravanas que abastecem a Vila de Pedralva estão sendo interceptadas na Estrada Real. Siga os rastros a céu aberto até o acampamento do líder dos saqueadores.',
+      startRoomTitle: 'Marco da Estrada Real',
+      startRoomFlavor: 'A estrada de terra batida corta planícies douradas sob o céu aberto. Ao longe, fumaça fina sobe de uma colina.',
+      bossRoomTitle: 'Ponte dos Salteadores',
+      bossRoomFlavor: 'Uma velha ponte de pedra cruza o ribeirão seco. Carroças tombadas formam uma barricada defendida pelo comandante do bando.',
+      bossRelic: { name: 'Fivela do Mensageiro', type: 'armor', desc: '+1 na CA por agilidade nas estradas.' },
+      roomPrefixes: ['Estrada', 'Encruzilhada', 'Colina', 'Acampamento', 'Ponte', 'Campina'],
+      roomSuffixes: ['dos Carroceiros', 'do Vento Norte', 'das Pedras Brancas', 'do Riacho', 'dos Marcos Antigos', 'da Neblina Baixa'],
+      atmospheres: [
+        'O vento dobra o capim alto nas margens da estrada de terra.',
+        'Marcas recentes de rodas de carroça seguem rumo ao norte.',
+        'Corvos sobrevoam uma árvore solitária à beira do caminho.',
+        'O sol atravessa nuvens rápidas iluminando pedras cobertas de líquen.'
+      ]
+    },
+    {
+      chapter: 2,
+      id: 'cap2_floresta',
+      title: 'Cap. II — A Mata das Brumas',
+      biome: 'floresta',
+      isDark: false,
+      hook: 'As cartas encontradas na estrada apontam para uma força antiga despertando no fundo da Floresta de Espinhonegro. Atravesse as trilhas fechadas até o coração da mata.',
+      startRoomTitle: 'Clareira dos Marcos de Pedra',
+      startRoomFlavor: 'Três monólitos cobertos de musgo marcam a entrada da mata fechada. A névoa densa se abre em trilhas estreitas diante de você.',
+      bossRoomTitle: 'Coração da Árvore-Sombra',
+      bossRoomFlavor: 'Raízes colossais formam uma catedral natural sob a copa fechada. No centro, o guardião da mata ergue-se entre as brumas.',
+      bossRelic: { name: 'Lâmina de Espinho-Prata', type: 'weapon', desc: '+1 em jogadas de ataque e dano.' },
+      roomPrefixes: ['Trilha', 'Clareira', 'Bosque', 'Ravina', 'Abrigo', 'Vereda'],
+      roomSuffixes: ['das Raízes Retorcidas', 'do Orvalho Rubro', 'dos Corvos Calados', 'da Névoa Espessa', 'das Flores Pálidas', 'do Riacho Turvo'],
+      atmospheres: [
+        'O canto dos pássaros cessa subitamente quando você pisa nas folhas secas.',
+        'Lanternas de vagalumes azulados flutuam entre os troncos retorcidos.',
+        'O cheiro de resina e terra molhada mascara qualquer rastro recente.',
+        'Galhos estalam acima de sua cabeça, mas nada se revela.'
+      ]
+    },
+    {
+      chapter: 3,
+      id: 'cap3_pantano',
+      title: 'Cap. III — O Pântano das Águas Turvas',
+      biome: 'pantano',
+      isDark: false,
+      hook: 'Além da floresta, a água escureceu e doenças começaram a subir pelo rio até a vila. Navegue pelas passarelas e ilhotas do pântano para silenciar a fonte da praga.',
+      startRoomTitle: 'Cais das Tábuas Podres',
+      startRoomFlavor: 'Passarelas de madeira rangem sobre águas paradas cobertas de limo verde. Bolhas lentas estouram na superfície.',
+      bossRoomTitle: 'Ilhota do Barco Afundado',
+      bossRoomFlavor: 'O casco partido de uma antiga barcaça repousa no centro do brejo. Entre névoa sulfurosa, a criatura que envenena as águas emerge.',
+      bossRelic: { name: 'Talismã do Brejo', type: 'armor', desc: '+1 na CA e proteção contra miasmas.' },
+      roomPrefixes: ['Passarela', 'Ilhota', 'Brejo', 'Canal', 'Mangue', 'Atoleiro'],
+      roomSuffixes: ['das Águas Paradas', 'dos Salgueiros', 'da Névoa Verde', 'dos Juncos Altos', 'das Raízes Submersas', 'do Lodo Frio'],
+      atmospheres: [
+        'Sapos silenciam assim que suas botas tocam as tábuas úmidas.',
+        'Uma névoa esverdeada desliza rente à água parada.',
+        'Raízes retorcidas emergem do lodo como dedos nodosos.',
+        'O ar pesado tem cheiro de turfa molhada e ervas amargas.'
+      ]
+    },
+    {
+      chapter: 4,
+      id: 'cap4_deserto',
+      title: 'Cap. IV — O Deserto de Sal & Oásis',
+      biome: 'deserto',
+      isDark: false,
+      hook: 'Um selo encontrado no pântano revela que o culto responsável pela crise se esconde além das dunas brancas do Deserto de Sal. Atravesse o sol escaldante até o templo do oásis.',
+      startRoomTitle: 'Pátio dos Relógios de Sol',
+      startRoomFlavor: 'Colunas quebradas projetam sombras duplas sobre a areia branca. O ar é seco, imóvel e carregado de presságios.',
+      bossRoomTitle: 'Altar da Penumbra Perpétua',
+      bossRoomFlavor: 'Um disco de obsidiana flutua sobre o altar no centro do oásis seco, absorvendo a luz do dia. O guardião solar desperta.',
+      bossRelic: { name: 'Amuleto do Eclipse', type: 'armor', desc: '+1 na CA por proteção solar e lunar.' },
+      roomPrefixes: ['Duna', 'Oásis', 'Colunata', 'Trilha', 'Cânion', 'Ruína'],
+      roomSuffixes: ['do Sal Branco', 'da Sombra Dupla', 'dos Escribas', 'do Sol Pálido', 'das Ampulhetas', 'do Vento Quente'],
+      atmospheres: [
+        'Areia fina escorre em filetes constantes sobre os degraus de pedra.',
+        'Miragens trêmulas distorcem o horizonte sob o calor seco.',
+        'Afrescos dourados narram reis antigos que desafiaram os astros.',
+        'O vento do deserto assobia entre colunas partidas.'
+      ]
+    },
+    {
+      chapter: 5,
+      id: 'cap5_catacumba',
+      title: 'Cap. V — As Catacumbas do Eclipse',
+      biome: 'caverna',
+      isDark: true,
+      hook: 'Sob o templo do deserto abre-se a descida final: cavernas mergulhadas no breu absoluto onde repousa a origem de todas as ameaças desta Era. Traga tochas!',
+      startRoomTitle: 'Pórtico das Cinzas',
+      startRoomFlavor: 'Degraus gastos descem sob arcos de basalto rumo à escuridão subterrânea. Sem tocha acesa, o breu engole cada passo.',
+      bossRoomTitle: 'Trono da Coroa Partida',
+      bossRoomFlavor: 'Um salão circular onde velas azuis ardem sem vento. No centro, diante de um sarcófago aberto, o senhor desta Era ergue sua arma.',
+      bossRelic: { name: 'Coroa Estilhaçada', type: 'weapon', desc: '+1 em jogadas de ataque e dano.' },
+      roomPrefixes: ['Cripta', 'Galeria', 'Ossário', 'Caverna', 'Corredor', 'Câmara'],
+      roomSuffixes: ['dos Sussurros', 'da Vigília', 'das Velas Fúnebres', 'do Juramento', 'das Estátuas Cegas', 'do Eclipse'],
+      atmospheres: [
+        'Gotas lentas ecoam em poças escuras pelo piso de pedra.',
+        'Inscrições em idioma antigo acompanham as paredes rachadas.',
+        'Uma brisa gélida faz a chama da sua tocha hesitar.',
+        'O eco dos seus passos se perde nas galerias profundas.'
+      ]
+    }
+  ];
+
   const ONESHOT_THEMES = [
     {
       id: 'catacumbas_rei_cinzento',
@@ -1007,8 +1116,128 @@
     cell.roomFlavor = pickRandom(theme.atmospheres);
   }
 
+  // Eventos específicos de Biomas a Céu Aberto (Estrada, Floresta, Pântano, Deserto)
+  const BIOME_EVENTS = {
+    estrada: [
+      {
+        id: 'caravana_quebrada',
+        title: 'Caravana de Roda Quebrada',
+        tag: 'Estrada Real',
+        text: 'Uma carroça de mercadores atolou na valeta da estrada. O condutor acena aflito: "Se me ajudar a erguer o eixo antes de anoitecer, divido minhas rações e moedas!"',
+        choices: [
+          {
+            id: 'erguer_eixo',
+            title: 'Erguer o eixo da carroça',
+            type: 'skill',
+            skill: 'atletismo',
+            dcOffset: 10,
+            desc: 'Usa força para colocar a roda de volta no lugar.',
+            onSuccess: { text: 'Com um esforço firme, o eixo encaixa! O mercador agradece com 2 Rações e 25 PO.', rations: 2, gold: 25, xp: 140, deed: 'Socorreu uma caravana na Estrada Real' },
+            onFail: { text: 'A madeira escorrega e machuca seu ombro (-3 PV), mas juntos vocês conseguem firmar a roda.', hpDelta: -3, rations: 1, xp: 80 }
+          },
+          {
+            id: 'escoltar_estrada',
+            title: 'Vigiar os arredores enquanto consertam',
+            type: 'skill',
+            skill: 'perceber',
+            dcOffset: 10,
+            desc: 'Fica de guarda contra salteadores nas colinas.',
+            onSuccess: { text: 'Você avista batedores à distância e os afugenta com um grito firme. O condutor lhe dá 1 Tocha e 18 PO.', torches: 1, gold: 18, xp: 130 },
+            onFail: { text: 'Nada aparece durante o conserto, e a caravana segue viagem agradecendo sua companhia.', xp: 75 }
+          }
+        ]
+      }
+    ],
+    floresta: [
+      {
+        id: 'clareira_ervas',
+        title: 'Clareira das Ervas Luminosas',
+        tag: 'Floresta',
+        text: 'Raios de sol filtram pelas copas iluminando um canteiro de ervas medicinais e rastros frescos de cervo.',
+        choices: [
+          {
+            id: 'colher_ervas',
+            title: 'Colher ervas medicinais puras',
+            type: 'skill',
+            skill: 'cura',
+            dcOffset: 10,
+            desc: 'Identifica as folhas certas para preparar uma poção natural.',
+            onSuccess: { text: 'Você colhe as raízes certas e prepara 1 Poção de Cura fresca!', potions: 1, xp: 140 },
+            onFail: { text: 'Algumas folhas eram amargas demais, mas você ainda recupera um pouco de vigor (+3 PV).', hpDelta: 3, xp: 75 }
+          },
+          {
+            id: 'cacar_trilha',
+            title: 'Seguir o rastro de caça',
+            type: 'skill',
+            skill: 'sobrevivencia',
+            dcOffset: 10,
+            desc: 'Busca alimento fresco para estocar rações.',
+            onSuccess: { text: 'Sua caçada silenciosa rende +2 Rações de Viagem!', rations: 2, xp: 145 },
+            onFail: { text: 'A presa escapa por entre os arbustos, mas você encontra frutas silvestres (+15% Saciedade).', hungerDelta: 15, xp: 70 }
+          }
+        ]
+      }
+    ],
+    pantano: [
+      {
+        id: 'barcaca_lodo',
+        title: 'Barcaça Encalhada no Brejo',
+        tag: 'Pântano',
+        text: 'Meio submersa no lodo, uma barcaça de contrabandistas guarda caixas seladas com cera, cercadas por uma névoa fétida.',
+        choices: [
+          {
+            id: 'resgatar_caixa',
+            title: 'Puxar a caixa selada antes que afunde',
+            type: 'skill',
+            skill: 'atletismo',
+            dcOffset: 11,
+            desc: 'Arrisca o equilíbrio nas tábuas escorregadias pelo saque.',
+            onSuccess: { text: 'Você puxa o baú seco: dentro há equipamento intacto, 1 Tocha e 28 PO!', grantLoot: true, torches: 1, gold: 28, xp: 165 },
+            onFail: { text: 'Você escorrega na água turva (-4 PV) e inala o miasma do brejo!', hpDelta: -4, diseaseId: 'febre_catacumbas', xp: 85 }
+          },
+          {
+            id: 'contornar_passarela',
+            title: 'Atravessar pelas tábuas secas com calma',
+            type: 'safe',
+            desc: 'Evita o lodo e preserva sua saúde.',
+            onSuccess: { text: 'Você cruza o trecho alagado sem molhar as botas e mantém o fôlego.', xp: 65 }
+          }
+        ]
+      }
+    ],
+    deserto: [
+      {
+        id: 'oasis_escondido',
+        title: 'Oásis das Palmeiras Brancas',
+        tag: 'Deserto de Sal',
+        text: 'Entre duas dunas brilhantes surge um pequeno espelho de água fresca cercado por tamareiras. Um viajante solitário descansa à sombra.',
+        choices: [
+          {
+            id: 'reabastecer_oasis',
+            title: 'Beber água fresca e colher tâmaras',
+            type: 'safe',
+            desc: 'Recupera Saciedade, Energia e parte dos PV.',
+            onSuccess: { text: 'A água fria e as tâmaras doces renovam completamente suas forças (+35% Saciedade, +30% Descanso, +1 Ração).', hungerDelta: 35, energyDelta: 30, rations: 1, healFullFraction: 0.35, xp: 90 }
+          },
+          {
+            id: 'conversar_nomade',
+            title: 'Trocar histórias com o nômade do oásis',
+            type: 'skill',
+            skill: 'diplomacia',
+            dcOffset: 10,
+            desc: 'Pede informações sobre o guardião escondido nas ruínas.',
+            onSuccess: { text: 'O nômade desenha na areia a brecha na guarda do guardião final e lhe oferece 1 Tocha!', torches: 1, flag: 'known_weakness', xp: 150 },
+            onFail: { text: 'Ele apenas oferece água fresca em silêncio e segue seu rumo pelas dunas.', hungerDelta: 20, xp: 75 }
+          }
+        ]
+      }
+    ]
+  };
+
   global.StoryData = {
+    CAMPAIGN_CHAPTERS,
     ONESHOT_THEMES,
+    BIOME_EVENTS,
     STORY_EVENTS,
     TRAPS,
     SHRINES,

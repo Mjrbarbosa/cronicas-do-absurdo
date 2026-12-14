@@ -411,7 +411,10 @@
         roomsExplored: 1,
         monstersDefeated: 0,
         themesVisited: [],
-        notableFoes: []
+        notableFoes: [],
+        campaignChapter: 0,
+        campaignCycle: 1,
+        activitiesDone: 0
       },
       lifePrologue: null,
       status: 'alive',

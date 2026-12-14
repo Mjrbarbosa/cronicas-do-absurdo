@@ -333,7 +333,49 @@
   function renderRoomSketch() {
     const st = global.GameEngine.state;
     if (!els.roomSketch) return;
-    if (!st.map || st.mode === 'ordinary' || st.mode === 'death' || st.mode === 'victory') {
+    if (st.mode === 'ordinary' || st.mode === 'death' || st.mode === 'victory') {
+      els.roomSketch.classList.add('hidden');
+      return;
+    }
+
+    // Ilustração exclusiva da Vila de Pedralva (Hub)
+    if (st.mode === 'village') {
+      els.roomSketch.classList.remove('hidden');
+      els.roomSketch.innerHTML = `
+        <svg viewBox="0 0 420 155" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="vilaSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3a4c6e" />
+              <stop offset="100%" stop-color="#b87e52" />
+            </linearGradient>
+          </defs>
+          <rect width="420" height="155" fill="url(#vilaSky)" />
+          <!-- Colinas ao fundo -->
+          <path d="M0 112 Q100 72 210 105 T420 96 L420 155 L0 155 Z" fill="#3a4a34" />
+          <!-- Estrada de terra -->
+          <path d="M175 155 Q205 128 210 108 Q218 128 248 155 Z" fill="#b8986b" />
+          <!-- Taverna (esquerda) -->
+          <rect x="66" y="78" width="76" height="44" fill="#d9c49e" stroke="#4a3321" stroke-width="2" />
+          <polygon points="58,80 104,48 150,80" fill="#7c2d26" stroke="#3d1713" stroke-width="2" />
+          <rect x="94" y="98" width="18" height="24" fill="#5c3a21" />
+          <rect x="74" y="88" width="12" height="12" fill="#f7c96b" />
+          <!-- Forja (direita) -->
+          <rect x="278" y="82" width="72" height="40" fill="#c7b290" stroke="#4a3321" stroke-width="2" />
+          <polygon points="270,84 314,56 358,84" fill="#59473a" stroke="#2e241d" stroke-width="2" />
+          <rect x="330" y="54" width="10" height="22" fill="#4f433b" />
+          <circle cx="335" cy="46" r="5" fill="#e6ddd0" opacity="0.55" />
+          <rect x="304" y="98" width="20" height="24" fill="#3b2619" />
+          <!-- Fogueira central na praça -->
+          <circle cx="210" cy="126" r="10" fill="#ffae42" opacity="0.35" />
+          <path d="M210 116 C214 121 215 125 210 129 C205 125 206 121 210 116 Z" fill="#ffd27a" />
+          <text x="16" y="22" fill="#fff2d6" font-family="Georgia, serif" font-size="11">Vila de Pedralva • Porto Seguro</text>
+          <text x="404" y="22" text-anchor="end" fill="#ffe2a8" font-family="Georgia, serif" font-size="11">☀ Hub de Atividades</text>
+        </svg>
+      `;
+      return;
+    }
+
+    if (!st.map) {
       els.roomSketch.classList.add('hidden');
       return;
     }
@@ -355,6 +397,46 @@
           <text x="210" y="128" text-anchor="middle" fill="#8b735c" font-family="Georgia, serif" font-size="12" font-style="italic">
             Escuridão absoluta — acenda uma tocha para enxergar as paredes e caminhos
           </text>
+        </svg>
+      `;
+      return;
+    }
+
+    // Biomas A CÉU ABERTO (Estrada, Floresta, Pântano, Deserto) — sem paredes fechadas de dungeon!
+    const openAirPalettes = {
+      estrada: { bg: '#5a6e43', path: '#c2a472', decor: '#3c5229', accent: '#f7d68b', label: '☀ Estrada Aberta' },
+      floresta: { bg: '#203824', path: '#5c4b37', decor: '#142617', accent: '#a8e6bd', label: '🌿 Mata Fechada' },
+      pantano: { bg: '#243b36', path: '#6e5840', decor: '#172925', accent: '#8fd4be', label: '🌫 Pântano' },
+      deserto: { bg: '#bfa065', path: '#e0c792', decor: '#9c7c44', accent: '#fff2cc', label: '☀ Deserto de Sal' }
+    };
+
+    if (openAirPalettes[biome]) {
+      const op = openAirPalettes[biome];
+      const pathN = cell.exits.N ? `<rect x="190" y="0" width="40" height="78" fill="${op.path}" />` : '';
+      const pathS = cell.exits.S ? `<rect x="190" y="78" width="40" height="77" fill="${op.path}" />` : '';
+      const pathO = cell.exits.O ? `<rect x="0" y="60" width="210" height="36" fill="${op.path}" />` : '';
+      const pathL = cell.exits.L ? `<rect x="210" y="60" width="210" height="36" fill="${op.path}" />` : '';
+
+      const decorShapes = biome === 'floresta'
+        ? `<circle cx="52" cy="36" r="22" fill="${op.decor}" /><circle cx="365" cy="38" r="24" fill="${op.decor}" /><circle cx="64" cy="126" r="20" fill="${op.decor}" /><circle cx="352" cy="124" r="22" fill="${op.decor}" />`
+        : (biome === 'pantano'
+          ? `<ellipse cx="68" cy="40" rx="34" ry="14" fill="#3a6156" opacity="0.65" /><ellipse cx="348" cy="118" rx="38" ry="15" fill="#3a6156" opacity="0.65" />`
+          : (biome === 'deserto'
+            ? `<path d="M18 46 Q68 26 118 46" fill="none" stroke="${op.decor}" stroke-width="3" opacity="0.6" /><path d="M295 126 Q348 106 402 126" fill="none" stroke="${op.decor}" stroke-width="3" opacity="0.6" />`
+            : `<circle cx="72" cy="38" r="10" fill="${op.decor}" opacity="0.7" /><circle cx="345" cy="120" r="12" fill="${op.decor}" opacity="0.7" />`));
+
+      const bossIcon = cell.type === 'boss' ? `<circle cx="210" cy="78" r="22" fill="rgba(143,42,42,0.28)" stroke="#8f2a2a" stroke-width="2" />` : '';
+
+      els.roomSketch.innerHTML = `
+        <svg viewBox="0 0 420 155" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="155" fill="${op.bg}" />
+          ${decorShapes}
+          ${pathN}${pathS}${pathO}${pathL}
+          <circle cx="210" cy="78" r="28" fill="${op.path}" />
+          ${bossIcon}
+          <circle cx="210" cy="78" r="8" fill="${op.accent}" stroke="#2b1e16" stroke-width="2" />
+          <text x="16" y="20" fill="#fff7e6" font-family="Georgia, serif" font-size="11" style="text-shadow:0 1px 2px #000">${cell.roomTitle || 'Bioma'}</text>
+          <text x="404" y="20" text-anchor="end" fill="#fff7e6" font-family="Georgia, serif" font-size="11">${op.label}</text>
         </svg>
       `;
       return;
@@ -709,7 +791,8 @@
       'move', 'event_choice', 'leave_event', 'combat_action', 'awaken_class',
       'toggle_torch', 'eat_ration', 'camp_rest', 'cure_disease_potion',
       'cast_explore_spell', 'prepare_spell_slot', 'finish_spell_prep',
-      'use_potion', 'start_next_oneshot'
+      'use_potion', 'start_next_oneshot', 'village_activity',
+      'start_campaign_chapter', 'start_side_contract', 'return_to_village_after_victory'
     ];
     if (global.Multiplayer && global.Multiplayer.state.active && syncedTypes.includes(action.type)) {
       global.Multiplayer.sendAction(action);
@@ -718,6 +801,18 @@
 
     if (action.type === 'move') {
       eng.moveInDirection(action.dir);
+      renderAll();
+    } else if (action.type === 'village_activity') {
+      eng.resolveVillageActivity(action.activity);
+      renderAll();
+    } else if (action.type === 'start_campaign_chapter') {
+      eng.startCampaignChapter();
+      renderAll();
+    } else if (action.type === 'start_side_contract') {
+      eng.startOneShot(false);
+      renderAll();
+    } else if (action.type === 'return_to_village_after_victory') {
+      eng.returnToVillageAfterVictory();
       renderAll();
     } else if (action.type === 'event_choice') {
       eng.resolveEventChoice(action);
@@ -787,6 +882,27 @@
   function renderMap() {
     const st = global.GameEngine.state;
     els.mapGrid.innerHTML = '';
+
+    if (st.mode === 'village') {
+      const char = st.character;
+      const curIdx = (char && char.stats && char.stats.campaignChapter) || 0;
+      const cycle = (char && char.stats && char.stats.campaignCycle) || 1;
+      if (els.mapTitle) els.mapTitle.textContent = `Mapa-Múndi • Era ${cycle}`;
+      els.mapGrid.classList.remove('large-map');
+      els.mapGrid.style.gridTemplateColumns = '1fr';
+      els.mapGrid.innerHTML = global.StoryData.CAMPAIGN_CHAPTERS.map((chap, idx) => {
+        const done = idx < curIdx;
+        const active = idx === curIdx;
+        const icon = done ? '✓' : (active ? '★' : '🔒');
+        const bg = active ? 'rgba(215,171,94,0.28)' : (done ? 'rgba(45,98,69,0.22)' : 'rgba(255,255,255,0.04)');
+        const color = active ? '#f7d68b' : (done ? '#a8e6bd' : '#9c8b78');
+        return `<div style="padding:7px 9px;border-radius:6px;background:${bg};color:${color};font-size:0.78rem;display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(197,173,133,0.25);">
+          <span>${icon} ${chap.title}</span>
+          <span style="font-size:0.68rem;text-transform:uppercase;opacity:0.85;">${chap.biome}</span>
+        </div>`;
+      }).join('');
+      return;
+    }
 
     if (!st.map || st.mode === 'ordinary') {
       if (els.mapTitle) els.mapTitle.textContent = 'Mapa';
