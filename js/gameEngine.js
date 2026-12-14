@@ -255,17 +255,55 @@
     openVillageHub('Você desperta na praça da Vila de Pedralva de mãos vazias. Antes de encarar a estrada, você pode cumprir atividades na vila para se preparar ou partir direto para o Capítulo I da história!');
   }
 
+  const ROMAN_NUMS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+
+  function shuffleCopy(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function ensureCampaignOrder(char) {
+    if (!char.stats) {
+      char.stats = { roomsExplored: 1, monstersDefeated: 0, themesVisited: [], notableFoes: [], campaignChapter: 0, campaignCycle: 1, activitiesDone: 0 };
+    }
+    if (!Array.isArray(char.stats.campaignOrder) || !char.stats.campaignOrder.length) {
+      // Embaralha os 6 biomas de travessia + sorteia um clímax final distinto para cada Era!
+      const allChaps = global.StoryData.CAMPAIGN_CHAPTERS;
+      const travelIds = shuffleCopy(allChaps.filter(c => c.biome !== 'caverna').map(c => c.id));
+      const climaxPool = ['cap7_catacumba', 'torre_invertida', 'forte_ecos', 'mercado_subterraneo'];
+      const chosenClimax = global.StoryData.pickRandom(climaxPool);
+      char.stats.campaignOrder = travelIds.concat([chosenClimax]);
+    }
+    return char.stats.campaignOrder;
+  }
+
+  function getChapterByOrderIndex(char, idx) {
+    const order = ensureCampaignOrder(char);
+    const safeIdx = ((idx || 0) % order.length + order.length) % order.length;
+    const id = order[safeIdx];
+    const base = global.StoryData.CAMPAIGN_CHAPTERS.find(c => c.id === id)
+      || global.StoryData.ONESHOT_THEMES.find(t => t.id === id)
+      || global.StoryData.CAMPAIGN_CHAPTERS[0];
+    const cleanTitle = base.title.replace(/^Cap\.\s*[IVX]+\s*—\s*/i, '');
+    return Object.assign({}, base, {
+      chapter: safeIdx + 1,
+      title: `Cap. ${ROMAN_NUMS[safeIdx] || (safeIdx + 1)} — ${cleanTitle}`
+    });
+  }
+
   // ==================== VILA DE PEDRALVA (HUB & LOOP DE ATIVIDADES) ====================
 
   function openVillageHub(introNote) {
     const char = state.character;
     if (!char) return;
-    if (!char.stats) {
-      char.stats = { roomsExplored: 1, monstersDefeated: 0, themesVisited: [], notableFoes: [], campaignChapter: 0, campaignCycle: 1, activitiesDone: 0 };
-    }
-    const chIdx = (char.stats.campaignChapter || 0) % global.StoryData.CAMPAIGN_CHAPTERS.length;
+    const order = ensureCampaignOrder(char);
+    const chIdx = (char.stats.campaignChapter || 0) % order.length;
     const cycle = char.stats.campaignCycle || 1;
-    const nextChap = global.StoryData.CAMPAIGN_CHAPTERS[chIdx];
+    const nextChap = getChapterByOrderIndex(char, chIdx);
 
     state.mode = 'village';
     state.theme = { id: 'vila_pedralva', title: 'Vila de Pedralva', biome: 'vila', isDark: false };
@@ -278,6 +316,8 @@
       navio: 'Navio em Alto-Mar',
       deserto: 'Deserto de Sal',
       cemiterio: 'Cemitério Enevoado',
+      torre: 'Torre Arcana (leve tochas!)',
+      forte: 'Fortaleza Antiga',
       caverna: 'Caverna Escura (leve tochas!)'
     };
     const biomeLabel = biomeLabelMap[nextChap.biome] || nextChap.biome;
@@ -447,8 +487,9 @@
 
   function startCampaignChapter() {
     const char = state.character;
-    const chIdx = ((char.stats && char.stats.campaignChapter) || 0) % global.StoryData.CAMPAIGN_CHAPTERS.length;
-    const chap = global.StoryData.CAMPAIGN_CHAPTERS[chIdx];
+    const order = ensureCampaignOrder(char);
+    const chIdx = ((char.stats && char.stats.campaignChapter) || 0) % order.length;
+    const chap = getChapterByOrderIndex(char, chIdx);
     startOneShot(false, chap);
   }
 
@@ -1614,11 +1655,15 @@
           rChar.deeds.push(`Venceu "${state.theme.title}"`);
         }
         if (isMainChapter && rChar.stats) {
+          const order = ensureCampaignOrder(rChar);
           rChar.stats.campaignChapter = (rChar.stats.campaignChapter || 0) + 1;
-          if (rChar.stats.campaignChapter >= global.StoryData.CAMPAIGN_CHAPTERS.length) {
+          if (rChar.stats.campaignChapter >= order.length) {
             rChar.stats.campaignChapter = 0;
             rChar.stats.campaignCycle = (rChar.stats.campaignCycle || 1) + 1;
-            eraCompletedNote = `\n\n👑 CICLO CONCLUÍDO! Você encerrou esta Era e desbloqueou a Era ${rChar.stats.campaignCycle} da história linear!`;
+            // Embaralha uma nova sequência inédita de biomas para a próxima Era!
+            rChar.stats.campaignOrder = null;
+            ensureCampaignOrder(rChar);
+            eraCompletedNote = `\n\n👑 CICLO CONCLUÍDO! Você encerrou esta Era e desbloqueou a Era ${rChar.stats.campaignCycle} com uma nova ordem de biomas!`;
             rChar.deeds.push(`Concluiu a Era ${rChar.stats.campaignCycle - 1}`);
           }
         }
@@ -2829,6 +2874,8 @@
     openVillageHub,
     resolveVillageActivity,
     startCampaignChapter,
+    getChapterByOrderIndex,
+    ensureCampaignOrder,
     returnToVillageAfterVictory,
     startOneShot,
     moveInDirection,

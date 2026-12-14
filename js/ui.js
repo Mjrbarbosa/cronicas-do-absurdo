@@ -891,12 +891,18 @@
 
     if (st.mode === 'village') {
       const char = st.character;
+      const order = (char && global.GameEngine.ensureCampaignOrder)
+        ? global.GameEngine.ensureCampaignOrder(char)
+        : global.StoryData.CAMPAIGN_CHAPTERS.map(c => c.id);
       const curIdx = (char && char.stats && char.stats.campaignChapter) || 0;
       const cycle = (char && char.stats && char.stats.campaignCycle) || 1;
       if (els.mapTitle) els.mapTitle.textContent = `Mapa-Múndi • Era ${cycle}`;
       els.mapGrid.classList.remove('large-map');
       els.mapGrid.style.gridTemplateColumns = '1fr';
-      els.mapGrid.innerHTML = global.StoryData.CAMPAIGN_CHAPTERS.map((chap, idx) => {
+      els.mapGrid.innerHTML = order.map((_, idx) => {
+        const chap = global.GameEngine.getChapterByOrderIndex
+          ? global.GameEngine.getChapterByOrderIndex(char, idx)
+          : global.StoryData.CAMPAIGN_CHAPTERS[idx];
         const done = idx < curIdx;
         const active = idx === curIdx;
         const icon = done ? '✓' : (active ? '★' : '🔒');

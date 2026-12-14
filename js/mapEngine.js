@@ -62,13 +62,21 @@
       grid.push(row);
     }
 
-    // Ponto inicial na borda sul (centrado com pequena variação)
-    const startX = Math.max(0, Math.min(size - 1, Math.floor(size / 2) + (Math.floor(Math.random() * 3) - 1)));
+    // Todo início de jornada começa cravado no Centro-Sul, entrando rumo ao Norte
+    const startX = Math.floor(size / 2);
     const startY = size - 1;
 
     // DFS iterativo (suporta 25x25 = 625 células sem risco de estouro de pilha)
     const visitedGen = new Set([`${startX},${startY}`]);
     const stack = [{ x: startX, y: startY }];
+
+    // Garante abertura inicial para o Norte a partir da Entrada Sul
+    if (size > 1) {
+      grid[startY][startX].exits.N = true;
+      grid[startY - 1][startX].exits.S = true;
+      visitedGen.add(`${startX},${startY - 1}`);
+      stack.push({ x: startX, y: startY - 1 });
+    }
 
     while (stack.length > 0) {
       const cur = stack[stack.length - 1];
