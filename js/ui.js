@@ -14,7 +14,9 @@
 
   function cacheDom() {
     const ids = [
-      'oneshotHeader', 'btnToggleNarrator', 'btnReadScene', 'narratorBar', 'selectNarratorRate', 'selectNarratorVoice', 'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
+      'oneshotHeader', 'btnOpenSettings', 'settingsModal', 'settingsBackdrop', 'btnCloseSettings',
+      'btnToggleNarrator', 'btnReadScene', 'selectNarratorRate', 'selectNarratorVoice',
+      'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
       'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList',
       'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
       'mpModal', 'mpBackdrop', 'btnCloseMp', 'mpStatusText', 'btnCreateSession',
@@ -211,12 +213,18 @@
 
   function updateNarratorButton() {
     if (els.btnToggleNarrator) {
-      els.btnToggleNarrator.textContent = narratorEnabled ? '🔊 Narrador: ON' : '🔇 Narrador';
+      els.btnToggleNarrator.textContent = narratorEnabled ? '🔊 Narrador Automático: LIGADO' : '🔇 Narrador Automático: DESLIGADO';
     }
-    if (els.narratorBar) {
-      if (narratorEnabled) els.narratorBar.classList.remove('hidden');
-      else els.narratorBar.classList.add('hidden');
-    }
+  }
+
+  function openSettingsModal() {
+    populateNarratorVoices();
+    updateNarratorButton();
+    if (els.settingsModal) els.settingsModal.classList.remove('hidden');
+  }
+
+  function closeSettingsModal() {
+    if (els.settingsModal) els.settingsModal.classList.add('hidden');
   }
 
   function stopNarration() {
@@ -325,6 +333,7 @@
     if (els.mpStatusText) els.mpStatusText.textContent = mp.statusText || 'Modo Solo';
 
     if (!mp.active) {
+      if (els.btnOpenSettings) els.btnOpenSettings.textContent = '⚙ Configurações';
       if (els.btnOpenMultiplayer) els.btnOpenMultiplayer.textContent = '👥 Grupo (1/5)';
       if (els.partyStrip) els.partyStrip.classList.add('hidden');
       if (els.chatSection) els.chatSection.classList.add('hidden');
@@ -334,6 +343,7 @@
     }
 
     const onlineCount = mp.party.filter(p => p.online).length;
+    if (els.btnOpenSettings) els.btnOpenSettings.textContent = `⚙ Configurações • 👥 ${onlineCount}/${global.Multiplayer.MAX_PLAYERS}`;
     if (els.btnOpenMultiplayer) els.btnOpenMultiplayer.textContent = `👥 Grupo (${onlineCount}/${global.Multiplayer.MAX_PLAYERS})`;
     if (els.partyStrip) els.partyStrip.classList.remove('hidden');
     if (els.chatSection) els.chatSection.classList.remove('hidden');
@@ -1490,12 +1500,18 @@
       renderAll();
     });
 
+    if (els.btnOpenSettings) els.btnOpenSettings.addEventListener('click', openSettingsModal);
+    if (els.btnCloseSettings) els.btnCloseSettings.addEventListener('click', closeSettingsModal);
+    if (els.settingsBackdrop) els.settingsBackdrop.addEventListener('click', closeSettingsModal);
+
     els.btnOrdinaryLife.addEventListener('click', () => {
+      closeSettingsModal();
       global.GameEngine.startOrdinaryLife();
       renderAll();
     });
 
     els.btnNewSetup.addEventListener('click', () => {
+      closeSettingsModal();
       const latest = global.LineageSystem.getLatestAncestor(global.GameEngine.state.lineage);
       openSetup(latest && latest.status === 'dead' ? { isHeir: true, ancestorId: latest.id } : {});
     });
@@ -1515,7 +1531,6 @@
 
     if (els.btnReadScene) {
       els.btnReadScene.addEventListener('click', () => {
-        if (els.narratorBar) els.narratorBar.classList.remove('hidden');
         if (window.speechSynthesis && window.speechSynthesis.speaking) {
           stopNarration();
         } else {
@@ -1545,7 +1560,7 @@
       });
     }
 
-    els.btnOpenMultiplayer.addEventListener('click', openMpModal);
+    els.btnOpenMultiplayer.addEventListener('click', () => { closeSettingsModal(); openMpModal(); });
     els.btnCloseMp.addEventListener('click', closeMpModal);
     els.mpBackdrop.addEventListener('click', closeMpModal);
 
@@ -1598,11 +1613,11 @@
       }
     });
 
-    els.btnOpenRanking.addEventListener('click', openRankingModal);
+    els.btnOpenRanking.addEventListener('click', () => { closeSettingsModal(); openRankingModal(); });
     els.btnCloseRanking.addEventListener('click', closeRankingModal);
     els.rankingBackdrop.addEventListener('click', closeRankingModal);
 
-    els.btnOpenTree.addEventListener('click', openTreeModal);
+    els.btnOpenTree.addEventListener('click', () => { closeSettingsModal(); openTreeModal(); });
     els.btnCloseTree.addEventListener('click', closeTreeModal);
     els.treeBackdrop.addEventListener('click', closeTreeModal);
 
@@ -1617,6 +1632,10 @@
 
     // Navegação por teclado (WASD / Setas) no mapa
     document.addEventListener('keydown', e => {
+      if (els.settingsModal && !els.settingsModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeSettingsModal();
+        return;
+      }
       if (els.mpModal && !els.mpModal.classList.contains('hidden')) {
         if (e.key === 'Escape') closeMpModal();
         return;

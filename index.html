@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb13" />
+  <link rel="stylesheet" href="styles.css?v=fb14" />
 </head>
 <body>
   <div class="app-shell">
@@ -41,12 +41,7 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-ghost" id="btnToggleNarrator" type="button" title="Ativar/desativar narração em voz alta">🔇 Narrador</button>
-        <button class="btn btn-ghost" id="btnOpenMultiplayer" type="button">👥 Grupo (1/5)</button>
-        <button class="btn btn-ghost" id="btnOpenRanking" type="button">🏆 Ranking</button>
-        <button class="btn btn-ghost" id="btnOpenTree" type="button">🌳 Árvore Genealógica</button>
-        <button class="btn btn-ghost" id="btnOrdinaryLife" type="button" title="Acordar como uma pessoa normal">☀ Vida Comum</button>
-        <button class="btn btn-ghost" id="btnNewSetup" type="button">✦ Novo Personagem</button>
+        <button class="btn btn-ghost" id="btnOpenSettings" type="button">⚙ Configurações</button>
       </div>
     </header>
 
@@ -194,24 +189,6 @@
               <button type="button" id="btnReadScene" class="btn btn-secondary btn-sm" title="Ouvir ou pausar esta cena">🔊 Ouvir</button>
             </div>
           </div>
-
-          <!-- Controles de Velocidade e Voz do Narrador -->
-          <div id="narratorBar" class="narrator-bar hidden">
-            <label class="narrator-ctrl">
-              <span>Velocidade</span>
-              <select id="selectNarratorRate">
-                <option value="0.85">0.85x (Calma)</option>
-                <option value="1.0" selected>1.0x (Normal)</option>
-                <option value="1.2">1.2x (Ágil)</option>
-                <option value="1.4">1.4x (Rápida)</option>
-                <option value="1.6">1.6x (Muito Rápida)</option>
-              </select>
-            </label>
-            <label class="narrator-ctrl narrator-voice-ctrl">
-              <span>Voz</span>
-              <select id="selectNarratorVoice"></select>
-            </label>
-          </div>
           <h2 id="sceneTitle" class="scene-title">—</h2>
 
           <!-- Ilustração simples em SVG do ambiente/sala atual -->
@@ -308,6 +285,56 @@
         </div>
       </aside>
     </main>
+  </div>
+
+  <!-- Modal de Configurações & Menu Principal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-backdrop" id="settingsBackdrop"></div>
+    <div class="modal-content settings-modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle">⚙ Configurações &amp; Menu</h2>
+          <p class="muted">Ajuste o narrador, gerencie sua sessão em grupo e acesse suas crônicas</p>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseSettings">Fechar</button>
+        </div>
+      </div>
+
+      <div class="settings-sections">
+        <section class="settings-box">
+          <h3>🔊 Narrador &amp; Voz</h3>
+          <div class="settings-narrator-grid">
+            <button type="button" class="btn btn-primary" id="btnToggleNarrator">🔇 Narrador: OFF</button>
+            <label class="settings-field">
+              <span>Velocidade da Fala</span>
+              <select id="selectNarratorRate">
+                <option value="0.85">0.85x (Calma)</option>
+                <option value="1.0" selected>1.0x (Normal)</option>
+                <option value="1.2">1.2x (Ágil)</option>
+                <option value="1.4">1.4x (Rápida)</option>
+                <option value="1.6">1.6x (Muito Rápida)</option>
+              </select>
+            </label>
+            <label class="settings-field">
+              <span>Tipo de Voz</span>
+              <select id="selectNarratorVoice"></select>
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-box">
+          <h3>🧭 Sessão, Crônicas &amp; Aventura</h3>
+          <div class="settings-actions-grid">
+            <button type="button" class="btn btn-secondary" id="btnOpenMultiplayer">👥 Grupo (1/5)</button>
+            <button type="button" class="btn btn-secondary" id="btnOpenRanking">🏆 Ranking</button>
+            <button type="button" class="btn btn-secondary" id="btnOpenTree">🌳 Árvore Genealógica</button>
+            <button type="button" class="btn btn-secondary" id="btnOrdinaryLife">☀ Vida Comum</button>
+            <button type="button" class="btn btn-primary" id="btnNewSetup">✦ Novo Personagem</button>
+          </div>
+        </section>
+      </div>
+    </div>
   </div>
 
   <!-- Modal da Árvore Genealógica -->
@@ -408,13 +435,13 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb13"></script>
-  <script defer src="js/dnd35.js?v=fb13"></script>
-  <script defer src="js/mapEngine.js?v=fb13"></script>
-  <script defer src="js/storyData.js?v=fb13"></script>
-  <script defer src="js/lineage.js?v=fb13"></script>
-  <script defer src="js/multiplayer.js?v=fb13"></script>
-  <script defer src="js/gameEngine.js?v=fb13"></script>
-  <script defer src="js/ui.js?v=fb13"></script>
+  <script defer src="js/firebaseClient.js?v=fb14"></script>
+  <script defer src="js/dnd35.js?v=fb14"></script>
+  <script defer src="js/mapEngine.js?v=fb14"></script>
+  <script defer src="js/storyData.js?v=fb14"></script>
+  <script defer src="js/lineage.js?v=fb14"></script>
+  <script defer src="js/multiplayer.js?v=fb14"></script>
+  <script defer src="js/gameEngine.js?v=fb14"></script>
+  <script defer src="js/ui.js?v=fb14"></script>
 </body>
 </html>

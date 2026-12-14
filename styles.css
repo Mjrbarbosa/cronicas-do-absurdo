@@ -1452,6 +1452,85 @@ body {
   margin-bottom: 10px;
 }
 
+/* ==================== MODAL DE CONFIGURAÇÕES ==================== */
+
+.settings-modal-content {
+  max-width: 640px;
+}
+
+.settings-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-box {
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border-strong);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-box h3 {
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  color: var(--ink);
+  border-bottom: 1px solid var(--paper-border);
+  padding-bottom: 6px;
+}
+
+.settings-narrator-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: end;
+}
+
+.settings-narrator-grid #btnToggleNarrator {
+  grid-column: 1 / -1;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.settings-field span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6b481c;
+}
+
+.settings-field select {
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--paper-border-strong);
+  background: #fffcf5;
+  color: var(--ink);
+  font-size: 0.86rem;
+}
+
+.settings-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.settings-actions-grid #btnNewSetup {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 560px) {
+  .settings-narrator-grid,
+  .settings-actions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==================== RANKING ==================== */
 
 .ranking-grid {
