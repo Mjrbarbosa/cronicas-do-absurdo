@@ -14,7 +14,7 @@
 
   function cacheDom() {
     const ids = [
-      'oneshotHeader', 'btnToggleNarrator', 'btnReadScene', 'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
+      'oneshotHeader', 'btnToggleNarrator', 'btnReadScene', 'narratorBar', 'selectNarratorRate', 'selectNarratorVoice', 'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
       'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList',
       'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
       'mpModal', 'mpBackdrop', 'btnCloseMp', 'mpStatusText', 'btnCreateSession',
@@ -122,22 +122,101 @@
   let diceTimer = null;
   let lastTurnNotifiedKey = null;
   let narratorEnabled = false;
+  let narratorRate = 1.0;
+  let narratorVoiceName = '';
   let lastNarratedSignature = null;
 
   const NARRATOR_KEY = 'cronicas_absurdo_narrator_v1';
+  const NARRATOR_RATE_KEY = 'cronicas_absurdo_narrator_rate_v1';
+  const NARRATOR_VOICE_KEY = 'cronicas_absurdo_narrator_voice_v1';
 
   function loadNarratorPref() {
     try {
       narratorEnabled = localStorage.getItem(NARRATOR_KEY) === 'on';
+      const savedRate = parseFloat(localStorage.getItem(NARRATOR_RATE_KEY));
+      if (!isNaN(savedRate) && savedRate >= 0.7 && savedRate <= 2.0) narratorRate = savedRate;
+      narratorVoiceName = localStorage.getItem(NARRATOR_VOICE_KEY) || '';
     } catch (e) {
       narratorEnabled = false;
+    }
+    if (els.selectNarratorRate) els.selectNarratorRate.value = String(narratorRate);
+    populateNarratorVoices();
+    if (window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = populateNarratorVoices;
     }
     updateNarratorButton();
   }
 
+  function scoreVoiceNaturalness(v) {
+    let score = 0;
+    const name = v.name || '';
+    const lang = v.lang || '';
+    if (/pt[-_]BR/i.test(lang)) score += 50;
+    else if (/^pt/i.test(lang)) score += 20;
+    else return -1;
+
+    // Prioriza fortemente vozes Neurais / Naturais (Edge Online Natural e Google Neural)
+    if (/natural|neural|online/i.test(name)) score += 100;
+    if (/google/i.test(name)) score += 75;
+    if (/antonio|francisca|thalita|humberto|brenda/i.test(name)) score += 25;
+    if (/espeak|eloquence/i.test(name)) score -= 40;
+    return score;
+  }
+
+  function getSortedPortugueseVoices() {
+    try {
+      const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      if (!voices || !voices.length) return [];
+      return voices
+        .map(v => ({ voice: v, score: scoreVoiceNaturalness(v) }))
+        .filter(item => item.score >= 0)
+        .sort((a, b) => b.score - a.score)
+        .map(item => item.voice);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function populateNarratorVoices() {
+    if (!els.selectNarratorVoice) return;
+    const ptVoices = getSortedPortugueseVoices();
+    els.selectNarratorVoice.innerHTML = '';
+
+    if (!ptVoices.length) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'Voz padrão do navegador (pt-BR)';
+      els.selectNarratorVoice.appendChild(opt);
+      return;
+    }
+
+    ptVoices.forEach((v, idx) => {
+      const opt = document.createElement('option');
+      opt.value = v.name;
+      const isNeural = /natural|neural|online|google/i.test(v.name);
+      opt.textContent = `${isNeural ? '★ ' : ''}${v.name.replace(/Microsoft |Google /gi, '')}`;
+      els.selectNarratorVoice.appendChild(opt);
+      if (idx === 0 && !narratorVoiceName) {
+        narratorVoiceName = v.name;
+      }
+    });
+
+    if (narratorVoiceName && ptVoices.some(v => v.name === narratorVoiceName)) {
+      els.selectNarratorVoice.value = narratorVoiceName;
+    } else if (ptVoices[0]) {
+      narratorVoiceName = ptVoices[0].name;
+      els.selectNarratorVoice.value = narratorVoiceName;
+    }
+  }
+
   function updateNarratorButton() {
-    if (!els.btnToggleNarrator) return;
-    els.btnToggleNarrator.textContent = narratorEnabled ? '🔊 Narrador: ON' : '🔇 Narrador';
+    if (els.btnToggleNarrator) {
+      els.btnToggleNarrator.textContent = narratorEnabled ? '🔊 Narrador: ON' : '🔇 Narrador';
+    }
+    if (els.narratorBar) {
+      if (narratorEnabled) els.narratorBar.classList.remove('hidden');
+      else els.narratorBar.classList.add('hidden');
+    }
   }
 
   function stopNarration() {
@@ -147,23 +226,19 @@
   }
 
   function pickPortugueseVoice() {
-    try {
-      const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-      if (!voices || !voices.length) return null;
-      return voices.find(v => /pt[-_]BR/i.test(v.lang) && /google|microsoft|daniel|francisca|maria/i.test(v.name))
-        || voices.find(v => /pt[-_]BR/i.test(v.lang))
-        || voices.find(v => /^pt/i.test(v.lang))
-        || null;
-    } catch (e) {
-      return null;
+    const ptVoices = getSortedPortugueseVoices();
+    if (!ptVoices.length) return null;
+    if (narratorVoiceName) {
+      const chosen = ptVoices.find(v => v.name === narratorVoiceName);
+      if (chosen) return chosen;
     }
+    return ptVoices[0];
   }
 
   function speakText(rawText) {
     if (!rawText || !window.speechSynthesis) return;
     try {
       window.speechSynthesis.cancel();
-      // Limpa símbolos e emojis para uma leitura fluida de narrador
       const clean = String(rawText)
         .replace(/\*\*/g, '')
         .replace(/[★✦❖☠⚔🛡🧪📖⛺🍖🔥🌑☀🌅🌙🌧⛈🌫⏳👑📜🗳▶✖✓•]/g, ' ')
@@ -172,8 +247,8 @@
       if (!clean) return;
       const utter = new SpeechSynthesisUtterance(clean);
       utter.lang = 'pt-BR';
-      utter.rate = 0.98;
-      utter.pitch = 0.92;
+      utter.rate = narratorRate || 1.0;
+      utter.pitch = 1.0; // Pitch natural evita som metálico/robótico
       const voice = pickPortugueseVoice();
       if (voice) utter.voice = voice;
       window.speechSynthesis.speak(utter);
@@ -1440,11 +1515,33 @@
 
     if (els.btnReadScene) {
       els.btnReadScene.addEventListener('click', () => {
+        if (els.narratorBar) els.narratorBar.classList.remove('hidden');
         if (window.speechSynthesis && window.speechSynthesis.speaking) {
           stopNarration();
         } else {
           narrateCurrentScene(true);
         }
+      });
+    }
+
+    if (els.selectNarratorRate) {
+      els.selectNarratorRate.addEventListener('change', () => {
+        const val = parseFloat(els.selectNarratorRate.value);
+        if (!isNaN(val)) {
+          narratorRate = val;
+          try { localStorage.setItem(NARRATOR_RATE_KEY, String(val)); } catch (e) { /* noop */ }
+          if (window.speechSynthesis && window.speechSynthesis.speaking) {
+            narrateCurrentScene(true);
+          }
+        }
+      });
+    }
+
+    if (els.selectNarratorVoice) {
+      els.selectNarratorVoice.addEventListener('change', () => {
+        narratorVoiceName = els.selectNarratorVoice.value;
+        try { localStorage.setItem(NARRATOR_VOICE_KEY, narratorVoiceName); } catch (e) { /* noop */ }
+        narrateCurrentScene(true);
       });
     }
 

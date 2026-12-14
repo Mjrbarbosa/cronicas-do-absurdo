@@ -584,6 +584,46 @@ body {
   margin-bottom: 10px;
 }
 
+.narrator-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  background: var(--paper-soft);
+  border: 1px solid var(--paper-border-strong);
+  border-radius: 7px;
+  font-size: 0.76rem;
+}
+
+.narrator-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: #6b481c;
+}
+
+.narrator-voice-ctrl {
+  flex: 1;
+  min-width: 170px;
+}
+
+.narrator-ctrl select {
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--paper-border-strong);
+  background: var(--paper-card);
+  color: var(--ink);
+  font-size: 0.76rem;
+  max-width: 100%;
+}
+
+.narrator-voice-ctrl select {
+  flex: 1;
+}
+
 .scene-title {
   font-family: var(--font-serif);
   font-size: 1.55rem;

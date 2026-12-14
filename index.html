@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb12" />
+  <link rel="stylesheet" href="styles.css?v=fb13" />
 </head>
 <body>
   <div class="app-shell">
@@ -189,10 +189,28 @@
         <article class="scene-card" id="sceneCard">
           <div class="scene-meta">
             <span class="pill" id="sceneBadge">Cena</span>
-            <div style="display:flex;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
               <span class="muted" id="sceneCoords">Mapa 5x5</span>
-              <button type="button" id="btnReadScene" class="btn btn-secondary btn-sm" title="Ouvir esta cena">🔊 Ouvir</button>
+              <button type="button" id="btnReadScene" class="btn btn-secondary btn-sm" title="Ouvir ou pausar esta cena">🔊 Ouvir</button>
             </div>
+          </div>
+
+          <!-- Controles de Velocidade e Voz do Narrador -->
+          <div id="narratorBar" class="narrator-bar hidden">
+            <label class="narrator-ctrl">
+              <span>Velocidade</span>
+              <select id="selectNarratorRate">
+                <option value="0.85">0.85x (Calma)</option>
+                <option value="1.0" selected>1.0x (Normal)</option>
+                <option value="1.2">1.2x (Ágil)</option>
+                <option value="1.4">1.4x (Rápida)</option>
+                <option value="1.6">1.6x (Muito Rápida)</option>
+              </select>
+            </label>
+            <label class="narrator-ctrl narrator-voice-ctrl">
+              <span>Voz</span>
+              <select id="selectNarratorVoice"></select>
+            </label>
           </div>
           <h2 id="sceneTitle" class="scene-title">—</h2>
 
@@ -390,13 +408,13 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb12"></script>
-  <script defer src="js/dnd35.js?v=fb12"></script>
-  <script defer src="js/mapEngine.js?v=fb12"></script>
-  <script defer src="js/storyData.js?v=fb12"></script>
-  <script defer src="js/lineage.js?v=fb12"></script>
-  <script defer src="js/multiplayer.js?v=fb12"></script>
-  <script defer src="js/gameEngine.js?v=fb12"></script>
-  <script defer src="js/ui.js?v=fb12"></script>
+  <script defer src="js/firebaseClient.js?v=fb13"></script>
+  <script defer src="js/dnd35.js?v=fb13"></script>
+  <script defer src="js/mapEngine.js?v=fb13"></script>
+  <script defer src="js/storyData.js?v=fb13"></script>
+  <script defer src="js/lineage.js?v=fb13"></script>
+  <script defer src="js/multiplayer.js?v=fb13"></script>
+  <script defer src="js/gameEngine.js?v=fb13"></script>
+  <script defer src="js/ui.js?v=fb13"></script>
 </body>
 </html>
