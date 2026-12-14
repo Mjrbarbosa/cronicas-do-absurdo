@@ -275,7 +275,9 @@
       estrada: 'Estrada & Planície',
       floresta: 'Floresta',
       pantano: 'Pântano',
+      navio: 'Navio em Alto-Mar',
       deserto: 'Deserto de Sal',
+      cemiterio: 'Cemitério Enevoado',
       caverna: 'Caverna Escura (leve tochas!)'
     };
     const biomeLabel = biomeLabelMap[nextChap.biome] || nextChap.biome;
@@ -333,7 +335,7 @@
     ];
 
     state.currentScene = {
-      badge: `Vila de Pedralva • Era ${cycle} • Cap. ${chIdx + 1}/5`,
+      badge: `Vila de Pedralva • Era ${cycle} • Cap. ${chIdx + 1}/${global.StoryData.CAMPAIGN_CHAPTERS.length}`,
       badgeType: 'safe',
       title: 'Praça da Vila de Pedralva',
       narrative: `${introNote ? introNote + '\n\n' : ''}A vila pulsa entre o som da forja, o cheiro de pão na taverna e o mural de contratos.\n\nPróximo passo da história linear: **${nextChap.title}** (${biomeLabel}). Você pode cumprir atividades na vila para se fortalecer ou partir imediatamente!`,

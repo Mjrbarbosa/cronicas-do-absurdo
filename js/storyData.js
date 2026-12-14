@@ -72,11 +72,32 @@
     },
     {
       chapter: 4,
-      id: 'cap4_deserto',
-      title: 'Cap. IV — O Deserto de Sal & Oásis',
+      id: 'cap4_navio',
+      title: 'Cap. IV — O Mar das Tormentas',
+      biome: 'navio',
+      isDark: false,
+      hook: 'Para alcançar o Deserto de Sal do outro lado do estreito, você embarca em uma caravela mercante. Mas tempestades, piratas e criaturas abissais cercam o convés em alto-mar!',
+      startRoomTitle: 'Convés Principal da Caravela',
+      startRoomFlavor: 'As tábuas salgadas balançam sob suas botas enquanto o vento estufa as velas. O mar escuro se estende por todos os lados.',
+      bossRoomTitle: 'Castelo de Popa do Corsário',
+      bossRoomFlavor: 'Ganchos de abordagem prendem um navio corsário ao seu casco sob relâmpagos. No tombadilho alagado, o comandante das águas aguarda o duelo.',
+      bossRelic: { name: 'Bússola do Almirante', type: 'weapon', desc: '+1 em jogadas de ataque e dano.' },
+      roomPrefixes: ['Convés', 'Porão', 'Proa', 'Popa', 'Passadiço', 'Cabine'],
+      roomSuffixes: ['das Velas Rasgadas', 'do Leme Firme', 'da Âncora Negra', 'dos Tonéis de Rum', 'da Maré Alta', 'dos Relâmpagos'],
+      atmospheres: [
+        'Ondas geladas quebram contra a amurada molhando as tábuas do navio.',
+        'Cordas e roldanas rangem alto acompanhando o balanço do mar.',
+        'Gaivotas silenciosas acompanham a espuma deixada pela popa.',
+        'O cheiro forte de maresia e madeira molhada toma conta do ar.'
+      ]
+    },
+    {
+      chapter: 5,
+      id: 'cap5_deserto',
+      title: 'Cap. V — O Deserto de Sal & Oásis',
       biome: 'deserto',
       isDark: false,
-      hook: 'Um selo encontrado no pântano revela que o culto responsável pela crise se esconde além das dunas brancas do Deserto de Sal. Atravesse o sol escaldante até o templo do oásis.',
+      hook: 'Ao desembarcar na costa seca, o selo revela que o culto responsável pela crise se esconde além das dunas brancas do Deserto de Sal. Atravesse o sol escaldante até o templo do oásis.',
       startRoomTitle: 'Pátio dos Relógios de Sol',
       startRoomFlavor: 'Colunas quebradas projetam sombras duplas sobre a areia branca. O ar é seco, imóvel e carregado de presságios.',
       bossRoomTitle: 'Altar da Penumbra Perpétua',
@@ -92,9 +113,30 @@
       ]
     },
     {
-      chapter: 5,
-      id: 'cap5_catacumba',
-      title: 'Cap. V — As Catacumbas do Eclipse',
+      chapter: 6,
+      id: 'cap6_cemiterio',
+      title: 'Cap. VI — O Cemitério das Névoas',
+      biome: 'cemiterio',
+      isDark: false,
+      hook: 'Na borda do deserto, sob lua cheia enevoada, estende-se um cemitério secular onde se esconde a entrada para as catacumbas. Os mortos despertaram ao redor dos mausoléus.',
+      startRoomTitle: 'Portão de Ferro Enferrujado',
+      startRoomFlavor: 'As grades negras rangem ao vento noturno. Lápides inclinadas e ciprestes sombrios alinham-se ao longo das alamedas de pedra.',
+      bossRoomTitle: 'Mausoléu do Guardião Pálido',
+      bossRoomFlavor: 'Sob um arco de mármore rachado, o guardião do cemitério ergue sua lanterna azulada diante da escadaria que desce para o subsolo.',
+      bossRelic: { name: 'Lanterna das Almas', type: 'armor', desc: '+1 na CA e proteção contra mortos-vivos.' },
+      roomPrefixes: ['Alameda', 'Mausoléu', 'Jazigo', 'Capela', 'Claustro', 'Cova'],
+      roomSuffixes: ['das Lápides Caídas', 'dos Ciprestes', 'da Lua Pálida', 'das Flores Secas', 'dos Sinos Calados', 'da Névoa Fria'],
+      atmospheres: [
+        'A névoa fria envolve seus tornozelos entre lápides cobertas de musgo.',
+        'Uma coruja pousa sobre uma estátua de anjo quebrada observando você.',
+        'Velas meio derretidas ainda ardem diante de um jazigo antigo.',
+        'O som distante de pás ou passos ecoa por trás dos mausoléus.'
+      ]
+    },
+    {
+      chapter: 7,
+      id: 'cap7_catacumba',
+      title: 'Cap. VII — As Catacumbas do Eclipse',
       biome: 'caverna',
       isDark: true,
       hook: 'Sob o templo do deserto abre-se a descida final: cavernas mergulhadas no breu absoluto onde repousa a origem de todas as ameaças desta Era. Traga tochas!',
@@ -1201,6 +1243,116 @@
             type: 'safe',
             desc: 'Evita o lodo e preserva sua saúde.',
             onSuccess: { text: 'Você cruza o trecho alagado sem molhar as botas e mantém o fôlego.', xp: 65 }
+          }
+        ]
+      }
+    ],
+    navio: [
+      {
+        id: 'tempestade_conves',
+        title: 'Tempestade Súbita no Convés',
+        tag: 'Alto-Mar',
+        text: 'Uma onda colossal varre a amurada enquanto uma corda da vela principal se solta chicoteando pelo convés!',
+        choices: [
+          {
+            id: 'firmar_leme',
+            title: 'Agarrar as cordas e firmar a vela',
+            type: 'skill',
+            skill: 'atletismo',
+            dcOffset: 11,
+            desc: 'Usa força bruta contra o vento para salvar a tripulação e o carregamento.',
+            onSuccess: { text: 'Você amarra o cabo principal com firmeza! O capitão recompensa sua coragem com +30 PO e +2 Rações secas.', gold: 30, rations: 2, xp: 160, deed: 'Salvou o convés durante a tempestade' },
+            onFail: { text: 'Uma onda o joga contra o mastro (-5 PV), mas o navio consegue se estabilizar.', hpDelta: -5, xp: 85 }
+          },
+          {
+            id: 'esquivar_onda',
+            title: 'Saltar para o passadiço superior',
+            type: 'save',
+            save: 'ref',
+            dcOffset: 11,
+            desc: 'Teste de Reflexos para evitar a onda e os barris soltos.',
+            onSuccess: { text: 'Com agilidade, você sobe no castelo de proa sem um arranhão e ainda resgata uma caixa de suprimentos (+1 Poção).', potions: 1, xp: 145 },
+            onFail: { text: 'Um barril rolante acerta sua perna (-4 PV) antes que a tempestade acalme.', hpDelta: -4, xp: 80 }
+          }
+        ]
+      },
+      {
+        id: 'navio_fantasma',
+        title: 'Naufrágio à Deriva na Neblina',
+        tag: 'Mistério Naval',
+        text: 'Um casco silencioso coberto de algas surge ao lado da sua embarcação. Lanternas verdes balançam sem tripulantes visíveis, e um baú brilha na proa.',
+        choices: [
+          {
+            id: 'abordar_bau',
+            title: 'Saltar ao convés abandonado pelo baú',
+            type: 'skill',
+            skill: 'perceber',
+            dcOffset: 11,
+            desc: 'Avalia as tábuas podres para alcançar o tesouro em segurança.',
+            onSuccess: { text: 'Você atravessa as vigas firmes e traz equipamento valioso, +1 Tocha e +25 PO antes que o casco afunde!', grantLoot: true, torches: 1, gold: 25, xp: 170 },
+            onFail: { text: 'Uma tábua cede sob seu pé (-4 PV), obrigando você a saltar de volta de mãos vazias.', hpDelta: -4, xp: 80 }
+          },
+          {
+            id: 'saudar_espirito_mar',
+            title: 'Fazer uma prece pelos marinheiros perdidos',
+            type: 'safe',
+            desc: 'Respeita o silêncio do mar e ganha bênção dos ventos.',
+            onSuccess: { text: 'As lanternas verdes piscam em gratidão e uma brisa favorável enche suas velas (+150 XP e bênção).', flag: 'blessed', xp: 150 }
+          }
+        ]
+      }
+    ],
+    cemiterio: [
+      {
+        id: 'mausoleu_entreaberto',
+        title: 'O Mausoléu Entreaberto',
+        tag: 'Cemitério',
+        text: 'A porta de bronze de um mausoléu antigo está entreaberta, deixando escapar uma brisa gélida e o brilho fraco de oferendas de prata sobre o túmulo.',
+        choices: [
+          {
+            id: 'investigar_mausoleu',
+            title: 'Entrar com cautela e examinar as oferendas',
+            type: 'skill',
+            skill: 'furtividade',
+            dcOffset: 11,
+            desc: 'Move-se em silêncio para não despertar os mortos enquanto recolhe suprimentos.',
+            onSuccess: { text: 'Sem fazer ruído, você recupera equipamento intacto, +1 Tocha e +28 PO!', grantLoot: true, torches: 1, gold: 28, xp: 165 },
+            onFail: { text: 'Um esqueleto adormecido agarra seu tornozelo antes que você salte para fora (-5 PV)!', hpDelta: -5, xp: 85 }
+          },
+          {
+            id: 'acender_vela_jazigo',
+            title: 'Acender uma vela em respeito aos caídos',
+            type: 'safe',
+            desc: 'Honra os mortos sem perturbar o descanso do mausoléu.',
+            onSuccess: { text: 'O vento acalma imediatamente. Uma paz silenciosa fortalece seu espírito (+4 PV e bênção).', hpDelta: 4, flag: 'blessed', xp: 140, deed: 'Respeitou os caídos no Cemitério das Névoas' }
+          }
+        ]
+      },
+      {
+        id: 'coveiro_silencioso',
+        title: 'O Coveiro da Lanterna Azul',
+        tag: 'Encontro Noturno',
+        text: 'Um velho coveiro apoia-se em sua pá diante de uma encruzilhada de lápides: "Os vivos raramente passam por aqui sem motivo. Quer um mapa das covas ou prefere ajudar a selar um túmulo inquieto?"',
+        choices: [
+          {
+            id: 'ajudar_selar',
+            title: 'Ajudar o coveiro a firmar a lápide',
+            type: 'skill',
+            skill: 'atletismo',
+            dcOffset: 10,
+            desc: 'Usa força para fechar o túmulo antes que algo saia.',
+            onSuccess: { text: 'A pedra pesada encaixa com um estrondo seco! Grato, o coveiro revela a fraqueza do guardião do cemitério e lhe dá +1 Poção.', potions: 1, flag: 'known_weakness', xp: 165 },
+            onFail: { text: 'A pedra escorrega machucando sua mão (-3 PV), mas juntos conseguem fechá-la.', hpDelta: -3, xp: 90 }
+          },
+          {
+            id: 'ouvir_coveiro',
+            title: 'Conversar sobre as famílias enterradas aqui',
+            type: 'skill',
+            skill: 'diplomacia',
+            dcOffset: 10,
+            desc: 'Ouve histórias antigas que trazem sabedoria e pistas.',
+            onSuccess: { text: 'O coveiro conta segredos das linhagens antigas e aponta o melhor caminho (+1 Tocha e +150 XP).', torches: 1, xp: 150 },
+            onFail: { text: 'Ele apenas resmunga entre os dentes e volta ao trabalho em silêncio.', xp: 70 }
           }
         ]
       }

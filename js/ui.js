@@ -402,12 +402,14 @@
       return;
     }
 
-    // Biomas A CÉU ABERTO (Estrada, Floresta, Pântano, Deserto) — sem paredes fechadas de dungeon!
+    // Biomas A CÉU ABERTO (Estrada, Floresta, Pântano, Navio, Deserto) — sem paredes fechadas de dungeon!
     const openAirPalettes = {
       estrada: { bg: '#5a6e43', path: '#c2a472', decor: '#3c5229', accent: '#f7d68b', label: '☀ Estrada Aberta' },
       floresta: { bg: '#203824', path: '#5c4b37', decor: '#142617', accent: '#a8e6bd', label: '🌿 Mata Fechada' },
       pantano: { bg: '#243b36', path: '#6e5840', decor: '#172925', accent: '#8fd4be', label: '🌫 Pântano' },
-      deserto: { bg: '#bfa065', path: '#e0c792', decor: '#9c7c44', accent: '#fff2cc', label: '☀ Deserto de Sal' }
+      navio: { bg: '#1b3a54', path: '#8c6239', decor: '#2d5c82', accent: '#ffe29a', label: '⛵ Alto-Mar (Navio)' },
+      deserto: { bg: '#bfa065', path: '#e0c792', decor: '#9c7c44', accent: '#fff2cc', label: '☀ Deserto de Sal' },
+      cemiterio: { bg: '#21252e', path: '#4a4e59', decor: '#6b7282', accent: '#c9d6f2', label: '🪦 Cemitério Enevoado' }
     };
 
     if (openAirPalettes[biome]) {
@@ -421,9 +423,13 @@
         ? `<circle cx="52" cy="36" r="22" fill="${op.decor}" /><circle cx="365" cy="38" r="24" fill="${op.decor}" /><circle cx="64" cy="126" r="20" fill="${op.decor}" /><circle cx="352" cy="124" r="22" fill="${op.decor}" />`
         : (biome === 'pantano'
           ? `<ellipse cx="68" cy="40" rx="34" ry="14" fill="#3a6156" opacity="0.65" /><ellipse cx="348" cy="118" rx="38" ry="15" fill="#3a6156" opacity="0.65" />`
-          : (biome === 'deserto'
-            ? `<path d="M18 46 Q68 26 118 46" fill="none" stroke="${op.decor}" stroke-width="3" opacity="0.6" /><path d="M295 126 Q348 106 402 126" fill="none" stroke="${op.decor}" stroke-width="3" opacity="0.6" />`
-            : `<circle cx="72" cy="38" r="10" fill="${op.decor}" opacity="0.7" /><circle cx="345" cy="120" r="12" fill="${op.decor}" opacity="0.7" />`));
+          : (biome === 'navio'
+            ? `<path d="M16 36 Q48 24 80 36 T144 36" fill="none" stroke="${op.decor}" stroke-width="3" opacity="0.7" /><path d="M276 126 Q308 114 340 126 T404 126" fill="none" stroke="${op.decor}" stroke-width="3" opacity="0.7" /><rect x="112" y="34" width="196" height="88" rx="28" fill="${op.path}" stroke="#52351c" stroke-width="4" />`
+            : (biome === 'cemiterio'
+              ? `<rect x="52" y="24" width="18" height="24" rx="8" fill="${op.decor}" /><rect x="92" y="30" width="16" height="20" rx="7" fill="${op.decor}" opacity="0.8" /><rect x="336" y="104" width="18" height="24" rx="8" fill="${op.decor}" /><rect x="302" y="110" width="16" height="20" rx="7" fill="${op.decor}" opacity="0.8" /><circle cx="378" cy="28" r="10" fill="#dfe8ff" opacity="0.35" />`
+              : (biome === 'deserto'
+                ? `<path d="M18 46 Q68 26 118 46" fill="none" stroke="${op.decor}" stroke-width="3" opacity="0.6" /><path d="M295 126 Q348 106 402 126" fill="none" stroke="${op.decor}" stroke-width="3" opacity="0.6" />`
+                : `<circle cx="72" cy="38" r="10" fill="${op.decor}" opacity="0.7" /><circle cx="345" cy="120" r="12" fill="${op.decor}" opacity="0.7" />`))));
 
       const bossIcon = cell.type === 'boss' ? `<circle cx="210" cy="78" r="22" fill="rgba(143,42,42,0.28)" stroke="#8f2a2a" stroke-width="2" />` : '';
 
