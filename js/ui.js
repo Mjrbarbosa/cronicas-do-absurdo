@@ -130,6 +130,7 @@
   let lastNarratedSignature = null;
   let narratorPauseTimer = null;
   let narratorRunToken = 0;
+  let activeUtterance = null;
 
   const NARRATOR_KEY = 'cronicas_absurdo_narrator_v1';
   const NARRATOR_RATE_KEY = 'cronicas_absurdo_narrator_rate_v1';
@@ -233,6 +234,7 @@
 
   function stopNarration() {
     narratorRunToken += 1;
+    activeUtterance = null;
     if (narratorPauseTimer) {
       clearTimeout(narratorPauseTimer);
       narratorPauseTimer = null;
@@ -242,9 +244,12 @@
     } catch (e) { /* noop */ }
   }
 
-  function pickPortugueseVoice() {
+  function pickPortugueseVoice(localOnly) {
     const ptVoices = getSortedPortugueseVoices();
     if (!ptVoices.length) return null;
+    if (localOnly) {
+      return ptVoices.find(v => v.localService) || ptVoices[ptVoices.length - 1];
+    }
     if (narratorVoiceName) {
       const chosen = ptVoices.find(v => v.name === narratorVoiceName);
       if (chosen) return chosen;
@@ -265,38 +270,57 @@
     stopNarration();
     const myToken = narratorRunToken;
 
-    // Quebra em parágrafos para dar pausas dramáticas naturais de contador de história
     const chunks = String(rawText)
       .split(/\n+/)
       .map(cleanNarrationChunk)
       .filter(Boolean);
     if (!chunks.length) return;
 
-    const voice = pickPortugueseVoice();
+    let voice = pickPortugueseVoice(false);
     let idx = 0;
+    let usedLocalFallback = false;
 
     function speakNext() {
       if (myToken !== narratorRunToken || idx >= chunks.length) return;
       try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
         const utter = new SpeechSynthesisUtterance(chunks[idx]);
-        utter.lang = 'pt-BR';
+        activeUtterance = utter; // Evita garbage collection prematuro no Edge
+        utter.lang = (voice && voice.lang) ? voice.lang : 'pt-BR';
         utter.rate = narratorRate || 1.0;
-        utter.pitch = 0.98;
+        utter.pitch = 1.0;
         if (voice) utter.voice = voice;
+
         utter.onend = () => {
           if (myToken !== narratorRunToken) return;
           idx += 1;
           if (idx < chunks.length) {
-            narratorPauseTimer = setTimeout(speakNext, 320);
+            narratorPauseTimer = setTimeout(speakNext, 280);
+          } else {
+            activeUtterance = null;
           }
         };
+
+        utter.onerror = () => {
+          if (myToken !== narratorRunToken) return;
+          // Se uma voz Online do Edge falhar na rede, troca automaticamente para voz local pt-BR
+          if (!usedLocalFallback) {
+            usedLocalFallback = true;
+            voice = pickPortugueseVoice(true);
+            narratorPauseTimer = setTimeout(speakNext, 100);
+          }
+        };
+
         window.speechSynthesis.speak(utter);
       } catch (e) {
         // noop
       }
     }
 
-    speakNext();
+    // Pequeno atraso após cancel() resolve o bug do Edge que engole o speak() imediato
+    narratorPauseTimer = setTimeout(speakNext, 80);
   }
 
   function narrateCurrentScene(force) {
