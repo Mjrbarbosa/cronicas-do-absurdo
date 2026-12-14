@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb16" />
+  <link rel="stylesheet" href="styles.css?v=fb17" />
 </head>
 <body>
   <div class="app-shell">
@@ -367,12 +367,20 @@
       <div class="modal-header">
         <div>
           <h2 id="rankingModalTitle">🏆 Hall das Linhagens &amp; Ranking</h2>
-          <p class="muted">Sincronizado automaticamente na rede local (e salvo no navegador)</p>
+          <p class="muted">Sincronizado ao vivo na nuvem entre todos os jogadores</p>
         </div>
         <div class="modal-header-actions">
           <button type="button" class="btn btn-secondary btn-sm" id="btnCloseRanking">Fechar</button>
         </div>
       </div>
+
+      <!-- Estatísticas ao vivo da comunidade -->
+      <div id="communityStatsBar" class="community-stats-bar">
+        <div class="cstat"><span>🟢 Online agora</span><strong id="statOnlineNow">—</strong></div>
+        <div class="cstat"><span>👤 Pessoas que testaram</span><strong id="statUniquePlayers">—</strong></div>
+        <div class="cstat"><span>⚔ Aventuras iniciadas</span><strong id="statGamesStarted">—</strong></div>
+      </div>
+
       <div class="ranking-grid">
         <section class="ranking-col">
           <h3>☠ Os que Mais Morreram</h3>
@@ -440,13 +448,13 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb16"></script>
-  <script defer src="js/dnd35.js?v=fb16"></script>
-  <script defer src="js/mapEngine.js?v=fb16"></script>
-  <script defer src="js/storyData.js?v=fb16"></script>
-  <script defer src="js/lineage.js?v=fb16"></script>
-  <script defer src="js/multiplayer.js?v=fb16"></script>
-  <script defer src="js/gameEngine.js?v=fb16"></script>
-  <script defer src="js/ui.js?v=fb16"></script>
+  <script defer src="js/firebaseClient.js?v=fb17"></script>
+  <script defer src="js/dnd35.js?v=fb17"></script>
+  <script defer src="js/mapEngine.js?v=fb17"></script>
+  <script defer src="js/storyData.js?v=fb17"></script>
+  <script defer src="js/lineage.js?v=fb17"></script>
+  <script defer src="js/multiplayer.js?v=fb17"></script>
+  <script defer src="js/gameEngine.js?v=fb17"></script>
+  <script defer src="js/ui.js?v=fb17"></script>
 </body>
 </html>

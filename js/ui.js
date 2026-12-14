@@ -36,7 +36,8 @@
       'mapTitle', 'mapViewport', 'mapGrid', 'gameLog',
       'treeModal', 'treeBackdrop', 'btnCloseTree', 'btnResetLineage',
       'treeFamilySubtitle', 'treeContainer',
-      'rankingModal', 'rankingBackdrop', 'btnCloseRanking', 'rankDeathsList', 'rankOrdinaryList'
+      'rankingModal', 'rankingBackdrop', 'btnCloseRanking', 'rankDeathsList', 'rankOrdinaryList',
+      'statOnlineNow', 'statUniquePlayers', 'statGamesStarted'
     ];
     ids.forEach(id => {
       els[id] = document.getElementById(id);
@@ -1389,6 +1390,15 @@
     els.rankDeathsList.innerHTML = '<li class="muted small">Carregando ranking...</li>';
     els.rankOrdinaryList.innerHTML = '<li class="muted small">Carregando ranking...</li>';
 
+    if (global.FirebaseClient && global.FirebaseClient.fetchCommunityStats) {
+      global.FirebaseClient.fetchCommunityStats().then(stats => {
+        if (!stats) return;
+        if (els.statOnlineNow) els.statOnlineNow.textContent = String(stats.onlineNow);
+        if (els.statUniquePlayers) els.statUniquePlayers.textContent = String(stats.uniquePlayers);
+        if (els.statGamesStarted) els.statGamesStarted.textContent = String(stats.totalGamesStarted);
+      });
+    }
+
     const list = await global.LineageSystem.fetchRanking(global.GameEngine.state.lineage);
 
     const byDeaths = list
@@ -1515,6 +1525,9 @@
         ancestorId: setupContext.ancestorId,
         relation: els.selectRelation.value
       });
+      if (global.FirebaseClient && global.FirebaseClient.recordGameStarted) {
+        global.FirebaseClient.recordGameStarted();
+      }
       renderAll();
     });
 
@@ -1702,6 +1715,9 @@
     cacheDom();
     loadNarratorPref();
     global.GameEngine.init();
+    if (global.FirebaseClient && global.FirebaseClient.recordVisitAndStartPresence) {
+      global.FirebaseClient.recordVisitAndStartPresence();
+    }
     if (global.Multiplayer) {
       global.Multiplayer.state.onUpdate = () => renderAll();
       global.Multiplayer.state.onConnected = () => closeMpModal();

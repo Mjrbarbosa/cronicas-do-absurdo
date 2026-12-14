@@ -48,6 +48,19 @@ service cloud.firestore {
     //   - lastDeathCause:     string (required, 0..160 chars)
     //   - updatedAt:          string (required, 1..40 chars)
     //
+    // Collection: presence
+    // Document ID: {clientId} — 1..64 chars
+    // Fields (all required, no extraneous fields allowed; ephemeral heartbeat, no PII):
+    //   - lastSeen: number (required, >= 0)
+    //
+    // Collection: metrics
+    // Document ID: 'global' only (list denied)
+    // Fields (all required, no extraneous fields allowed; aggregate counters, no PII):
+    //   - uniquePlayers:     int    (required, 0..10000000; 0..10 on create; +0..+1 on update)
+    //   - totalVisits:       int    (required, 0..100000000; 0..10 on create; +0..+1 on update)
+    //   - totalGamesStarted: int    (required, 0..100000000; 0..10 on create; +0..+1 on update)
+    //   - updatedAt:         number (required, >= 0)
+    //
     // =========================================================================
 
     // =========================================================================
@@ -92,6 +105,10 @@ service cloud.firestore {
 
     function isValidFamilyKey(familyKey) {
       return familyKey is string && familyKey.size() >= 1 && familyKey.size() <= 64;
+    }
+
+    function isValidClientId(clientId) {
+      return isValidString(clientId, 1, 64);
     }
 
     function sessionExists(roomCode) {
@@ -157,6 +174,38 @@ service cloud.firestore {
              isValidString(data.updatedAt, 1, 40);
     }
 
+    function isValidPresence(data) {
+      let requiredFields = ['lastSeen'];
+      return hasOnlyAllowedFields(requiredFields) &&
+             hasRequiredFields(requiredFields) &&
+             isValidNonNegativeNumber(data.lastSeen);
+    }
+
+    function isValidGlobalMetrics(data) {
+      let requiredFields = ['uniquePlayers', 'totalVisits', 'totalGamesStarted', 'updatedAt'];
+      return hasOnlyAllowedFields(requiredFields) &&
+             hasRequiredFields(requiredFields) &&
+             isValidIntRange(data.uniquePlayers, 0, 10000000) &&
+             isValidIntRange(data.totalVisits, 0, 100000000) &&
+             isValidIntRange(data.totalGamesStarted, 0, 100000000) &&
+             isValidNonNegativeNumber(data.updatedAt);
+    }
+
+    function isValidInitialMetrics(data) {
+      return data.uniquePlayers <= 10 &&
+             data.totalVisits <= 10 &&
+             data.totalGamesStarted <= 10;
+    }
+
+    function isValidMetricsIncrement(newData, oldData) {
+      return newData.uniquePlayers >= oldData.uniquePlayers &&
+             newData.uniquePlayers <= oldData.uniquePlayers + 1 &&
+             newData.totalVisits >= oldData.totalVisits &&
+             newData.totalVisits <= oldData.totalVisits + 1 &&
+             newData.totalGamesStarted >= oldData.totalGamesStarted &&
+             newData.totalGamesStarted <= oldData.totalGamesStarted + 1;
+    }
+
     // =========================================================================
     // Collection Rules
     // =========================================================================
@@ -205,6 +254,36 @@ service cloud.firestore {
 
       allow update: if isValidFamilyKey(familyKey) &&
                        isValidRanking(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    // Lightweight online presence heartbeats (no PII)
+    match /presence/{clientId} {
+      // Allow read (`get` + `list`) so clients can count active players via `where('lastSeen', '>=', cutoff)`
+      allow read: if true;
+
+      allow create: if isValidClientId(clientId) &&
+                       isValidPresence(request.resource.data);
+
+      allow update: if isValidClientId(clientId) &&
+                       isValidPresence(request.resource.data);
+
+      allow delete: if isValidClientId(clientId);
+    }
+
+    // Global aggregate community telemetry counters (no PII)
+    match /metrics/{docId} {
+      allow get: if docId == 'global';
+      allow list: if false;
+
+      allow create: if docId == 'global' &&
+                       isValidGlobalMetrics(request.resource.data) &&
+                       isValidInitialMetrics(request.resource.data);
+
+      allow update: if docId == 'global' &&
+                       isValidGlobalMetrics(request.resource.data) &&
+                       isValidMetricsIncrement(request.resource.data, resource.data);
 
       allow delete: if false;
     }
