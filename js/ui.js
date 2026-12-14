@@ -14,7 +14,7 @@
 
   function cacheDom() {
     const ids = [
-      'oneshotHeader', 'btnOpenSettings', 'settingsModal', 'settingsBackdrop', 'btnCloseSettings',
+      'oneshotHeader', 'topbarOnlineBadge', 'btnOpenSettings', 'settingsModal', 'settingsBackdrop', 'btnCloseSettings',
       'btnToggleNarrator', 'btnReadScene', 'selectNarratorRate', 'selectNarratorVoice',
       'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
       'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList',
@@ -1717,6 +1717,15 @@
     global.GameEngine.init();
     if (global.FirebaseClient && global.FirebaseClient.recordVisitAndStartPresence) {
       global.FirebaseClient.recordVisitAndStartPresence();
+      const refreshOnlineBadge = () => {
+        global.FirebaseClient.fetchCommunityStats().then(stats => {
+          if (stats && els.topbarOnlineBadge) {
+            els.topbarOnlineBadge.textContent = `🟢 ${stats.onlineNow} online`;
+          }
+        });
+      };
+      setTimeout(refreshOnlineBadge, 900);
+      setInterval(refreshOnlineBadge, 45000);
     }
     if (global.Multiplayer) {
       global.Multiplayer.state.onUpdate = () => renderAll();
