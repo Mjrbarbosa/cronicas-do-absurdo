@@ -17,7 +17,7 @@
       'oneshotHeader', 'topbarOnlineBadge', 'btnOpenSettings', 'settingsModal', 'settingsBackdrop', 'btnCloseSettings',
       'btnToggleNarrator', 'btnReadScene', 'selectNarratorRate', 'selectNarratorVoice',
       'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
-      'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList',
+      'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList', 'mobileHud',
       'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
       'mpModal', 'mpBackdrop', 'btnCloseMp', 'mpStatusText', 'btnCreateSession',
       'mpHostCodeBox', 'mpCodeDisplay', 'btnCopyRoomCodeModal', 'btnCopyInviteLink', 'joinSessionForm',
@@ -791,6 +791,14 @@
             </div>
           `).join('')
         : '';
+      if (els.mobileHud) {
+        els.mobileHud.innerHTML = `
+          <span><strong>${char ? char.name : 'Cidadão'}</strong></span>
+          <span>⏳ ${char ? char.age : 18}a</span>
+          <span>💰 ${char ? char.gold : 0} PO</span>
+          <span>⚒ ${st.ordinaryState ? st.ordinaryState.lifeTag : 'Vila'}</span>
+        `;
+      }
       return;
     }
 
@@ -858,6 +866,18 @@
         <strong>${global.DnD35.formatMod(d.skills[sk.id])}</strong>
       </div>
     `).join('');
+
+    if (els.mobileHud) {
+      els.mobileHud.innerHTML = `
+        <span><strong>${char.name}</strong> Nv.${char.level}</span>
+        <span>❤ ${Math.max(0, char.hp)}/${char.maxHp}</span>
+        <span>🛡 ${d.ac}</span>
+        <span>💰 ${char.gold}</span>
+        <span>🍖 ${hungerVal}%</span>
+        <span>⛺ ${energyVal}%</span>
+        <span>🔥 ${char.torches || 0}</span>
+      `;
+    }
   }
 
   function renderScene() {

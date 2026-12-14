@@ -33,6 +33,15 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, a, select, input {
+  touch-action: manipulation;
+}
+
+.mobile-hud {
+  display: none;
 }
 
 body {
@@ -1943,13 +1952,14 @@ body {
 
 @media (max-width: 780px) {
   .app-shell {
-    padding: 10px 10px 24px;
+    padding: 8px 8px calc(22px + env(safe-area-inset-bottom));
   }
 
   .form-row,
   .game-layout,
   .side-right {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
 
   /* No celular: História + Cartas primeiro, Mapa logo abaixo, Ficha por último */
@@ -1962,123 +1972,211 @@ body {
     overflow-y: visible;
   }
 
+  /* Cabeçalho em linha única compacta no celular */
   .topbar {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 10px 12px;
-    gap: 10px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .brand {
+    gap: 8px;
+    min-width: 0;
   }
 
   .brand-logo {
-    width: 40px;
-    height: 40px;
+    width: 34px;
+    height: 34px;
   }
 
   .brand h1 {
-    font-size: 1.15rem;
+    font-size: 1rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 0.7rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 44vw;
   }
 
   .topbar-actions {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
     gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .online-pill {
+    padding: 5px 8px;
+    font-size: 0.72rem;
   }
 
   .topbar-actions .btn {
-    width: 100%;
-    padding: 8px 6px;
-    font-size: 0.78rem;
-    text-align: center;
+    width: auto;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  /* HUD rápida visível apenas no celular */
+  .mobile-hud {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 10px;
+    background: var(--paper-soft);
+    border: 1px solid var(--paper-border-strong);
+    border-radius: 8px;
+    font-size: 0.75rem;
+    color: var(--ink);
+  }
+
+  .mobile-hud span {
+    white-space: nowrap;
+  }
+
+  /* Evita zoom automático no iOS ao focar inputs/selects */
+  input, select, textarea {
+    font-size: 16px !important;
   }
 
   .setup-card {
-    padding: 18px 16px;
+    padding: 16px 14px;
+  }
+
+  .setup-header h2 {
+    font-size: 1.4rem;
   }
 
   .panel {
-    padding: 12px;
+    padding: 10px;
   }
 
   .scene-card {
-    padding: 15px 14px;
+    padding: 14px 12px;
+  }
+
+  .scene-meta {
+    gap: 6px;
+    flex-wrap: wrap;
   }
 
   .scene-title {
-    font-size: 1.28rem;
+    font-size: 1.22rem;
+    margin-bottom: 10px;
   }
 
   .scene-narrative {
-    font-size: 0.96rem;
-    line-height: 1.65;
+    font-size: 0.95rem;
+    line-height: 1.62;
   }
 
   .room-sketch svg {
-    height: 125px;
+    height: 120px;
   }
 
   .dice-tray {
-    padding: 10px 12px;
-    gap: 12px;
+    padding: 9px 11px;
+    gap: 10px;
   }
 
   .dice-visual,
   .d20-svg {
-    width: 52px;
-    height: 52px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .clothespin {
+    min-width: 66px;
+    padding: 4px 5px 6px;
+  }
+
+  .pin-name {
+    font-size: 0.7rem;
   }
 
   /* 2 cartas de baralho lado a lado no celular */
   .choice-cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
     padding: 4px 0 8px;
   }
 
   .choice-card {
     width: 100%;
-    min-height: 215px;
+    min-height: 204px;
     padding: 5px;
   }
 
+  .choice-card:hover:not(:disabled) {
+    transform: none;
+  }
+
+  .choice-card:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
   .playing-card-frame {
-    padding: 7px 7px 6px;
+    padding: 6px 6px 5px;
   }
 
   .playing-card-emblem {
-    margin: 7px 0 6px;
+    margin: 6px 0 5px;
   }
 
   .emblem-ring {
-    width: 36px;
-    height: 36px;
-    font-size: 1.05rem;
+    width: 34px;
+    height: 34px;
+    font-size: 1rem;
   }
 
   .card-title {
-    font-size: 0.86rem;
+    font-size: 0.84rem;
   }
 
   .card-desc {
-    font-size: 0.72rem;
+    font-size: 0.71rem;
+    line-height: 1.32;
+  }
+
+  .map-viewport {
+    max-height: 245px;
+    -webkit-overflow-scrolling: touch;
   }
 
   .modal {
-    padding: 10px;
+    padding: 8px;
   }
 
   .modal-content {
-    padding: 16px 14px;
+    padding: 15px 13px;
     max-height: 90vh;
+    border-radius: 10px;
   }
 
   .modal-header {
-    flex-direction: column;
+    flex-direction: row;
+    align-items: center;
     gap: 8px;
+  }
+
+  .modal-header h2 {
+    font-size: 1.15rem;
   }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 350px) {
   .choice-cards {
     grid-template-columns: 1fr;
   }
