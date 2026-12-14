@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb14" />
+  <link rel="stylesheet" href="styles.css?v=fb15" />
 </head>
 <body>
   <div class="app-shell">
@@ -154,17 +154,22 @@
           <div class="bar"><div id="xpBar" class="bar-fill bar-xp"></div></div>
         </div>
 
-        <div class="section-label">Atributos</div>
-        <div id="abilitiesGrid" class="abilities-grid"></div>
-
-        <div class="section-label">Testes de Resistência</div>
-        <div class="saves-grid" id="savesGrid"></div>
-
-        <div class="section-label">Recursos &amp; Relíquia</div>
+        <div class="section-label">Recursos &amp; Sobrevivência</div>
         <div id="resourcesBox" class="resources-box"></div>
 
-        <div class="section-label">Perícias Principais</div>
-        <div id="skillsList" class="skills-list"></div>
+        <details class="sheet-accordion">
+          <summary>📜 Atributos, Resistências &amp; Perícias</summary>
+          <div class="sheet-accordion-body">
+            <div class="section-label" style="margin-top:8px;">Atributos</div>
+            <div id="abilitiesGrid" class="abilities-grid"></div>
+
+            <div class="section-label">Testes de Resistência</div>
+            <div class="saves-grid" id="savesGrid"></div>
+
+            <div class="section-label">Perícias Principais</div>
+            <div id="skillsList" class="skills-list"></div>
+          </div>
+        </details>
       </aside>
 
       <!-- Coluna Central: Barra do Grupo, Carta de História & Mão de Escolhas -->
@@ -435,13 +440,13 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb14"></script>
-  <script defer src="js/dnd35.js?v=fb14"></script>
-  <script defer src="js/mapEngine.js?v=fb14"></script>
-  <script defer src="js/storyData.js?v=fb14"></script>
-  <script defer src="js/lineage.js?v=fb14"></script>
-  <script defer src="js/multiplayer.js?v=fb14"></script>
-  <script defer src="js/gameEngine.js?v=fb14"></script>
-  <script defer src="js/ui.js?v=fb14"></script>
+  <script defer src="js/firebaseClient.js?v=fb15"></script>
+  <script defer src="js/dnd35.js?v=fb15"></script>
+  <script defer src="js/mapEngine.js?v=fb15"></script>
+  <script defer src="js/storyData.js?v=fb15"></script>
+  <script defer src="js/lineage.js?v=fb15"></script>
+  <script defer src="js/multiplayer.js?v=fb15"></script>
+  <script defer src="js/gameEngine.js?v=fb15"></script>
+  <script defer src="js/ui.js?v=fb15"></script>
 </body>
 </html>

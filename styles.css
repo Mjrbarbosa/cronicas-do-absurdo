@@ -407,6 +407,47 @@ body {
 
 /* ==================== FICHA D&D 3.5 ==================== */
 
+.sheet-panel {
+  position: sticky;
+  top: 14px;
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+}
+
+.sheet-accordion {
+  margin-top: 12px;
+  background: var(--paper-soft);
+  border: 1px solid var(--paper-border-strong);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.sheet-accordion summary {
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #6b481c;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-accordion summary::after {
+  content: "▾";
+  font-size: 0.85rem;
+  transition: transform 0.15s ease;
+}
+
+.sheet-accordion[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.sheet-accordion-body {
+  padding-top: 6px;
+}
+
 .gen-badge {
   background: var(--plum-soft);
   border: 1px solid var(--plum);
@@ -1863,7 +1904,12 @@ body {
   /* No celular: História + Cartas primeiro, Mapa logo abaixo, Ficha por último */
   .story-panel { order: -2; }
   .side-right { order: -1; }
-  .sheet-panel { order: 1; }
+  .sheet-panel {
+    order: 1;
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
 
   .topbar {
     flex-direction: column;
