@@ -14,7 +14,7 @@
 
   function cacheDom() {
     const ids = [
-      'oneshotHeader', 'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
+      'oneshotHeader', 'btnToggleNarrator', 'btnReadScene', 'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
       'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList',
       'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
       'mpModal', 'mpBackdrop', 'btnCloseMp', 'mpStatusText', 'btnCreateSession',
@@ -121,6 +121,76 @@
   let lastAnimatedRollId = null;
   let diceTimer = null;
   let lastTurnNotifiedKey = null;
+  let narratorEnabled = false;
+  let lastNarratedSignature = null;
+
+  const NARRATOR_KEY = 'cronicas_absurdo_narrator_v1';
+
+  function loadNarratorPref() {
+    try {
+      narratorEnabled = localStorage.getItem(NARRATOR_KEY) === 'on';
+    } catch (e) {
+      narratorEnabled = false;
+    }
+    updateNarratorButton();
+  }
+
+  function updateNarratorButton() {
+    if (!els.btnToggleNarrator) return;
+    els.btnToggleNarrator.textContent = narratorEnabled ? '🔊 Narrador: ON' : '🔇 Narrador';
+  }
+
+  function stopNarration() {
+    try {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    } catch (e) { /* noop */ }
+  }
+
+  function pickPortugueseVoice() {
+    try {
+      const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      if (!voices || !voices.length) return null;
+      return voices.find(v => /pt[-_]BR/i.test(v.lang) && /google|microsoft|daniel|francisca|maria/i.test(v.name))
+        || voices.find(v => /pt[-_]BR/i.test(v.lang))
+        || voices.find(v => /^pt/i.test(v.lang))
+        || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function speakText(rawText) {
+    if (!rawText || !window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      // Limpa símbolos e emojis para uma leitura fluida de narrador
+      const clean = String(rawText)
+        .replace(/\*\*/g, '')
+        .replace(/[★✦❖☠⚔🛡🧪📖⛺🍖🔥🌑☀🌅🌙🌧⛈🌫⏳👑📜🗳▶✖✓•]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) return;
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = 'pt-BR';
+      utter.rate = 0.98;
+      utter.pitch = 0.92;
+      const voice = pickPortugueseVoice();
+      if (voice) utter.voice = voice;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      // noop
+    }
+  }
+
+  function narrateCurrentScene(force) {
+    const sc = global.GameEngine.state.currentScene;
+    if (!sc) return;
+    const textToRead = `${sc.title}. ${sc.narrative || ''}`;
+    const sig = `${sc.title}|${(sc.narrative || '').slice(0, 120)}`;
+    if (!force && (!narratorEnabled || sig === lastNarratedSignature)) return;
+    lastNarratedSignature = sig;
+    speakText(textToRead);
+  }
 
   function playTurnChime() {
     try {
@@ -657,6 +727,7 @@
     els.sceneTitle.textContent = sc.title;
     els.sceneNarrative.textContent = sc.narrative;
     els.sceneHint.textContent = sc.hint || '';
+    narrateCurrentScene(false);
 
     // Atualiza o bloco "História até aqui" desenhado pelas escolhas
     const chronicle = st.storyChronicle || [];
@@ -1354,6 +1425,29 @@
       openSetup(latest && latest.status === 'dead' ? { isHeir: true, ancestorId: latest.id } : {});
     });
 
+    if (els.btnToggleNarrator) {
+      els.btnToggleNarrator.addEventListener('click', () => {
+        narratorEnabled = !narratorEnabled;
+        try { localStorage.setItem(NARRATOR_KEY, narratorEnabled ? 'on' : 'off'); } catch (e) { /* noop */ }
+        updateNarratorButton();
+        if (narratorEnabled) {
+          narrateCurrentScene(true);
+        } else {
+          stopNarration();
+        }
+      });
+    }
+
+    if (els.btnReadScene) {
+      els.btnReadScene.addEventListener('click', () => {
+        if (window.speechSynthesis && window.speechSynthesis.speaking) {
+          stopNarration();
+        } else {
+          narrateCurrentScene(true);
+        }
+      });
+    }
+
     els.btnOpenMultiplayer.addEventListener('click', openMpModal);
     els.btnCloseMp.addEventListener('click', closeMpModal);
     els.mpBackdrop.addEventListener('click', closeMpModal);
@@ -1457,6 +1551,7 @@
 
   function boot() {
     cacheDom();
+    loadNarratorPref();
     global.GameEngine.init();
     if (global.Multiplayer) {
       global.Multiplayer.state.onUpdate = () => renderAll();

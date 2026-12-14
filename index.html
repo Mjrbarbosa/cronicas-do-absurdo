@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb11" />
+  <link rel="stylesheet" href="styles.css?v=fb12" />
 </head>
 <body>
   <div class="app-shell">
@@ -41,6 +41,7 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <button class="btn btn-ghost" id="btnToggleNarrator" type="button" title="Ativar/desativar narração em voz alta">🔇 Narrador</button>
         <button class="btn btn-ghost" id="btnOpenMultiplayer" type="button">👥 Grupo (1/5)</button>
         <button class="btn btn-ghost" id="btnOpenRanking" type="button">🏆 Ranking</button>
         <button class="btn btn-ghost" id="btnOpenTree" type="button">🌳 Árvore Genealógica</button>
@@ -188,7 +189,10 @@
         <article class="scene-card" id="sceneCard">
           <div class="scene-meta">
             <span class="pill" id="sceneBadge">Cena</span>
-            <span class="muted" id="sceneCoords">Mapa 5x5</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="muted" id="sceneCoords">Mapa 5x5</span>
+              <button type="button" id="btnReadScene" class="btn btn-secondary btn-sm" title="Ouvir esta cena">🔊 Ouvir</button>
+            </div>
           </div>
           <h2 id="sceneTitle" class="scene-title">—</h2>
 
@@ -386,13 +390,13 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb11"></script>
-  <script defer src="js/dnd35.js?v=fb11"></script>
-  <script defer src="js/mapEngine.js?v=fb11"></script>
-  <script defer src="js/storyData.js?v=fb11"></script>
-  <script defer src="js/lineage.js?v=fb11"></script>
-  <script defer src="js/multiplayer.js?v=fb11"></script>
-  <script defer src="js/gameEngine.js?v=fb11"></script>
-  <script defer src="js/ui.js?v=fb11"></script>
+  <script defer src="js/firebaseClient.js?v=fb12"></script>
+  <script defer src="js/dnd35.js?v=fb12"></script>
+  <script defer src="js/mapEngine.js?v=fb12"></script>
+  <script defer src="js/storyData.js?v=fb12"></script>
+  <script defer src="js/lineage.js?v=fb12"></script>
+  <script defer src="js/multiplayer.js?v=fb12"></script>
+  <script defer src="js/gameEngine.js?v=fb12"></script>
+  <script defer src="js/ui.js?v=fb12"></script>
 </body>
 </html>
