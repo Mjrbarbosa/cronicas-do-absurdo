@@ -128,6 +128,7 @@
         storyChronicle: (st.storyChronicle || []).slice(-40),
         combat: cleanCombat,
         lastRoll: st.lastRoll,
+        weather: st.weather || null,
         log: (st.log || []).slice(0, 35),
         turnCount: st.turnCount || 1
       },
@@ -362,6 +363,7 @@
       st.storyChronicle = g.storyChronicle || [];
       st.combat = g.combat;
       st.lastRoll = g.lastRoll;
+      if (g.weather) st.weather = g.weather;
       st.log = g.log || [];
       st.turnCount = g.turnCount || 1;
     }

@@ -23,10 +23,41 @@
     ordinaryState: null,
     log: [],
     lastRoll: null,
+    weather: { id: 'sol', label: '☀ Sol', desc: 'Céu limpo.' },
     turnCount: 0,
     daysPassed: 0,
     prevPos: null
   };
+
+  const WEATHERS = {
+    sol: { id: 'sol', label: '☀ Sol', desc: 'Céu limpo e boa visibilidade.' },
+    calor: { id: 'calor', label: '🔥 Sol Escaldante', desc: 'Calor seco que aumenta sede e fome ao caminhar.' },
+    nevoa: { id: 'nevoa', label: '🌫 Névoa', desc: 'Neblina baixa que favorece Furtividade.' },
+    chuva: { id: 'chuva', label: '🌧 Chuva', desc: 'Chuva constante que desgasta tochas ao ar livre.' },
+    tempestade: { id: 'tempestade', label: '⛈ Tempestade', desc: 'Ventos fortes e relâmpagos que apagam tochas a céu aberto.' },
+    abrigado: { id: 'abrigado', label: '⛰ Subterrâneo', desc: 'Abrigado das chuvas, mas cercado por pedra.' }
+  };
+
+  function rollWeatherForBiome(biome, isDark) {
+    if (isDark || biome === 'caverna' || biome === 'torre') return Object.assign({}, WEATHERS.abrigado);
+    const pools = {
+      vila: ['sol', 'sol', 'chuva', 'nevoa'],
+      estrada: ['sol', 'sol', 'chuva', 'nevoa'],
+      floresta: ['sol', 'nevoa', 'chuva', 'chuva', 'tempestade'],
+      pantano: ['nevoa', 'nevoa', 'chuva', 'tempestade'],
+      navio: ['sol', 'chuva', 'tempestade', 'tempestade'],
+      deserto: ['calor', 'calor', 'sol', 'chuva'],
+      cemiterio: ['nevoa', 'nevoa', 'chuva', 'tempestade'],
+      forte: ['sol', 'nevoa', 'chuva']
+    };
+    const list = pools[biome] || ['sol', 'chuva', 'nevoa'];
+    const id = global.StoryData.pickRandom(list);
+    return Object.assign({}, WEATHERS[id] || WEATHERS.sol);
+  }
+
+  function getWeather() {
+    return state.weather || WEATHERS.sol;
+  }
 
   function getTimeOfDay() {
     // Ciclo natural de 12 turnos: 0-4 Dia, 5-6 Entardecer, 7-11 Noite
@@ -322,6 +353,7 @@
 
     state.mode = 'village';
     state.theme = { id: 'vila_pedralva', title: 'Vila de Pedralva', biome: 'vila', isDark: false };
+    state.weather = rollWeatherForBiome('vila', false);
     state.combat = null;
 
     const biomeLabelMap = {
@@ -524,6 +556,7 @@
     }
 
     state.theme = forcedTheme || pickNextTheme();
+    state.weather = rollWeatherForBiome(state.theme.biome, state.theme.isDark);
     state.map = global.MapEngine.generateMap(state.theme, char.level);
     state.storyFlags = state.storyFlags && state.storyFlags.known_weakness ? { known_weakness: true } : {};
     state.usedEventIds = new Set();
@@ -698,13 +731,19 @@
 
   function applySurvivalStep() {
     const char = state.character;
-    char.hunger = Math.max(0, (char.hunger ?? 100) - 2);
+    const w = getWeather();
+    const extraHunger = w.id === 'calor' ? 1 : 0;
+    char.hunger = Math.max(0, (char.hunger ?? 100) - (2 + extraHunger));
     char.energy = Math.max(0, (char.energy ?? 100) - 2);
 
-    // Queima da tocha acesa
+    // Queima da tocha acesa (chuva desgasta mais rápido e tempestade ao ar livre pode apagar!)
     if (char.torchLit && char.torchTurns > 0) {
-      char.torchTurns -= 1;
-      if (char.torchTurns <= 0) {
+      const burn = (w.id === 'chuva' && state.theme && !state.theme.isDark) ? 2 : 1;
+      char.torchTurns -= burn;
+      if (w.id === 'tempestade' && state.theme && !state.theme.isDark && Math.random() < 0.45) {
+        char.torchLit = false;
+        addLog('⛈ Uma rajada de vento e chuva da tempestade apagou sua tocha!', 'danger');
+      } else if (char.torchTurns <= 0) {
         char.torchLit = false;
         char.torchTurns = 0;
         addLog('🌑 Sua tocha se apagou! O ambiente mergulha nas sombras.', 'danger');
@@ -785,6 +824,16 @@
         addLog('🌙 Anoiteceu dentro da floresta fechada! Sem tocha acesa, as trilhas somem na escuridão.', 'danger');
       } else if (newTime === 'dia' && prevTime === 'noite') {
         addLog('☀ O dia amanheceu, dissipando as sombras da noite.', 'success');
+      }
+    }
+
+    // Mudança climática natural a cada 5 turnos em biomas a céu aberto
+    if (state.theme && !state.theme.isDark && state.turnCount % 5 === 0) {
+      const prevW = getWeather().id;
+      const nextW = rollWeatherForBiome(state.theme.biome, false);
+      state.weather = nextW;
+      if (nextW.id !== prevW) {
+        addLog(`Clima mudou para ${nextW.label} — ${nextW.desc}`, nextW.id === 'tempestade' ? 'danger' : 'info');
       }
     }
 
@@ -1037,7 +1086,8 @@
     if (choice.type === 'skill') {
       bumpAffinityFromSkill(choice.skill);
       const sk = global.DnD35.SKILLS[choice.skill];
-      const bonus = (derived.skills[choice.skill] || 0) + (state.storyFlags.blessed ? 1 : 0);
+      const wMod = (getWeather().id === 'nevoa' && choice.skill === 'furtividade') ? 1 : 0;
+      const bonus = (derived.skills[choice.skill] || 0) + (state.storyFlags.blessed ? 1 : 0) + wMod;
       const roll = global.DnD35.rollCheck(bonus, dc, sk.name);
       logRoll(roll);
       const outcome = roll.success ? choice.onSuccess : choice.onFail;
@@ -2906,6 +2956,7 @@
     clearActiveRun,
     getTimeOfDay,
     isNightTime,
+    getWeather,
     isInDarkness,
     startNewCharacter,
     openVillageHub,

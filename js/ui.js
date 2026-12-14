@@ -435,6 +435,27 @@
       const nightTint = (global.GameEngine.isNightTime && global.GameEngine.isNightTime())
         ? `<rect width="420" height="155" fill="#090c18" opacity="0.45" />`
         : '';
+      const weather = global.GameEngine.getWeather ? global.GameEngine.getWeather() : { id: 'sol', label: '☀ Sol' };
+      let weatherOverlay = '';
+      if (weather.id === 'chuva' || weather.id === 'tempestade') {
+        const dropCount = weather.id === 'tempestade' ? 28 : 16;
+        let drops = '';
+        for (let i = 0; i < dropCount; i++) {
+          const rx = ((i * 37) % 400) + 10;
+          const ry = ((i * 53) % 130) + 8;
+          drops += `<line x1="${rx}" y1="${ry}" x2="${rx - 5}" y2="${ry + 13}" stroke="#cce6ff" stroke-width="1.3" opacity="0.55" />`;
+        }
+        const bolt = weather.id === 'tempestade'
+          ? `<polyline points="328,8 316,38 326,38 312,68" fill="none" stroke="#fff6b8" stroke-width="2.5" opacity="0.85" />`
+          : '';
+        weatherOverlay = `<g>${drops}${bolt}</g>`;
+      } else if (weather.id === 'nevoa') {
+        weatherOverlay = `<rect width="420" height="155" fill="#d9e2ec" opacity="0.18" />`;
+      } else if (weather.id === 'sol' || weather.id === 'calor') {
+        if (!(global.GameEngine.isNightTime && global.GameEngine.isNightTime())) {
+          weatherOverlay = `<circle cx="386" cy="30" r="14" fill="#ffe18c" opacity="${weather.id === 'calor' ? '0.65' : '0.4'}" />`;
+        }
+      }
       const torchHaloOpen = torchLit
         ? `<circle cx="210" cy="78" r="84" fill="url(#torchGlowOpen)" />`
         : '';
@@ -453,10 +474,11 @@
           <circle cx="210" cy="78" r="28" fill="${op.path}" />
           ${bossIcon}
           ${nightTint}
+          ${weatherOverlay}
           ${torchHaloOpen}
           <circle cx="210" cy="78" r="8" fill="${op.accent}" stroke="#2b1e16" stroke-width="2" />
           <text x="16" y="20" fill="#fff7e6" font-family="Georgia, serif" font-size="11" style="text-shadow:0 1px 2px #000">${cell.roomTitle || 'Bioma'}</text>
-          <text x="404" y="20" text-anchor="end" fill="#fff7e6" font-family="Georgia, serif" font-size="11">${torchLit ? '🔥 Tocha Acesa • ' : ''}${op.label}</text>
+          <text x="404" y="20" text-anchor="end" fill="#fff7e6" font-family="Georgia, serif" font-size="11">${weather.label} • ${op.label}</text>
         </svg>
       `;
       return;
@@ -649,9 +671,11 @@
     if (st.map && st.mode !== 'ordinary' && st.mode !== 'village') {
       const p = st.map.playerPos;
       const tod = global.GameEngine.getTimeOfDay ? global.GameEngine.getTimeOfDay().label : '';
-      els.sceneCoords.textContent = `Posição (${p.x + 1}, ${p.y + 1}) • Turno ${st.turnCount}${tod ? ' • ' + tod : ''}`;
+      const wLabel = global.GameEngine.getWeather ? global.GameEngine.getWeather().label : '';
+      els.sceneCoords.textContent = `(${p.x + 1}, ${p.y + 1}) • Turno ${st.turnCount}${tod ? ' • ' + tod : ''}${wLabel ? ' • ' + wLabel : ''}`;
     } else if (st.mode === 'village') {
-      els.sceneCoords.textContent = 'Vila de Pedralva • ☀ Porto Seguro';
+      const wLabel = global.GameEngine.getWeather ? global.GameEngine.getWeather().label : '☀ Sol';
+      els.sceneCoords.textContent = `Vila de Pedralva • ${wLabel}`;
     } else {
       els.sceneCoords.textContent = 'Crônica Livre';
     }
