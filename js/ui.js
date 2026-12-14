@@ -432,17 +432,31 @@
                 : `<circle cx="72" cy="38" r="10" fill="${op.decor}" opacity="0.7" /><circle cx="345" cy="120" r="12" fill="${op.decor}" opacity="0.7" />`))));
 
       const bossIcon = cell.type === 'boss' ? `<circle cx="210" cy="78" r="22" fill="rgba(143,42,42,0.28)" stroke="#8f2a2a" stroke-width="2" />` : '';
+      const nightTint = (global.GameEngine.isNightTime && global.GameEngine.isNightTime())
+        ? `<rect width="420" height="155" fill="#090c18" opacity="0.45" />`
+        : '';
+      const torchHaloOpen = torchLit
+        ? `<circle cx="210" cy="78" r="84" fill="url(#torchGlowOpen)" />`
+        : '';
 
       els.roomSketch.innerHTML = `
         <svg viewBox="0 0 420 155" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="torchGlowOpen">
+              <stop offset="0%" stop-color="#ffb85c" stop-opacity="0.38" />
+              <stop offset="100%" stop-color="#ffb85c" stop-opacity="0" />
+            </radialGradient>
+          </defs>
           <rect width="420" height="155" fill="${op.bg}" />
           ${decorShapes}
           ${pathN}${pathS}${pathO}${pathL}
           <circle cx="210" cy="78" r="28" fill="${op.path}" />
           ${bossIcon}
+          ${nightTint}
+          ${torchHaloOpen}
           <circle cx="210" cy="78" r="8" fill="${op.accent}" stroke="#2b1e16" stroke-width="2" />
           <text x="16" y="20" fill="#fff7e6" font-family="Georgia, serif" font-size="11" style="text-shadow:0 1px 2px #000">${cell.roomTitle || 'Bioma'}</text>
-          <text x="404" y="20" text-anchor="end" fill="#fff7e6" font-family="Georgia, serif" font-size="11">${op.label}</text>
+          <text x="404" y="20" text-anchor="end" fill="#fff7e6" font-family="Georgia, serif" font-size="11">${torchLit ? '🔥 Tocha Acesa • ' : ''}${op.label}</text>
         </svg>
       `;
       return;
@@ -632,9 +646,12 @@
       els.chronicleDetails.classList.add('hidden');
     }
 
-    if (st.map && st.mode !== 'ordinary') {
+    if (st.map && st.mode !== 'ordinary' && st.mode !== 'village') {
       const p = st.map.playerPos;
-      els.sceneCoords.textContent = `Posição (${p.x + 1}, ${p.y + 1}) • Turno ${st.turnCount}`;
+      const tod = global.GameEngine.getTimeOfDay ? global.GameEngine.getTimeOfDay().label : '';
+      els.sceneCoords.textContent = `Posição (${p.x + 1}, ${p.y + 1}) • Turno ${st.turnCount}${tod ? ' • ' + tod : ''}`;
+    } else if (st.mode === 'village') {
+      els.sceneCoords.textContent = 'Vila de Pedralva • ☀ Porto Seguro';
     } else {
       els.sceneCoords.textContent = 'Crônica Livre';
     }

@@ -28,8 +28,23 @@
     prevPos: null
   };
 
+  function getTimeOfDay() {
+    // Ciclo natural de 12 turnos: 0-4 Dia, 5-6 Entardecer, 7-11 Noite
+    const phase = ((state.turnCount || 1) - 1) % 12;
+    if (phase >= 7) return { id: 'noite', label: '🌙 Noite' };
+    if (phase >= 5) return { id: 'entardecer', label: '🌅 Entardecer' };
+    return { id: 'dia', label: '☀ Dia' };
+  }
+
+  function isNightTime() {
+    if (state.theme && state.theme.biome === 'cemiterio') return true;
+    return getTimeOfDay().id === 'noite';
+  }
+
   function isInDarkness() {
-    if (!state.theme || !state.theme.isDark) return false;
+    if (!state.theme) return false;
+    const needsLight = Boolean(state.theme.isDark) || (state.theme.biome === 'floresta' && isNightTime());
+    if (!needsLight) return false;
     if (global.Multiplayer && global.Multiplayer.state.active) {
       return !global.Multiplayer.hasAnyLitTorch();
     }
@@ -758,7 +773,20 @@
     if (!result) return;
 
     state.prevPos = oldPos;
+    const prevTime = getTimeOfDay().id;
     state.turnCount += 1;
+    const newTime = getTimeOfDay().id;
+
+    // Avisos de transição de Dia/Noite (especialmente na Floresta fechada!)
+    if (prevTime !== newTime && state.theme && !state.theme.isDark) {
+      if (newTime === 'entardecer' && state.theme.biome === 'floresta') {
+        addLog('🌅 O sol está se pondo sobre a floresta fechada — prepare uma tocha antes de anoitecer!', 'info');
+      } else if (newTime === 'noite' && state.theme.biome === 'floresta') {
+        addLog('🌙 Anoiteceu dentro da floresta fechada! Sem tocha acesa, as trilhas somem na escuridão.', 'danger');
+      } else if (newTime === 'dia' && prevTime === 'noite') {
+        addLog('☀ O dia amanheceu, dissipando as sombras da noite.', 'success');
+      }
+    }
 
     // Aplica fome, cansaço e doença ao caminhar
     if (!applySurvivalStep()) return;
@@ -1949,6 +1977,13 @@
     const derived = global.DnD35.getDerivedStats(char);
     const notes = [];
 
+    // Avança até o amanhecer do dia seguinte (alinha ciclo para ☀ Dia)
+    const rem = ((state.turnCount || 1) - 1) % 12;
+    if (rem >= 5) {
+      state.turnCount += (12 - rem);
+      notes.push('Você dormiu até o amanhecer (☀ Dia).');
+    }
+
     // Avança 1 dia de vida (a cada 40 dias acumulados, +1 ano!)
     state.daysPassed += 1;
     if (state.daysPassed >= 40) {
@@ -2869,6 +2904,8 @@
     saveActiveRun,
     loadActiveRun,
     clearActiveRun,
+    getTimeOfDay,
+    isNightTime,
     isInDarkness,
     startNewCharacter,
     openVillageHub,
