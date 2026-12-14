@@ -2208,21 +2208,25 @@
     };
   }
 
-  function startOrdinaryLife() {
+  function startOrdinaryLife(customInfo) {
     if (state.character && state.character.status === 'alive') {
       state.character.status = 'retired';
       global.LineageSystem.upsertMember(state.lineage, state.character);
     }
     state.mode = 'ordinary';
     const first = global.StoryData.ORDINARY_LIFE_CHAPTERS[0];
-    const randomName = global.StoryData.pickRandom(global.LineageSystem.SUGGESTED_NAMES);
-    const surname = state.lineage.familyName || global.StoryData.pickRandom(global.LineageSystem.SUGGESTED_SURNAMES);
+    const chosenName = (customInfo && customInfo.name && customInfo.name.trim())
+      || global.StoryData.pickRandom(global.LineageSystem.SUGGESTED_NAMES);
+    const chosenSurname = (customInfo && customInfo.surname && customInfo.surname.trim())
+      || state.lineage.familyName
+      || global.StoryData.pickRandom(global.LineageSystem.SUGGESTED_SURNAMES);
+    const chosenRaceId = (customInfo && customInfo.raceId) || 'humano';
 
-    // Cria uma pessoa viva no Nível 0 (sua vida só termina quando morrer!)
+    // Cria uma pessoa viva no Nível 0 com o Nome, Sobrenome e Raça escolhidos!
     const citizen = global.DnD35.createCharacter({
-      name: randomName,
-      surname,
-      raceId: 'humano',
+      name: chosenName,
+      surname: chosenSurname,
+      raceId: chosenRaceId,
       generation: state.lineage.members.length ? (Math.max(...state.lineage.members.map(m => m.generation || 1)) + 1) : 1,
       relation: 'Cidadão Comum'
     });

@@ -1264,6 +1264,13 @@
         return;
       }
 
+      if (global.Multiplayer && global.Multiplayer.state.active) {
+        global.Multiplayer.disconnect();
+      }
+      if (global.GameEngine.clearActiveRun) {
+        global.GameEngine.clearActiveRun();
+      }
+
       global.GameEngine.startNewCharacter({
         name: els.inputName.value,
         surname: els.inputSurname.value,
@@ -1276,7 +1283,17 @@
     });
 
     els.btnStartOrdinaryFromSetup.addEventListener('click', () => {
-      global.GameEngine.startOrdinaryLife();
+      if (global.Multiplayer && global.Multiplayer.state.active) {
+        global.Multiplayer.disconnect();
+      }
+      if (global.GameEngine.clearActiveRun) {
+        global.GameEngine.clearActiveRun();
+      }
+      global.GameEngine.startOrdinaryLife({
+        name: els.inputName.value,
+        surname: els.inputSurname.value,
+        raceId: els.selectRace.value
+      });
       renderAll();
     });
 
