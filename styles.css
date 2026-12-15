@@ -926,32 +926,74 @@ body {
 
 .dice-tray {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 18px;
-  background: linear-gradient(135deg, #2d2118 0%, #201711 100%);
-  border: 2px solid var(--brass);
-  border-radius: 10px;
+  align-items: stretch;
+  gap: 14px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #4b311e 0%, #342013 55%, #26160c 100%);
+  border: 3px solid #6f492b;
+  outline: 1px solid rgba(229, 190, 115, 0.35);
+  outline-offset: -5px;
+  border-radius: 12px;
   color: #f6ebd4;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), inset 0 2px 5px rgba(255, 226, 173, 0.14);
 }
 
-.dice-tray.result-success { border-color: #5ea376; }
-.dice-tray.result-fail { border-color: #b84a4a; }
-.dice-tray.result-crit { border-color: #f2c96b; box-shadow: 0 0 18px rgba(242, 201, 107, 0.45); }
+.dice-tray.dice-box-empty {
+  opacity: 0.92;
+}
 
-.dice-visual {
+.dice-tray.result-success { border-color: #4f8c66; }
+.dice-tray.result-fail { border-color: #9e4040; }
+.dice-tray.result-crit { border-color: #e4b857; box-shadow: 0 0 18px rgba(242, 201, 107, 0.42), inset 0 2px 5px rgba(255, 232, 175, 0.25); }
+
+/* Interior de feltro verde da caixinha onde os dados são jogados e repousam */
+.dice-box-felt {
   position: relative;
-  width: 64px;
-  height: 64px;
+  min-width: 158px;
+  min-height: 76px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: radial-gradient(circle at 45% 45%, #1d4a31 0%, #133221 68%, #0c2116 100%);
+  border: 2px solid #21130a;
+  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.68), inset 0 0 0 1px rgba(210, 178, 124, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.dice-box-placeholder {
+  font-size: 0.72rem;
+  color: rgba(215, 235, 220, 0.52);
+  font-style: italic;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
+.dice-box-placeholder.hidden,
+.dice-visual.hidden,
+.dice-dmg-visual.hidden,
+.dice-dmg-math.hidden {
+  display: none;
+}
+
+.dice-visual,
+.dice-dmg-visual {
+  position: relative;
+  width: 60px;
+  height: 60px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
+  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.65));
 }
 
-.d20-svg {
-  width: 64px;
-  height: 64px;
+.d20-svg,
+.dmg-tray-svg {
+  width: 60px;
+  height: 60px;
 }
 
 .d20-outer {
@@ -971,32 +1013,88 @@ body {
   stroke-width: 1.5;
 }
 
-.dice-number {
+.dmg-outer {
+  fill: #9b5a19;
+  stroke: #ffe09a;
+  stroke-width: 3;
+}
+
+.dmg-inner {
+  fill: #b97023;
+  stroke: #ffe09a;
+  stroke-width: 1.8;
+}
+
+.dice-tag-mini,
+.dice-dmg-tag-mini {
   position: absolute;
+  top: 7px;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f9dfb0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.dice-number,
+.dice-dmg-number {
+  position: absolute;
+  top: 19px;
   font-family: var(--font-serif);
-  font-size: 1.28rem;
+  font-size: 1.24rem;
   font-weight: 800;
   color: #fff6e0;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.78);
 }
 
 .dice-visual.rolling {
-  animation: diceTumble 0.55s ease-out;
+  animation: diceTossIntoBox 0.56s cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
 }
 
 .dice-visual.landed {
-  animation: diceLand 0.25s ease-out;
+  transform: rotate(-6deg);
+  animation: diceSettleLeft 0.24s ease-out forwards;
 }
 
-@keyframes diceTumble {
-  0% { transform: rotate(0deg) scale(0.85); }
-  35% { transform: rotate(220deg) scale(1.12); }
-  70% { transform: rotate(500deg) scale(0.95); }
-  100% { transform: rotate(720deg) scale(1); }
+.dice-dmg-visual.rolling {
+  animation: diceTossIntoBoxRight 0.52s cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
 }
 
-@keyframes diceLand {
-  0% { transform: scale(1.16); }
+.dice-dmg-visual.landed {
+  transform: rotate(7deg);
+  animation: diceSettleRight 0.24s ease-out forwards;
+}
+
+@keyframes diceTossIntoBox {
+  0%   { transform: translateX(-75px) translateY(-18px) rotate(-320deg) scale(0.75); opacity: 0.4; }
+  45%  { transform: translateX(12px) translateY(6px) rotate(-90deg) scale(1.08); opacity: 1; }
+  75%  { transform: translateX(-6px) translateY(-4px) rotate(18deg) scale(0.96); }
+  100% { transform: translateX(0) translateY(0) rotate(-6deg) scale(1); }
+}
+
+@keyframes diceTossIntoBoxRight {
+  0%   { transform: translateX(75px) translateY(-16px) rotate(320deg) scale(0.75); opacity: 0.4; }
+  45%  { transform: translateX(-10px) translateY(6px) rotate(90deg) scale(1.08); opacity: 1; }
+  75%  { transform: translateX(5px) translateY(-4px) rotate(-14deg) scale(0.96); }
+  100% { transform: translateX(0) translateY(0) rotate(7deg) scale(1); }
+}
+
+@keyframes diceSettleLeft {
+  0%   { transform: scale(1.14) rotate(-12deg); }
+  100% { transform: scale(1) rotate(-6deg); }
+}
+
+@keyframes diceSettleRight {
+  0%   { transform: scale(1.14) rotate(13deg); }
+  100% { transform: scale(1) rotate(7deg); }
+}
+
+.dice-dmg-math {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #f6c978;
+}
   100% { transform: scale(1); }
 }
 
@@ -2093,14 +2191,30 @@ body {
   }
 
   .dice-tray {
-    padding: 9px 11px;
-    gap: 10px;
+    flex-direction: column;
+    padding: 9px 10px;
+    gap: 8px;
+  }
+
+  .dice-box-felt {
+    min-width: 0;
+    width: 100%;
+    min-height: 64px;
+    padding: 6px 10px;
   }
 
   .dice-visual,
-  .d20-svg {
-    width: 48px;
-    height: 48px;
+  .d20-svg,
+  .dice-dmg-visual,
+  .dmg-tray-svg {
+    width: 50px;
+    height: 50px;
+  }
+
+  .dice-number,
+  .dice-dmg-number {
+    top: 15px;
+    font-size: 1.05rem;
   }
 
   .clothespin {

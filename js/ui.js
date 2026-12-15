@@ -32,7 +32,9 @@
       'abilitiesGrid', 'savesGrid', 'resourcesBox', 'skillsList',
       'sceneBadge', 'sceneCoords', 'sceneTitle', 'roomSketch', 'monsterBox', 'monsterName',
       'monsterStats', 'monsterHpBar', 'combatTurnBanner', 'sceneNarrative', 'chronicleDetails', 'chronicleSummary', 'chronicleText', 'sceneHint', 'choiceCards',
-      'diceTray', 'diceVisual', 'diceNumber', 'diceLabel', 'diceMath', 'diceVerdict',
+      'diceTray', 'diceBoxFelt', 'diceBoxPlaceholder', 'diceVisual', 'diceNumber',
+      'diceDmgVisual', 'diceDmgType', 'diceDmgNumber', 'diceDmgMath',
+      'diceLabel', 'diceMath', 'diceVerdict',
       'btnToggleDiceOverlay', 'diceOverlay', 'diceStageCard', 'diceStageLabel', 'diceStageDie',
       'diceStageNumber', 'diceStageBreakdown', 'diceStageVerdict',
       'diceStageDmgDie', 'diceStageDmgType', 'diceStageDmgNumber', 'diceStageDmgBreakdown',
@@ -503,15 +505,17 @@
   }
 
   const DICE_OVERLAY_KEY = 'cronicas_dice_overlay_v1';
-  let diceOverlayEnabled = true;
+  let diceOverlayEnabled = false; // Padrão: rola direto na Caixinha de Dados (sem popup cobrindo a tela)
   let diceOverlayTimeout = null;
   let diceOverlayAutoClose = null;
+  let diceTrayDmgTimer = null;
   let diceAudioCtx = null;
 
   function loadDiceOverlayPref() {
     try {
       const saved = localStorage.getItem(DICE_OVERLAY_KEY);
-      if (saved === '0') diceOverlayEnabled = false;
+      if (saved === '1') diceOverlayEnabled = true;
+      else if (saved === '0') diceOverlayEnabled = false;
     } catch (e) { /* noop */ }
     updateDiceOverlayToggleBtn();
   }
@@ -519,8 +523,8 @@
   function updateDiceOverlayToggleBtn() {
     if (!els.btnToggleDiceOverlay) return;
     els.btnToggleDiceOverlay.textContent = diceOverlayEnabled
-      ? '🎲 Dados na Tela: ON'
-      : '🎲 Dados na Tela: OFF';
+      ? '🎲 Popup de Dados: ON'
+      : '🎲 Popup de Dados: OFF';
     els.btnToggleDiceOverlay.classList.toggle('btn-primary', diceOverlayEnabled);
     els.btnToggleDiceOverlay.classList.toggle('btn-secondary', !diceOverlayEnabled);
   }
@@ -733,49 +737,114 @@
     runStep();
   }
 
+  function animateTrayDamageDie(dmgRoll) {
+    if (!dmgRoll || !els.diceDmgVisual) return;
+    if (diceTrayDmgTimer) clearInterval(diceTrayDmgTimer);
+
+    const tag = `${dmgRoll.count || 1}d${dmgRoll.die}`;
+    const maxFace = Math.max(2, (dmgRoll.count || 1) * (dmgRoll.die || 6));
+    const minFace = Math.max(1, dmgRoll.count || 1);
+
+    els.diceDmgVisual.classList.remove('hidden', 'rolling', 'landed');
+    void els.diceDmgVisual.offsetWidth;
+    els.diceDmgVisual.classList.add('rolling');
+    if (els.diceDmgType) els.diceDmgType.textContent = tag;
+    if (els.diceDmgMath) {
+      els.diceDmgMath.classList.remove('hidden');
+      els.diceDmgMath.textContent = dmgRoll.isHeal ? `Rolando cura (${tag})...` : `Rolando dano (${tag})...`;
+    }
+    playDiceRollSound();
+
+    let dTicks = 0;
+    diceTrayDmgTimer = setInterval(() => {
+      dTicks += 1;
+      const fake = Math.floor(Math.random() * (maxFace - minFace + 1)) + minFace;
+      if (els.diceDmgNumber) els.diceDmgNumber.textContent = String(fake);
+      if (dTicks >= 8) {
+        clearInterval(diceTrayDmgTimer);
+        diceTrayDmgTimer = null;
+        els.diceDmgVisual.classList.remove('rolling');
+        els.diceDmgVisual.classList.add('landed');
+        if (els.diceDmgNumber) els.diceDmgNumber.textContent = String(dmgRoll.rolled);
+        playDiceLandSound({ success: true, isCrit: !!dmgRoll.isCrit, isFumble: false });
+        if (els.diceDmgMath) {
+          const modStr = dmgRoll.bonus ? ` ${global.DnD35.formatMod(dmgRoll.bonus)}` : '';
+          const critStr = dmgRoll.isCrit ? ' ×2' : '';
+          const unit = dmgRoll.isHeal ? 'PV curados' : 'de dano';
+          els.diceDmgMath.textContent = `${dmgRoll.isHeal ? '💚' : '⚔'} ${tag} (${dmgRoll.rolled})${modStr}${critStr} = ${dmgRoll.total} ${unit}`;
+        }
+      }
+    }, 55);
+  }
+
   function renderDiceTray() {
     const roll = global.GameEngine.state.lastRoll;
-    if (!roll || !els.diceTray) return;
-    if (roll.id === lastAnimatedRollId) return;
-    lastAnimatedRollId = roll.id;
+    if (!els.diceTray) return;
 
-    // Exibe a animação imersiva centralizada na mesa (desktop e celular)
-    showDiceOverlay(roll);
-
-    if (roll.directDamageOnly && roll.damageRoll) {
-      const dr = roll.damageRoll;
-      const tag = `${dr.count || 1}d${dr.die}`;
-      els.diceTray.classList.remove('hidden', 'result-success', 'result-fail', 'result-crit');
-      els.diceTray.classList.add(dr.isCrit ? 'result-crit' : 'result-success');
-      els.diceLabel.textContent = roll.label || 'Rolagem';
-      els.diceNumber.textContent = String(dr.total);
-      els.diceMath.textContent = `${tag} (${dr.rolled})${dr.bonus ? ' ' + global.DnD35.formatMod(dr.bonus) : ''} = ${dr.total}`;
-      els.diceVerdict.textContent = dr.isHeal ? `💚 +${dr.total} PV` : `⚔ ${dr.total} DANO`;
+    // Sem rolagem ainda: mantém a caixinha vazia (sem dado à mostra!)
+    if (!roll) {
+      els.diceTray.classList.add('dice-box-empty');
+      els.diceTray.classList.remove('result-success', 'result-fail', 'result-crit');
+      if (els.diceBoxPlaceholder) els.diceBoxPlaceholder.classList.remove('hidden');
+      if (els.diceVisual) els.diceVisual.classList.add('hidden');
+      if (els.diceDmgVisual) els.diceDmgVisual.classList.add('hidden');
+      if (els.diceDmgMath) els.diceDmgMath.classList.add('hidden');
       return;
     }
 
-    els.diceTray.classList.remove('hidden', 'result-success', 'result-fail', 'result-crit');
-    els.diceVisual.classList.remove('rolling', 'landed');
-    void els.diceVisual.offsetWidth; // força reflow para reiniciar animação
+    if (roll.id === lastAnimatedRollId) return;
+    lastAnimatedRollId = roll.id;
+
+    // Popup centralizado opcional (desligado por padrão; a rolagem principal acontece direto na Caixinha!)
+    if (diceOverlayEnabled) {
+      showDiceOverlay(roll);
+    }
+
+    if (diceTimer) { clearInterval(diceTimer); diceTimer = null; }
+    if (diceTrayDmgTimer) { clearInterval(diceTrayDmgTimer); diceTrayDmgTimer = null; }
+
+    els.diceTray.classList.remove('hidden', 'dice-box-empty', 'result-success', 'result-fail', 'result-crit');
+    if (els.diceBoxPlaceholder) els.diceBoxPlaceholder.classList.add('hidden');
+    if (els.diceDmgVisual) els.diceDmgVisual.classList.add('hidden');
+    if (els.diceDmgMath) {
+      els.diceDmgMath.classList.add('hidden');
+      els.diceDmgMath.textContent = '';
+    }
+
+    // Caso 1: Magia / poção / efeito direto sem d20 -> joga só o dado de dano/cura na caixinha!
+    if (roll.directDamageOnly && roll.damageRoll) {
+      const dr = roll.damageRoll;
+      if (els.diceVisual) els.diceVisual.classList.add('hidden');
+      els.diceLabel.textContent = roll.label || 'Rolagem na Bandeja';
+      els.diceMath.textContent = dr.isHeal ? 'Efeito de cura lançado na caixinha' : 'Acerto automático lançado na caixinha';
+      els.diceVerdict.textContent = dr.isHeal ? `💚 +${dr.total} PV` : `⚔ ${dr.total} DE DANO`;
+      els.diceTray.classList.add(dr.isCrit ? 'result-crit' : 'result-success');
+      animateTrayDamageDie(dr);
+      return;
+    }
+
+    // Caso 2: Teste ou Ataque com d20 -> joga o d20 na caixinha (e o dado de dano logo em seguida se acertou!)
+    els.diceVisual.classList.remove('hidden', 'rolling', 'landed');
+    void els.diceVisual.offsetWidth;
     els.diceVisual.classList.add('rolling');
 
     els.diceLabel.textContent = roll.label || 'Rolagem d20';
-    els.diceMath.textContent = 'Rolando 1d20...';
+    els.diceMath.textContent = 'Jogando 1d20 na caixinha...';
     els.diceVerdict.textContent = '';
+    playDiceRollSound();
 
-    if (diceTimer) clearInterval(diceTimer);
     let ticks = 0;
     diceTimer = setInterval(() => {
       ticks += 1;
       els.diceNumber.textContent = String(Math.floor(Math.random() * 20) + 1);
-      if (ticks >= 10) {
+      if (ticks >= 9) {
         clearInterval(diceTimer);
         diceTimer = null;
         els.diceVisual.classList.remove('rolling');
         els.diceVisual.classList.add('landed');
         els.diceNumber.textContent = String(roll.d20);
-        const dmgSuffix = roll.damageRoll ? ` • ⚔ ${roll.damageRoll.total} dano` : '';
-        els.diceMath.textContent = `d20 (${roll.d20}) ${global.DnD35.formatMod(roll.bonus)} = ${roll.total} vs ${roll.dc}${dmgSuffix}`;
+        playDiceLandSound(roll);
+        els.diceMath.textContent = `d20 (${roll.d20}) ${global.DnD35.formatMod(roll.bonus)} = ${roll.total} vs ${roll.dc}`;
         if (roll.isCrit) {
           els.diceVerdict.textContent = '✦ CRÍTICO NATURAL (20)!';
           els.diceTray.classList.add('result-crit');
@@ -789,8 +858,13 @@
           els.diceVerdict.textContent = '✖ FALHA';
           els.diceTray.classList.add('result-fail');
         }
+
+        // Se esse ataque teve dano, joga o dado de dano logo ao lado na mesma caixinha!
+        if (roll.damageRoll) {
+          setTimeout(() => animateTrayDamageDie(roll.damageRoll), 220);
+        }
       }
-    }, 52);
+    }, 55);
   }
 
   function renderRoomSketch() {
