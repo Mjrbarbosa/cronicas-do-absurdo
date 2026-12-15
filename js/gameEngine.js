@@ -1645,9 +1645,11 @@
 
       if (spellId === 'misseis_magicos') {
         const missiles = Math.min(5, Math.max(1, char.level));
-        let totalDmg = 0;
-        for (let i = 0; i < missiles; i++) totalDmg += global.DnD35.rollDie(4) + 1;
+        let rolledSum = 0;
+        for (let i = 0; i < missiles; i++) rolledSum += global.DnD35.rollDie(4);
+        const totalDmg = rolledSum + missiles;
         m.hp -= totalDmg;
+        logDirectDamageRoll({ label: 'Mísseis Mágicos', count: missiles, die: 4, rolled: rolledSum, bonus: missiles, total: totalDmg });
         addLog(`✨ Mísseis Mágicos (${missiles}x): ${totalDmg} de dano arcano automático!`, 'combat');
         lines.push(`Você conjura ${missiles} Mísseis Mágicos que atingem ${m.name} sem erro, causando ${totalDmg} de dano!`);
       } else if (spellId === 'armadura_arcana') {
@@ -1661,6 +1663,7 @@
           const dice = Math.min(5, Math.max(1, char.level));
           const dmg = global.DnD35.rollDice(dice, 6).total;
           m.hp -= dmg;
+          attachDamageRoll({ label: 'Dano Elétrico', count: dice, die: 6, rolled: dmg, bonus: 0, total: dmg, isCrit: false });
           lines.push(`TOQUE CHOCANTE! Raios azuis atravessam ${m.name} causando ${dmg} de dano elétrico!`);
         } else {
           lines.push(`A descarga elétrica se dissipa no ar (${roll.total} vs CA ${m.ac}).`);
@@ -1668,24 +1671,33 @@
       } else if (spellId === 'bola_de_fogo') {
         const dmg = global.DnD35.rollDice(6, 6).total;
         m.hp -= dmg;
+        logDirectDamageRoll({ label: 'Bola de Fogo', count: 6, die: 6, rolled: dmg, bonus: 0, total: dmg });
         addLog(`🔥 Bola de Fogo: ${dmg} de dano flamejante!`, 'combat');
         lines.push(`BOLA DE FOGO! Uma esfera incandescente explode sobre ${m.name} causando ${dmg} de dano!`);
       } else if (spellId === 'curar_ferimentos' || spellId === 'curar_bardo') {
         const statBonus = spellId === 'curar_bardo' ? derived.mods.cha : derived.mods.wis;
-        const heal = Math.max(5, global.DnD35.rollDie(8) + char.level + statBonus);
+        const rawHeal = global.DnD35.rollDie(8);
+        const heal = Math.max(5, rawHeal + char.level + statBonus);
         char.hp = Math.min(char.maxHp, char.hp + heal);
+        logDirectDamageRoll({ label: 'Magia de Cura', count: 1, die: 8, rolled: rawHeal, bonus: char.level + statBonus, total: heal, isHeal: true });
         addLog(`✨ Magia de Cura: +${heal} PV.`, 'success');
         lines.push(`Energia restauradora fecha suas feridas (+${heal} PV)!`);
       } else if (spellId === 'bencao' || spellId === 'inspirar_coragem') {
         c.inspired = true;
         const chip = spellId === 'inspirar_coragem' ? global.DnD35.rollDie(4) : 0;
-        if (chip > 0) m.hp -= chip;
+        if (chip > 0) {
+          m.hp -= chip;
+          logDirectDamageRoll({ label: 'Inspirar Coragem', count: 1, die: 4, rolled: chip, bonus: 0, total: chip });
+        }
         addLog('✨ Inspiração/Bênção ativa (+2 ataque e dano)!', 'success');
         lines.push(`Você recebe +2 em ataques e danos até o fim do combate${chip ? ` e abala ${m.name} (${chip} de dano)` : ''}!`);
       } else if (spellId === 'infligir_ferimentos') {
-        let dmg = global.DnD35.rollDie(8) + char.level + Math.max(0, derived.mods.wis);
+        const rawDiv = global.DnD35.rollDie(8);
+        const divBonus = char.level + Math.max(0, derived.mods.wis);
+        let dmg = rawDiv + divBonus;
         if (m.type === 'morto-vivo') dmg *= 2;
         m.hp -= dmg;
+        logDirectDamageRoll({ label: 'Luz Purificadora', count: 1, die: 8, rolled: rawDiv, bonus: divBonus, total: dmg, isCrit: m.type === 'morto-vivo' });
         addLog(`✨ Luz Purificadora: ${dmg} de dano divino!`, 'combat');
         lines.push(`Um feixe sagrado queima ${m.name} causando ${dmg} de dano divino!`);
       } else if (spellId === 'remover_doenca') {
@@ -1694,8 +1706,10 @@
         char.hp = Math.min(char.maxHp, char.hp + 4);
         lines.push(oldDis ? `Você purifica ${oldDis} do seu corpo e recupera +4 PV!` : 'Luz pura revigora seu corpo (+4 PV).');
       } else if (spellId === 'som_fantasma') {
-        const dmg = Math.max(3, global.DnD35.rollDice(2, 6).total + derived.mods.cha);
+        const rawSom = global.DnD35.rollDice(2, 6).total;
+        const dmg = Math.max(3, rawSom + derived.mods.cha);
         m.hp -= dmg;
+        logDirectDamageRoll({ label: 'Som Fantasma', count: 2, die: 6, rolled: rawSom, bonus: derived.mods.cha, total: dmg });
         lines.push(`Uma nota dissonante rasga o ar e atordoa ${m.name} causando ${dmg} de dano!`);
       }
     } else if (move === 'attack') {
@@ -1704,13 +1718,16 @@
       const roll = global.DnD35.rollCheck(atkTotalBonus, m.ac, `Ataque (${derived.weapon.name})`);
       logRoll(roll);
       if (roll.success) {
-        let dmg = Math.max(1, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + bonusInsp);
+        const rawDmg = global.DnD35.rollDie(derived.weapon.die);
+        const dmgBonus = derived.damageBonus + bonusInsp;
+        let dmg = Math.max(1, rawDmg + dmgBonus);
         if (roll.isCrit) {
           dmg *= 2;
           lines.push(`CRÍTICO! Você acerta ${m.name} (d20: 20) causando ${dmg} de dano devastador!`);
         } else {
           lines.push(`Você acerta ${m.name} (${roll.total} vs CA ${m.ac}) causando ${dmg} de dano.`);
         }
+        attachDamageRoll({ label: derived.weapon.name, count: 1, die: derived.weapon.die, rolled: rawDmg, bonus: dmgBonus, total: dmg, isCrit: roll.isCrit });
         m.hp -= dmg;
       } else {
         lines.push(`Seu golpe passa raspando (${roll.total} vs CA ${m.ac}) sem ferir ${m.name}.`);
@@ -1724,7 +1741,10 @@
         const roll = global.DnD35.rollCheck(derived.attackBonus + 2 + bonusInsp + bonusWeakness, m.ac, 'Improvisar');
         logRoll(roll);
         if (roll.success) {
-          const dmg = Math.max(2, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + 2);
+          const rawDmg = global.DnD35.rollDie(derived.weapon.die);
+          const dmgBonus = derived.damageBonus + 2;
+          const dmg = Math.max(2, rawDmg + dmgBonus);
+          attachDamageRoll({ label: 'Improvisar', count: 1, die: derived.weapon.die, rolled: rawDmg, bonus: dmgBonus, total: dmg, isCrit: false });
           m.hp -= dmg;
           lines.push(`IMPROVISO CERTEIRO! Você usa o terreno a seu favor e acerta ${m.name} causando ${dmg} de dano!`);
         } else {
@@ -1732,17 +1752,21 @@
         }
       } else if (cls.id === 'mago') {
         const missiles = Math.min(5, Math.max(1, char.level));
-        let totalDmg = 0;
+        let rolledSum = 0;
         for (let i = 0; i < missiles; i++) {
-          totalDmg += global.DnD35.rollDie(4) + 1;
+          rolledSum += global.DnD35.rollDie(4);
         }
+        const totalDmg = rolledSum + missiles;
         m.hp -= totalDmg;
+        logDirectDamageRoll({ label: 'Mísseis Mágicos', count: missiles, die: 4, rolled: rolledSum, bonus: missiles, total: totalDmg });
         addLog(`Mísseis Mágicos (${missiles}x): ${totalDmg} de dano arcano automático!`, 'combat');
         lines.push(`Você dispara ${missiles} Mísseis Mágicos que acertam automaticamente ${m.name} causando ${totalDmg} de dano arcano!`);
       } else if (cls.id === 'clerigo') {
-        const heal = Math.max(4, global.DnD35.rollDie(8) + char.level + derived.mods.wis);
+        const rawHeal = global.DnD35.rollDie(8);
+        const heal = Math.max(4, rawHeal + char.level + derived.mods.wis);
         char.hp = Math.min(char.maxHp, char.hp + heal);
         const smite = m.type === 'morto-vivo' ? global.DnD35.rollDie(8) + char.level : 0;
+        logDirectDamageRoll({ label: 'Canalizar Cura', count: 1, die: 8, rolled: rawHeal, bonus: char.level + derived.mods.wis, total: heal, isHeal: true });
         if (smite > 0) {
           m.hp -= smite;
           lines.push(`Luz Divina! Você cura +${heal} PV e queima o morto-vivo em ${smite} de dano radiante!`);
@@ -1752,8 +1776,10 @@
         addLog(`Canalizar Cura: +${heal} PV.`, 'success');
       } else if (cls.id === 'bardo') {
         c.inspired = true;
-        const dmg = Math.max(2, global.DnD35.rollDie(4) + derived.mods.cha);
+        const rawBardo = global.DnD35.rollDie(4);
+        const dmg = Math.max(2, rawBardo + derived.mods.cha);
         m.hp -= dmg;
+        logDirectDamageRoll({ label: 'Melodia de Bardo', count: 1, die: 4, rolled: rawBardo, bonus: derived.mods.cha, total: dmg });
         addLog('Inspiração de Bardo ativada (+2 ataque/dano)!', 'success');
         lines.push(`Sua melodia ressoa pela câmara! Você ganha +2 em ataques e danos até o fim do combate e desconcerta ${m.name} (${dmg} de dano).`);
       } else if (cls.id === 'ladino') {
@@ -1762,7 +1788,10 @@
         if (roll.success) {
           const sneakDice = Math.max(1, Math.ceil(char.level / 2));
           const sneak = global.DnD35.rollDice(sneakDice, 6).total;
-          const dmg = Math.max(2, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + sneak + bonusInsp);
+          const rawW = global.DnD35.rollDie(derived.weapon.die);
+          const dmgBonus = derived.damageBonus + sneak + bonusInsp;
+          const dmg = Math.max(2, rawW + dmgBonus);
+          attachDamageRoll({ label: `Furtivo (+${sneakDice}d6)`, count: 1, die: derived.weapon.die, rolled: rawW, bonus: dmgBonus, total: dmg, isCrit: false });
           m.hp -= dmg;
           lines.push(`ATAQUE FURTIVO! Você encontra uma brecha letal e causa ${dmg} de dano (+${sneak} furtivo)!`);
         } else {
@@ -1772,7 +1801,10 @@
         const roll = global.DnD35.rollCheck(derived.attackBonus + 2 + bonusInsp + bonusWeakness, m.ac, 'Tiro Preciso');
         logRoll(roll);
         if (roll.success) {
-          const dmg = Math.max(2, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + 3 + bonusInsp);
+          const rawW = global.DnD35.rollDie(derived.weapon.die);
+          const dmgBonus = derived.damageBonus + 3 + bonusInsp;
+          const dmg = Math.max(2, rawW + dmgBonus);
+          attachDamageRoll({ label: 'Tiro Preciso', count: 1, die: derived.weapon.die, rolled: rawW, bonus: dmgBonus, total: dmg, isCrit: false });
           m.hp -= dmg;
           lines.push(`TIRO PRECISO! Seu disparo certeiro atravessa a guarda de ${m.name} causando ${dmg} de dano!`);
         } else {
@@ -1783,7 +1815,10 @@
         const roll = global.DnD35.rollCheck(derived.attackBonus - 1 + bonusInsp + bonusWeakness, m.ac, 'Golpe Poderoso');
         logRoll(roll);
         if (roll.success) {
-          const dmg = Math.max(3, global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus + 5 + bonusInsp);
+          const rawW = global.DnD35.rollDie(derived.weapon.die);
+          const dmgBonus = derived.damageBonus + 5 + bonusInsp;
+          const dmg = Math.max(3, rawW + dmgBonus);
+          attachDamageRoll({ label: 'Golpe Poderoso', count: 1, die: derived.weapon.die, rolled: rawW, bonus: dmgBonus, total: dmg, isCrit: false });
           m.hp -= dmg;
           lines.push(`GOLPE PODEROSO! O impacto faz o chão vibrar e causa ${dmg} de dano brutal em ${m.name}!`);
         } else {
@@ -1792,14 +1827,20 @@
       }
     } else if (move === 'defend') {
       c.defending = true;
-      const chip = global.DnD35.rollDie(4) + Math.floor(char.level / 2);
+      const rawChip = global.DnD35.rollDie(4);
+      const chipBonus = Math.floor(char.level / 2);
+      const chip = rawChip + chipBonus;
       m.hp -= chip;
+      logDirectDamageRoll({ label: 'Contra-Golpe Defensivo', count: 1, die: 4, rolled: rawChip, bonus: chipBonus, total: chip });
       lines.push(`Você ergue sua guarda (+4 CA neste turno) e desfere um contra-golpe rápido (${chip} de dano).`);
     } else if (move === 'potion') {
       if (char.potions <= 0) return;
       char.potions -= 1;
-      const heal = global.DnD35.rollDie(8) + 3 + (char.level * 2);
+      const rawPot = global.DnD35.rollDie(8);
+      const potBonus = 3 + (char.level * 2);
+      const heal = rawPot + potBonus;
       char.hp = Math.min(char.maxHp, char.hp + heal);
+      logDirectDamageRoll({ label: 'Poção de Cura', count: 1, die: 8, rolled: rawPot, bonus: potBonus, total: heal, isHeal: true });
       addLog(`Bebeu Poção de Cura: +${heal} PV.`, 'success');
       lines.push(`Você bebe uma Poção de Cura no calor da batalha (+${heal} PV).`);
     } else if (move === 'flee') {
@@ -2844,6 +2885,29 @@
       `🎲 ${roll.label}: d20(${roll.d20}) ${global.DnD35.formatMod(roll.bonus)} = ${roll.total} vs ${roll.dc} → ${roll.success ? 'Sucesso' : 'Falha'}${critTag}`,
       roll.success ? 'roll' : 'danger'
     );
+  }
+
+  function attachDamageRoll(dmgInfo) {
+    if (!state.lastRoll) return;
+    state.lastRoll.damageRoll = dmgInfo;
+    const tag = `${dmgInfo.count || 1}d${dmgInfo.die}`;
+    const modTxt = dmgInfo.bonus ? ` ${global.DnD35.formatMod(dmgInfo.bonus)}` : '';
+    addLog(
+      `⚔ Dano (${dmgInfo.label || tag}): ${tag}(${dmgInfo.rolled})${modTxt}${dmgInfo.isCrit ? ' ×2' : ''} = ${dmgInfo.total}`,
+      'combat'
+    );
+  }
+
+  function logDirectDamageRoll(dmgInfo) {
+    state.lastRoll = {
+      id: Date.now() + Math.random(),
+      directDamageOnly: true,
+      label: dmgInfo.label || 'Rolagem de Dano',
+      success: true,
+      isCrit: !!dmgInfo.isCrit,
+      isFumble: false,
+      damageRoll: dmgInfo
+    };
   }
 
   function advanceCombatTurnIfNeeded() {

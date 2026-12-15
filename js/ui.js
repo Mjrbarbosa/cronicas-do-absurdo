@@ -33,6 +33,9 @@
       'sceneBadge', 'sceneCoords', 'sceneTitle', 'roomSketch', 'monsterBox', 'monsterName',
       'monsterStats', 'monsterHpBar', 'combatTurnBanner', 'sceneNarrative', 'chronicleDetails', 'chronicleSummary', 'chronicleText', 'sceneHint', 'choiceCards',
       'diceTray', 'diceVisual', 'diceNumber', 'diceLabel', 'diceMath', 'diceVerdict',
+      'btnToggleDiceOverlay', 'diceOverlay', 'diceStageCard', 'diceStageLabel', 'diceStageDie',
+      'diceStageNumber', 'diceStageBreakdown', 'diceStageVerdict',
+      'diceStageDmgDie', 'diceStageDmgType', 'diceStageDmgNumber', 'diceStageDmgBreakdown',
       'mapTitle', 'mapViewport', 'mapGrid', 'gameLog',
       'treeModal', 'treeBackdrop', 'btnCloseTree', 'btnResetLineage',
       'treeFamilySubtitle', 'treeContainer',
@@ -499,11 +502,257 @@
       .replace(/>/g, '&gt;');
   }
 
+  const DICE_OVERLAY_KEY = 'cronicas_dice_overlay_v1';
+  let diceOverlayEnabled = true;
+  let diceOverlayTimeout = null;
+  let diceOverlayAutoClose = null;
+  let diceAudioCtx = null;
+
+  function loadDiceOverlayPref() {
+    try {
+      const saved = localStorage.getItem(DICE_OVERLAY_KEY);
+      if (saved === '0') diceOverlayEnabled = false;
+    } catch (e) { /* noop */ }
+    updateDiceOverlayToggleBtn();
+  }
+
+  function updateDiceOverlayToggleBtn() {
+    if (!els.btnToggleDiceOverlay) return;
+    els.btnToggleDiceOverlay.textContent = diceOverlayEnabled
+      ? '🎲 Dados na Tela: ON'
+      : '🎲 Dados na Tela: OFF';
+    els.btnToggleDiceOverlay.classList.toggle('btn-primary', diceOverlayEnabled);
+    els.btnToggleDiceOverlay.classList.toggle('btn-secondary', !diceOverlayEnabled);
+  }
+
+  function toggleDiceOverlayPref() {
+    diceOverlayEnabled = !diceOverlayEnabled;
+    try { localStorage.setItem(DICE_OVERLAY_KEY, diceOverlayEnabled ? '1' : '0'); } catch (e) { /* noop */ }
+    updateDiceOverlayToggleBtn();
+  }
+
+  function getDiceAudioCtx() {
+    if (diceAudioCtx) return diceAudioCtx;
+    const AudioCtx = global.AudioContext || global.webkitAudioContext;
+    if (!AudioCtx) return null;
+    try {
+      diceAudioCtx = new AudioCtx();
+    } catch (e) {
+      return null;
+    }
+    return diceAudioCtx;
+  }
+
+  function playDiceClack(delaySec, freq, gainPeak) {
+    const ctx = getDiceAudioCtx();
+    if (!ctx) return;
+    try {
+      if (ctx.state === 'suspended') ctx.resume();
+      const t = ctx.currentTime + delaySec;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(80, freq * 0.42), t + 0.045);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(gainPeak, t + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.06);
+    } catch (e) { /* noop */ }
+  }
+
+  function playDiceRollSound() {
+    // 4 quiques curtos imitando dado de marfim/madeira rolando na mesa
+    playDiceClack(0.00, 520, 0.08);
+    playDiceClack(0.11, 430, 0.065);
+    playDiceClack(0.24, 380, 0.055);
+    playDiceClack(0.39, 310, 0.045);
+  }
+
+  function playDiceLandSound(roll) {
+    if (roll.isCrit) {
+      playDiceClack(0.00, 660, 0.09);
+      playDiceClack(0.08, 880, 0.09);
+    } else if (roll.isFumble) {
+      playDiceClack(0.00, 190, 0.09);
+      playDiceClack(0.10, 140, 0.08);
+    } else if (roll.success) {
+      playDiceClack(0.00, 540, 0.07);
+    } else {
+      playDiceClack(0.00, 240, 0.07);
+    }
+  }
+
+  function closeDiceOverlay() {
+    if (diceOverlayTimeout) { clearTimeout(diceOverlayTimeout); diceOverlayTimeout = null; }
+    if (diceOverlayAutoClose) { clearTimeout(diceOverlayAutoClose); diceOverlayAutoClose = null; }
+    if (els.diceOverlay) els.diceOverlay.classList.add('hidden');
+  }
+
+  function animateDamageDieStage(dmgRoll, onDone) {
+    if (!dmgRoll || !els.diceStageDmgDie) {
+      if (onDone) onDone();
+      return;
+    }
+    const dieTag = `${dmgRoll.count || 1}d${dmgRoll.die}`;
+    els.diceStageDmgDie.classList.remove('hidden', 'rolling', 'landed');
+    void els.diceStageDmgDie.offsetWidth;
+    els.diceStageDmgDie.classList.add('rolling');
+    els.diceStageDmgType.textContent = dieTag;
+    els.diceStageDmgBreakdown.classList.remove('hidden');
+    els.diceStageDmgBreakdown.textContent = dmgRoll.isHeal
+      ? `Rolando cura (${dieTag})...`
+      : `Rolando dano (${dieTag})...`;
+    playDiceRollSound();
+
+    const maxFace = Math.max(2, (dmgRoll.count || 1) * (dmgRoll.die || 6));
+    const minFace = Math.max(1, dmgRoll.count || 1);
+    const dmgSteps = [45, 55, 68, 85, 110];
+    let idx = 0;
+
+    function runDmgStep() {
+      if (idx < dmgSteps.length) {
+        const fake = Math.floor(Math.random() * (maxFace - minFace + 1)) + minFace;
+        els.diceStageDmgNumber.textContent = String(fake);
+        diceOverlayTimeout = setTimeout(runDmgStep, dmgSteps[idx++]);
+        return;
+      }
+      els.diceStageDmgDie.classList.remove('rolling');
+      els.diceStageDmgDie.classList.add('landed');
+      els.diceStageDmgNumber.textContent = String(dmgRoll.rolled);
+      playDiceLandSound({ success: true, isCrit: !!dmgRoll.isCrit, isFumble: false });
+
+      const modHtml = dmgRoll.bonus
+        ? `<span>${global.DnD35.formatMod(dmgRoll.bonus)}</span>`
+        : '';
+      const critHtml = dmgRoll.isCrit ? '<span>×2</span>' : '';
+      const pillClass = dmgRoll.isHeal ? 'heal' : 'dmg';
+      const unitLabel = dmgRoll.isHeal ? 'PV CURADOS' : 'DE DANO';
+      els.diceStageDmgBreakdown.innerHTML = `
+        <span class="dice-pill">${dieTag}: ${dmgRoll.rolled}</span>
+        ${modHtml}${critHtml}
+        <span class="dice-pill ${pillClass}">= ${dmgRoll.total} ${unitLabel}</span>
+      `;
+      if (onDone) onDone();
+    }
+
+    runDmgStep();
+  }
+
+  function showDiceOverlay(roll) {
+    if (!diceOverlayEnabled || !els.diceOverlay || !els.diceStageCard) return;
+    closeDiceOverlay();
+
+    els.diceOverlay.classList.remove('hidden');
+    els.diceStageCard.classList.remove('state-success', 'state-fail', 'state-crit');
+    els.diceStageDmgDie.classList.add('hidden');
+    els.diceStageDmgBreakdown.classList.add('hidden');
+    els.diceStageDmgBreakdown.textContent = '';
+
+    // Caso 1: Magia / cura / contra-golpe direto (sem d20, só dado de dano/cura!)
+    if (roll.directDamageOnly && roll.damageRoll) {
+      els.diceStageDie.classList.add('hidden');
+      els.diceStageLabel.textContent = roll.label || 'Rolagem de Dano';
+      els.diceStageBreakdown.textContent = roll.damageRoll.isHeal ? 'Efeito restaurador na mesa' : 'Acerto automático na mesa';
+      els.diceStageVerdict.textContent = '';
+      animateDamageDieStage(roll.damageRoll, () => {
+        els.diceStageCard.classList.add(roll.damageRoll.isCrit ? 'state-crit' : 'state-success');
+        els.diceStageVerdict.textContent = roll.damageRoll.isHeal
+          ? `💚 +${roll.damageRoll.total} PV RECUPERADOS!`
+          : `⚔ ${roll.damageRoll.total} DE DANO!`;
+        diceOverlayAutoClose = setTimeout(closeDiceOverlay, 1300);
+      });
+      return;
+    }
+
+    // Caso 2: Rolagem d20 (com dado de dano encadeado se acertar ataque!)
+    els.diceStageDie.classList.remove('hidden', 'rolling', 'landed', 'fumble');
+    void els.diceStageDie.offsetWidth;
+    els.diceStageDie.classList.add('rolling');
+
+    els.diceStageLabel.textContent = roll.label || 'Rolagem d20';
+    els.diceStageBreakdown.textContent = 'Rolando 1d20 na mesa...';
+    els.diceStageVerdict.textContent = '';
+    playDiceRollSound();
+
+    const steps = [45, 52, 60, 74, 92, 115];
+    let stepIdx = 0;
+
+    function runStep() {
+      if (stepIdx < steps.length) {
+        els.diceStageNumber.textContent = String(Math.floor(Math.random() * 20) + 1);
+        const wait = steps[stepIdx++];
+        diceOverlayTimeout = setTimeout(runStep, wait);
+        return;
+      }
+
+      // d20 pousou!
+      els.diceStageDie.classList.remove('rolling');
+      els.diceStageDie.classList.add(roll.isFumble ? 'fumble' : 'landed');
+      els.diceStageNumber.textContent = String(roll.d20);
+      playDiceLandSound(roll);
+
+      const modStr = global.DnD35.formatMod(roll.bonus);
+      els.diceStageBreakdown.innerHTML = `
+        <span class="dice-pill">d20: ${roll.d20}</span>
+        <span>${modStr}</span>
+        <span class="dice-pill total">= ${roll.total}</span>
+        <span>vs</span>
+        <span class="dice-pill">CD ${roll.dc}</span>
+      `;
+
+      if (roll.isCrit) {
+        els.diceStageVerdict.textContent = '✦ CRÍTICO NATURAL (20)!';
+        els.diceStageCard.classList.add('state-crit');
+      } else if (roll.isFumble) {
+        els.diceStageVerdict.textContent = '✖ FALHA CRÍTICA (1)!';
+        els.diceStageCard.classList.add('state-fail');
+      } else if (roll.success) {
+        els.diceStageVerdict.textContent = '✓ SUCESSO!';
+        els.diceStageCard.classList.add('state-success');
+      } else {
+        els.diceStageVerdict.textContent = '✖ FALHA';
+        els.diceStageCard.classList.add('state-fail');
+      }
+
+      // Se houve dado de dano nesse ataque, rola o dado de dano logo em seguida!
+      if (roll.damageRoll) {
+        diceOverlayTimeout = setTimeout(() => {
+          animateDamageDieStage(roll.damageRoll, () => {
+            diceOverlayAutoClose = setTimeout(closeDiceOverlay, roll.isCrit ? 1600 : 1350);
+          });
+        }, 320);
+      } else {
+        diceOverlayAutoClose = setTimeout(closeDiceOverlay, roll.isCrit || roll.isFumble ? 1500 : 1150);
+      }
+    }
+
+    runStep();
+  }
+
   function renderDiceTray() {
     const roll = global.GameEngine.state.lastRoll;
     if (!roll || !els.diceTray) return;
     if (roll.id === lastAnimatedRollId) return;
     lastAnimatedRollId = roll.id;
+
+    // Exibe a animação imersiva centralizada na mesa (desktop e celular)
+    showDiceOverlay(roll);
+
+    if (roll.directDamageOnly && roll.damageRoll) {
+      const dr = roll.damageRoll;
+      const tag = `${dr.count || 1}d${dr.die}`;
+      els.diceTray.classList.remove('hidden', 'result-success', 'result-fail', 'result-crit');
+      els.diceTray.classList.add(dr.isCrit ? 'result-crit' : 'result-success');
+      els.diceLabel.textContent = roll.label || 'Rolagem';
+      els.diceNumber.textContent = String(dr.total);
+      els.diceMath.textContent = `${tag} (${dr.rolled})${dr.bonus ? ' ' + global.DnD35.formatMod(dr.bonus) : ''} = ${dr.total}`;
+      els.diceVerdict.textContent = dr.isHeal ? `💚 +${dr.total} PV` : `⚔ ${dr.total} DANO`;
+      return;
+    }
 
     els.diceTray.classList.remove('hidden', 'result-success', 'result-fail', 'result-crit');
     els.diceVisual.classList.remove('rolling', 'landed');
@@ -525,7 +774,8 @@
         els.diceVisual.classList.remove('rolling');
         els.diceVisual.classList.add('landed');
         els.diceNumber.textContent = String(roll.d20);
-        els.diceMath.textContent = `d20 (${roll.d20}) ${global.DnD35.formatMod(roll.bonus)} = ${roll.total}  vs  ${roll.dc}`;
+        const dmgSuffix = roll.damageRoll ? ` • ⚔ ${roll.damageRoll.total} dano` : '';
+        els.diceMath.textContent = `d20 (${roll.d20}) ${global.DnD35.formatMod(roll.bonus)} = ${roll.total} vs ${roll.dc}${dmgSuffix}`;
         if (roll.isCrit) {
           els.diceVerdict.textContent = '✦ CRÍTICO NATURAL (20)!';
           els.diceTray.classList.add('result-crit');
@@ -1717,6 +1967,14 @@
       }
     });
 
+    if (els.btnToggleDiceOverlay) {
+      els.btnToggleDiceOverlay.addEventListener('click', toggleDiceOverlayPref);
+    }
+    if (els.diceOverlay) {
+      els.diceOverlay.addEventListener('click', closeDiceOverlay);
+    }
+    loadDiceOverlayPref();
+
     els.btnOpenRanking.addEventListener('click', () => { closeSettingsModal(); openRankingModal(); });
     els.btnCloseRanking.addEventListener('click', closeRankingModal);
     els.rankingBackdrop.addEventListener('click', closeRankingModal);
@@ -1736,6 +1994,13 @@
 
     // Navegação por teclado (WASD / Setas) no mapa
     document.addEventListener('keydown', e => {
+      if (els.diceOverlay && !els.diceOverlay.classList.contains('hidden')) {
+        if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          closeDiceOverlay();
+        }
+        return;
+      }
       if (els.settingsModal && !els.settingsModal.classList.contains('hidden')) {
         if (e.key === 'Escape') closeSettingsModal();
         return;
