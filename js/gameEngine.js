@@ -403,13 +403,12 @@
         action: { type: 'village_activity', activity: 'inn' }
       },
       {
-        id: 'village_buy_kit',
+        id: 'village_shop',
         kind: 'gold',
-        tag: `Mercado • 12 PO (Você tem ${char.gold} PO)`,
-        title: 'Comprar Kit de Viagem',
-        desc: 'Compra +2 Rações de Viagem e +2 Tochas para enfrentar biomas longos e cavernas escuras.',
-        disabled: char.gold < 12,
-        action: { type: 'village_activity', activity: 'buy_kit' }
+        tag: `Forja & Mercado • Você tem ${char.gold} PO`,
+        title: 'Forja & Loja da Vila',
+        desc: 'Melhore sua arma (+Ataque/Dano) e armadura (+CA), compre Poções de Cura ou Kit de Viagem.',
+        action: { type: 'village_activity', activity: 'open_shop' }
       },
       {
         id: 'village_side_contract',
@@ -436,11 +435,223 @@
     }
   }
 
+  function formatUpgradedItemName(baseName, levelNum) {
+    const clean = String(baseName || 'Item').replace(/\s*\+\d+$/, '').trim();
+    return levelNum > 0 ? `${clean} +${levelNum}` : clean;
+  }
+
+  function getWeaponUpgradeSpec(char) {
+    if (!char.equippedWeapon || char.equippedWeapon.name === 'Mãos Nuas') {
+      return {
+        isStarter: true,
+        cost: 25,
+        maxed: false,
+        title: 'Forjar Espada Curta (1d6)',
+        tag: `Forja • 25 PO (Você tem ${char.gold} PO)`,
+        desc: 'Substitui Mãos Nuas por uma Espada Curta balanceada (dano 1d6). Excelente primeiro passo!'
+      };
+    }
+    const curBonus = char.equippedWeapon.bonus || 0;
+    const maxBonus = Math.min(5, Math.max(1, (char.level || 0) + 1));
+    const costs = [35, 70, 120, 180, 260];
+    const cost = costs[Math.min(curBonus, costs.length - 1)];
+    const maxed = curBonus >= maxBonus;
+    const nextBonus = curBonus + 1;
+    return {
+      isStarter: false,
+      cost,
+      maxed,
+      maxBonus,
+      nextBonus,
+      title: maxed
+        ? `Arma no Limite (${char.equippedWeapon.name})`
+        : `Afiar ${char.equippedWeapon.name} → +${nextBonus}`,
+      tag: maxed
+        ? `Limite do Nível ${char.level} (máx +${maxBonus})`
+        : `Forja • ${cost} PO (Você tem ${char.gold} PO)`,
+      desc: maxed
+        ? (maxBonus < 5
+          ? `Suba para o Nível ${(char.level || 0) + 1} para destravar melhorias até +${maxBonus + 1} na forja.`
+          : 'Sua arma atingiu o ápice lendário de forja (+5 Ataque/Dano)!')
+        : `Melhora sua arma atual para +${nextBonus} de Ataque e Dano permanentes (1d${char.equippedWeapon.die} +${nextBonus}).`
+    };
+  }
+
+  function getArmorUpgradeSpec(char) {
+    if (!char.equippedArmor || char.equippedArmor.name === 'Roupas Comuns' || (char.equippedArmor.acBonus || 0) === 0) {
+      return {
+        isStarter: true,
+        cost: 25,
+        maxed: false,
+        title: 'Forjar Armadura de Couro (+2 CA)',
+        tag: `Armeiro • 25 PO (Você tem ${char.gold} PO)`,
+        desc: 'Substitui Roupas Comuns por Armadura de Couro reforçado (+2 CA permanente).'
+      };
+    }
+    const curUp = char.equippedArmor.upgradeCount || 0;
+    const maxUp = Math.min(4, Math.max(1, Math.floor((char.level || 0) / 2) + 1));
+    const costs = [40, 80, 135, 200];
+    const cost = costs[Math.min(curUp, costs.length - 1)];
+    const maxed = curUp >= maxUp;
+    const nextUp = curUp + 1;
+    const nextAc = (char.equippedArmor.acBonus || 0) + 1;
+    return {
+      isStarter: false,
+      cost,
+      maxed,
+      maxUp,
+      nextUp,
+      nextAc,
+      title: maxed
+        ? `Armadura no Limite (${char.equippedArmor.name})`
+        : `Reforçar ${char.equippedArmor.name} → +${nextAc} CA`,
+      tag: maxed
+        ? `Limite do Nível ${char.level} (máx +${maxUp} reforços)`
+        : `Armeiro • ${cost} PO (Você tem ${char.gold} PO)`,
+      desc: maxed
+        ? (maxUp < 4
+          ? `Evolua de nível para destravar novos reforços de armadura na forja.`
+          : 'Sua armadura atingiu o reforço máximo da forja!')
+        : `Adiciona placas e costuras reforçadas (+1 CA permanente, passando para +${nextAc} CA).`
+    };
+  }
+
+  function openVillageShop(introNote) {
+    const char = state.character;
+    if (!char) return;
+    state.mode = 'village';
+    const wSpec = getWeaponUpgradeSpec(char);
+    const aSpec = getArmorUpgradeSpec(char);
+
+    const cards = [
+      {
+        id: 'shop_upgrade_weapon',
+        kind: 'combat',
+        tag: wSpec.tag,
+        title: wSpec.title,
+        desc: wSpec.desc,
+        disabled: wSpec.maxed || char.gold < wSpec.cost,
+        action: { type: 'village_activity', activity: 'upgrade_weapon' }
+      },
+      {
+        id: 'shop_upgrade_armor',
+        kind: 'safe',
+        tag: aSpec.tag,
+        title: aSpec.title,
+        desc: aSpec.desc,
+        disabled: aSpec.maxed || char.gold < aSpec.cost,
+        action: { type: 'village_activity', activity: 'upgrade_armor' }
+      },
+      {
+        id: 'shop_buy_potion',
+        kind: 'heal',
+        tag: `Boticário • 20 PO (Você tem ${char.gold} PO)`,
+        title: 'Comprar Poção de Cura',
+        desc: `Restaura 1d8 + ${3 + (char.level || 0) * 2} PV (escala com seu nível) em combate ou na exploração.`,
+        disabled: char.gold < 20,
+        action: { type: 'village_activity', activity: 'buy_potion' }
+      },
+      {
+        id: 'shop_buy_kit',
+        kind: 'gold',
+        tag: `Mercado • 12 PO (Você tem ${char.gold} PO)`,
+        title: 'Comprar Kit de Viagem',
+        desc: 'Compra +2 Rações de Viagem e +2 Tochas para enfrentar biomas longos, florestas à noite e cavernas.',
+        disabled: char.gold < 12,
+        action: { type: 'village_activity', activity: 'buy_kit' }
+      },
+      {
+        id: 'shop_back_village',
+        kind: 'story',
+        tag: 'Vila de Pedralva',
+        title: '← Voltar à Praça da Vila',
+        desc: 'Retorna à praça principal para descansar na estalagem, trabalhar ou partir para o próximo capítulo.',
+        action: { type: 'village_activity', activity: 'close_shop' }
+      }
+    ];
+
+    const curW = char.equippedWeapon ? `${char.equippedWeapon.name} (1d${char.equippedWeapon.die}${char.equippedWeapon.bonus ? ' +' + char.equippedWeapon.bonus : ''})` : 'Mãos Nuas (1d4)';
+    const curA = char.equippedArmor ? `${char.equippedArmor.name} (+${char.equippedArmor.acBonus} CA)` : 'Roupas Comuns (+0 CA)';
+
+    state.currentScene = {
+      badge: `Forja & Loja • ${char.gold} PO`,
+      badgeType: 'safe',
+      title: 'Forja & Mercado de Pedralva',
+      narrative: `${introNote ? introNote + '\n\n' : ''}O ferreiro bate o martelo na bigorna enquanto o boticário organiza frascos vermelhos na prateleira.\n\n**Equipamento atual:** ${curW} • ${curA} • **Ouro:** ${char.gold} PO.`,
+      hint: 'Invista seu ouro para melhorar arma e armadura ou estocar suprimentos antes da próxima expedição.',
+      locked: true,
+      cards
+    };
+
+    if (global.Multiplayer && global.Multiplayer.state.active && global.Multiplayer.state.role === 'host') {
+      global.Multiplayer.broadcastState();
+    }
+  }
+
   function resolveVillageActivity(activity) {
     const char = state.character;
     if (!char || state.mode !== 'village') return;
     const derived = global.DnD35.getDerivedStats(char);
     if (!char.stats) char.stats = { roomsExplored: 1, monstersDefeated: 0, themesVisited: [], notableFoes: [], campaignChapter: 0, campaignCycle: 1, activitiesDone: 0 };
+
+    if (activity === 'open_shop') {
+      openVillageShop();
+      return;
+    }
+
+    if (activity === 'close_shop') {
+      openVillageHub();
+      return;
+    }
+
+    if (activity === 'upgrade_weapon') {
+      const spec = getWeaponUpgradeSpec(char);
+      if (spec.maxed || char.gold < spec.cost) return;
+      char.gold -= spec.cost;
+      if (spec.isStarter) {
+        char.equippedWeapon = { name: 'Espada Curta', die: 6, ability: 'str', bonus: 0, tier: 1 };
+        addLog(`⚒ Forjou Espada Curta (1d6) na Vila por ${spec.cost} PO!`, 'success');
+        global.LineageSystem.upsertMember(state.lineage, char);
+        openVillageShop(`O ferreiro entrega uma **Espada Curta (1d6)** recém-temperada por ${spec.cost} PO!`);
+      } else {
+        char.equippedWeapon.bonus = spec.nextBonus;
+        char.equippedWeapon.name = formatUpgradedItemName(char.equippedWeapon.name, spec.nextBonus);
+        addLog(`⚒ Melhorou arma na Forja: ${char.equippedWeapon.name} (-${spec.cost} PO).`, 'success');
+        global.LineageSystem.upsertMember(state.lineage, char);
+        openVillageShop(`Faíscas iluminam a oficina! Sua arma foi reforjada para **${char.equippedWeapon.name}** (+${spec.nextBonus} Ataque e Dano).`);
+      }
+      return;
+    }
+
+    if (activity === 'upgrade_armor') {
+      const spec = getArmorUpgradeSpec(char);
+      if (spec.maxed || char.gold < spec.cost) return;
+      char.gold -= spec.cost;
+      if (spec.isStarter) {
+        char.equippedArmor = { name: 'Armadura de Couro', acBonus: 2, tier: 1, upgradeCount: 0 };
+        addLog(`🛡 Comprou Armadura de Couro (+2 CA) na Vila por ${spec.cost} PO!`, 'success');
+        global.LineageSystem.upsertMember(state.lineage, char);
+        openVillageShop(`Você veste uma **Armadura de Couro (+2 CA)** sob medida por ${spec.cost} PO!`);
+      } else {
+        char.equippedArmor.acBonus = spec.nextAc;
+        char.equippedArmor.upgradeCount = spec.nextUp;
+        char.equippedArmor.name = formatUpgradedItemName(char.equippedArmor.name, spec.nextUp);
+        addLog(`🛡 Reforçou armadura na Forja: ${char.equippedArmor.name} (+${spec.nextAc} CA, -${spec.cost} PO).`, 'success');
+        global.LineageSystem.upsertMember(state.lineage, char);
+        openVillageShop(`Placas e fivelas reforçadas! Sua defesa agora é **${char.equippedArmor.name}** (+${spec.nextAc} CA).`);
+      }
+      return;
+    }
+
+    if (activity === 'buy_potion') {
+      if (char.gold < 20) return;
+      char.gold -= 20;
+      char.potions = (char.potions || 0) + 1;
+      addLog('🧪 Comprou Poção de Cura no Boticário da Vila (-20 PO).', 'success');
+      global.LineageSystem.upsertMember(state.lineage, char);
+      openVillageShop('Você guarda +1 Poção de Cura fresca na mochila (-20 PO).');
+      return;
+    }
 
     if (activity === 'buy_kit') {
       if (char.gold < 12) return;
@@ -448,7 +659,8 @@
       char.rations = (char.rations || 0) + 2;
       char.torches = (char.torches || 0) + 2;
       addLog('🛒 Comprou Kit de Viagem na Vila (+2 Rações e +2 Tochas por 12 PO).', 'success');
-      openVillageHub('Você abastece sua mochila no mercado da vila com +2 Rações e +2 Tochas.');
+      global.LineageSystem.upsertMember(state.lineage, char);
+      openVillageShop('Você abastece sua mochila no mercado da vila com +2 Rações e +2 Tochas (-12 PO).');
       return;
     }
 
@@ -485,18 +697,23 @@
       char.energy = Math.max(20, (char.energy ?? 100) - 8);
       const roll = global.DnD35.rollCheck(derived.skills.sobrevivencia || 0, 10, 'Caçar & Coletar (Sobrevivência)');
       logRoll(roll);
-      char.skillRanks.sobrevivencia = (char.skillRanks.sobrevivencia || 0) + 1;
+      const maxVillageSkill = Math.max(4, (char.level || 0) + 3);
+      const gainedSkill = (char.skillRanks.sobrevivencia || 0) < maxVillageSkill;
+      if (gainedSkill) {
+        char.skillRanks.sobrevivencia = (char.skillRanks.sobrevivencia || 0) + 1;
+      }
+      const skillText = gainedSkill ? ' e absorveu +1 em Sobrevivência' : ` (Sobrevivência já no teto +${maxVillageSkill} do seu nível)`;
       let note = '';
       if (roll.success) {
         char.rations = (char.rations || 0) + 2;
         const foundPot = Math.random() < 0.45 ? 1 : 0;
         if (foundPot) char.potions += 1;
         const lvlMsg = grantXp(65);
-        note = `Sua caçada na borda da mata foi um sucesso! Você voltou com +2 Rações${foundPot ? ', +1 Poção de ervas' : ''}, +65 XP e absorveu +1 em Sobrevivência.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+        note = `Sua caçada na borda da mata foi um sucesso! Você voltou com +2 Rações${foundPot ? ', +1 Poção de ervas' : ''}, +65 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
       } else {
         char.rations = (char.rations || 0) + 1;
         const lvlMsg = grantXp(35);
-        note = `A caça foi arisca, mas você ainda voltou com +1 Ração, +35 XP e absorveu +1 em Sobrevivência.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+        note = `A caça foi arisca, mas você ainda voltou com +1 Ração, +35 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
       }
       recordStoryBeat(`Cumpriu uma jornada de caça nos arredores da Vila de Pedralva.`);
       global.LineageSystem.upsertMember(state.lineage, char);
@@ -514,14 +731,19 @@
       const skKey = useStr ? 'atletismo' : 'diplomacia';
       const roll = global.DnD35.rollCheck(derived.skills[skKey] || 0, 10, useStr ? 'Trabalho na Forja (Atletismo)' : 'Comércio na Praça (Diplomacia)');
       logRoll(roll);
-      char.skillRanks[skKey] = (char.skillRanks[skKey] || 0) + 1;
+      const maxVillageSkill = Math.max(4, (char.level || 0) + 3);
+      const gainedSkill = (char.skillRanks[skKey] || 0) < maxVillageSkill;
+      if (gainedSkill) {
+        char.skillRanks[skKey] = (char.skillRanks[skKey] || 0) + 1;
+      }
       const wage = roll.success ? (22 + global.DnD35.rollDie(12)) : (12 + global.DnD35.rollDie(8));
       char.gold += wage;
       const gotTorch = roll.success && Math.random() < 0.5 ? 1 : 0;
       if (gotTorch) char.torches = (char.torches || 0) + 1;
       const lvlMsg = grantXp(roll.success ? 60 : 35);
       const skLabel = global.DnD35.SKILLS[skKey].name;
-      const note = `Você trabalhou duro na vila e recebeu +${wage} PO${gotTorch ? ', +1 Tocha' : ''}, +${roll.success ? 60 : 35} XP e absorveu +1 em ${skLabel}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+      const skillText = gainedSkill ? ` e absorveu +1 em ${skLabel}` : ` (${skLabel} já no teto +${maxVillageSkill} do seu nível)`;
+      const note = `Você trabalhou duro na vila e recebeu +${wage} PO${gotTorch ? ', +1 Tocha' : ''}, +${roll.success ? 60 : 35} XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
       recordStoryBeat(`Trabalhou na Vila de Pedralva aprimorando ${skLabel}.`);
       global.LineageSystem.upsertMember(state.lineage, char);
       if (state.pendingAwakening) {
@@ -2194,7 +2416,7 @@
       triggerDeath(`Velhice honrada aos ${char.age} anos retornando vitorioso para a Vila de Pedralva`);
       return;
     }
-    openVillageHub(`Você retorna vitorioso(a) à Vila de Pedralva após ${years} ano(s) de jornada! Os moradores comemoram seus feitos e o próximo capítulo da história linear já foi destravado.`);
+    openVillageHub(`Você retorna vitorioso(a) à Vila de Pedralva após ${years} ano(s) de jornada! Passe na **Forja & Loja da Vila** para melhorar sua arma/armadura e reabastecer poções, rações e tochas antes do próximo capítulo.`);
   }
 
   function grantXp(amount) {
@@ -2511,28 +2733,55 @@
       return {};
     }
 
-    // Aplica efeitos dos eventos contínuos de Vida Comum (incluindo absorção de perícias!)
+    // Aplica efeitos dos eventos contínuos de Vida Comum com teto nivelado (evita acúmulo infinito apenas envelhecendo)
     if (choice.years) {
       const fluidYears = Math.max(2, Math.round(choice.years * 0.6));
       char.age += fluidYears;
-      if (choice.goldDelta) char.gold += choice.goldDelta;
-      if (choice.potions) char.potions += choice.potions;
-      if (choice.rations) char.rations += choice.rations;
-      if (choice.torches) char.torches = (char.torches || 0) + choice.torches;
+
+      // Tetos equilibrados para recursos acumulados vivendo como cidadão comum
+      const MAX_ORDINARY_GOLD = 60;
+      const MAX_ORDINARY_POTIONS = 2;
+      const MAX_ORDINARY_RATIONS = 4;
+      const MAX_ORDINARY_TORCHES = 4;
+      const MAX_ORDINARY_SKILL = 4; // teto justo para Nível 0 (equivalente a veterano de vila, sem quebrar testes)
+
+      if (choice.goldDelta) {
+        if (choice.goldDelta > 0) {
+          char.gold = Math.min(MAX_ORDINARY_GOLD, (char.gold || 0) + choice.goldDelta);
+        } else {
+          char.gold = Math.max(0, (char.gold || 0) + choice.goldDelta);
+        }
+      }
+      if (choice.potions) char.potions = Math.min(MAX_ORDINARY_POTIONS, (char.potions || 0) + choice.potions);
+      if (choice.rations) char.rations = Math.min(MAX_ORDINARY_RATIONS, (char.rations || 0) + choice.rations);
+      if (choice.torches) char.torches = Math.min(MAX_ORDINARY_TORCHES, (char.torches || 0) + choice.torches);
+
       if (choice.skillBoost) {
-        char.skillRanks[choice.skillBoost] = (char.skillRanks[choice.skillBoost] || 0) + 2;
+        const curBoost = char.skillRanks[choice.skillBoost] || 0;
+        char.skillRanks[choice.skillBoost] = Math.min(MAX_ORDINARY_SKILL, curBoost + 2);
       }
 
       const absorbedNotes = [];
+      const cappedNotes = [];
       [choice.skillGain, choice.skillGain2].forEach(sg => {
         if (sg && sg.id) {
-          char.skillRanks[sg.id] = (char.skillRanks[sg.id] || 0) + (sg.amount || 1);
+          const cur = char.skillRanks[sg.id] || 0;
           const skObj = global.DnD35.SKILLS[sg.id];
-          absorbedNotes.push(`+${sg.amount || 1} ${skObj ? skObj.name : sg.id}`);
+          const skName = skObj ? skObj.name : sg.id;
+          if (cur < MAX_ORDINARY_SKILL) {
+            const nextVal = Math.min(MAX_ORDINARY_SKILL, cur + (sg.amount || 1));
+            const gained = nextVal - cur;
+            char.skillRanks[sg.id] = nextVal;
+            absorbedNotes.push(`+${gained} ${skName} (${nextVal}/${MAX_ORDINARY_SKILL})`);
+          } else {
+            cappedNotes.push(skName);
+          }
         }
       });
       if (absorbedNotes.length) {
         addLog(`📚 Com o passar dos anos, ${char.name} absorveu: ${absorbedNotes.join(', ')}.`, 'success');
+      } else if (cappedNotes.length) {
+        addLog(`📚 ${char.name} já atingiu o teto de experiência de vila (+${MAX_ORDINARY_SKILL}) em ${cappedNotes.join(', ')}.`, 'system');
       }
 
       if (choice.deed && !char.deeds.includes(choice.deed)) {
