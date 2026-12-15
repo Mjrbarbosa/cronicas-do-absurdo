@@ -156,12 +156,43 @@
       }));
   }
 
+  function scoreMemberProgress(m) {
+    if (!m) return -1;
+    const lvl = m.level || 0;
+    const chaps = m.oneshotsCompleted || 0;
+    const rooms = (m.stats && m.stats.roomsExplored) ? m.stats.roomsExplored : 0;
+    const kills = (m.stats && m.stats.monstersDefeated) ? m.stats.monstersDefeated : 0;
+    return (lvl * 100000) + (chaps * 10000) + (rooms * 100) + kills;
+  }
+
   function buildFamilyRankingSnapshot(lineage) {
     if (!lineage || !lineage.familyName) return null;
     const members = lineage.members || [];
     const dead = members.filter(m => m.status === 'dead');
     const lastDead = dead.length ? dead[dead.length - 1] : null;
     const maxGen = members.reduce((acc, m) => Math.max(acc, m.generation || 1), 1);
+
+    // Identifica o personagem da linhagem que chegou mais longe
+    let bestHero = null;
+    members.forEach(m => {
+      if (!bestHero || scoreMemberProgress(m) > scoreMemberProgress(bestHero)) {
+        bestHero = m;
+      }
+    });
+
+    const bestHeroName = bestHero
+      ? `${bestHero.name || 'Aventureiro'} ${bestHero.surname || lineage.familyName}`.trim()
+      : '';
+    const bestHeroClass = bestHero ? (bestHero.className || 'Errante') : '';
+    const bestLevel = bestHero ? (bestHero.level || 0) : 0;
+    const bestRooms = bestHero && bestHero.stats ? (bestHero.stats.roomsExplored || 1) : 1;
+    const bestChapters = bestHero ? (bestHero.oneshotsCompleted || 0) : 0;
+    const bestKiller = bestHero
+      ? (bestHero.status === 'dead'
+        ? (bestHero.causeOfDeath || 'Causa desconhecida')
+        : 'Ainda vivo')
+      : '';
+    const bestGeneration = bestHero ? (bestHero.generation || 1) : 1;
 
     return {
       familyName: lineage.familyName,
@@ -170,6 +201,13 @@
       maxGeneration: maxGen,
       totalMembers: members.length,
       lastDeathCause: lastDead ? (lastDead.causeOfDeath || '') : '',
+      bestHeroName,
+      bestHeroClass,
+      bestLevel,
+      bestRooms,
+      bestChapters,
+      bestKiller,
+      bestGeneration,
       updatedAt: new Date().toLocaleString('pt-BR')
     };
   }
@@ -192,13 +230,37 @@
     }
   }
 
+  function scoreRankingEntry(item) {
+    if (!item) return -1;
+    return ((item.bestLevel || 0) * 100000) + ((item.bestChapters || 0) * 10000) + ((item.bestRooms || 0) * 100);
+  }
+
+  function mergeBestHeroFields(prev, snap) {
+    const prevScore = scoreRankingEntry(prev);
+    const snapScore = scoreRankingEntry(snap);
+    // Se o registro atual é melhor (ou é o mesmo herói que agora morreu/avançou), atualiza os dados do campeão
+    const sameHero = prev && prev.bestHeroName && snap && snap.bestHeroName && prev.bestHeroName === snap.bestHeroName;
+    const useSnap = snap && snap.bestHeroName && (snapScore > prevScore || (sameHero && snapScore >= prevScore));
+    const src = useSnap ? snap : (prev && prev.bestHeroName ? prev : snap);
+    return {
+      bestHeroName: String((src && src.bestHeroName) || '').slice(0, 80),
+      bestHeroClass: String((src && src.bestHeroClass) || '').slice(0, 40),
+      bestLevel: Math.max(0, Math.min(100, parseInt((src && src.bestLevel) || 0, 10) || 0)),
+      bestRooms: Math.max(0, Math.min(100000, parseInt((src && src.bestRooms) || 0, 10) || 0)),
+      bestChapters: Math.max(0, Math.min(10000, parseInt((src && src.bestChapters) || 0, 10) || 0)),
+      bestKiller: String((src && src.bestKiller) || '').slice(0, 160),
+      bestGeneration: Math.max(1, Math.min(10000, parseInt((src && src.bestGeneration) || 1, 10) || 1))
+    };
+  }
+
   function mergeIntoLocalRanking(snapshot) {
     if (!snapshot || !snapshot.familyName) return loadLocalRanking();
     const list = loadLocalRanking();
     const key = snapshot.familyName.trim().toLowerCase();
     const idx = list.findIndex(item => String(item.familyName).trim().toLowerCase() === key);
     if (idx >= 0) {
-      list[idx] = {
+      const heroFields = mergeBestHeroFields(list[idx], snapshot);
+      list[idx] = Object.assign({
         familyName: snapshot.familyName,
         deaths: Math.max(list[idx].deaths || 0, snapshot.deaths),
         ordinaryFamilySize: Math.max(list[idx].ordinaryFamilySize || 0, snapshot.ordinaryFamilySize),
@@ -206,7 +268,7 @@
         totalMembers: Math.max(list[idx].totalMembers || 1, snapshot.totalMembers),
         lastDeathCause: snapshot.lastDeathCause || list[idx].lastDeathCause || '',
         updatedAt: snapshot.updatedAt
-      };
+      }, heroFields);
     } else {
       list.push(snapshot);
     }
@@ -227,7 +289,8 @@
         const ref = db.collection('rankings').doc(key);
         const existing = await ref.get();
         const prev = existing.exists ? existing.data() : {};
-        await ref.set({
+        const heroFields = mergeBestHeroFields(prev, snap);
+        await ref.set(Object.assign({
           familyName: snap.familyName.slice(0, 40),
           deaths: Math.max(prev.deaths || 0, snap.deaths || 0),
           ordinaryFamilySize: Math.max(prev.ordinaryFamilySize || 0, snap.ordinaryFamilySize || 0),
@@ -235,7 +298,7 @@
           totalMembers: Math.max(prev.totalMembers || 1, snap.totalMembers || 1),
           lastDeathCause: String(snap.lastDeathCause || prev.lastDeathCause || '').slice(0, 160),
           updatedAt: String(snap.updatedAt || '').slice(0, 40)
-        });
+        }, heroFields));
         return await fetchRankingFromFirestore(db);
       } catch (e) {
         // Fallback silencioso

@@ -1445,27 +1445,41 @@
 
     const list = await global.LineageSystem.fetchRanking(global.GameEngine.state.lineage);
 
-    const byDeaths = list
-      .filter(item => (item.deaths || 0) > 0)
-      .sort((a, b) => (b.deaths - a.deaths) || (b.maxGeneration - a.maxGeneration));
+    const byProgress = list
+      .filter(item => item.bestHeroName || (item.bestLevel || 0) > 0 || (item.bestRooms || 0) > 0)
+      .sort((a, b) =>
+        ((b.bestLevel || 0) - (a.bestLevel || 0)) ||
+        ((b.bestChapters || 0) - (a.bestChapters || 0)) ||
+        ((b.bestRooms || 0) - (a.bestRooms || 0)) ||
+        ((b.maxGeneration || 1) - (a.maxGeneration || 1))
+      );
 
     const byOrdinary = list
       .filter(item => (item.ordinaryFamilySize || 0) > 0)
       .sort((a, b) => (b.ordinaryFamilySize - a.ordinaryFamilySize) || (b.totalMembers - a.totalMembers));
 
-    if (!byDeaths.length) {
-      els.rankDeathsList.innerHTML = '<li class="muted small">Nenhuma morte registrada ainda.</li>';
+    if (!byProgress.length) {
+      els.rankDeathsList.innerHTML = '<li class="muted small">Nenhum aventureiro registrado no Hall ainda.</li>';
     } else {
-      els.rankDeathsList.innerHTML = byDeaths.slice(0, 10).map((item, idx) => `
-        <li class="ranking-item ${idx === 0 ? 'top-1' : ''}">
-          <span class="ranking-rank">#${idx + 1}</span>
-          <div class="ranking-main">
-            <strong>Casa ${item.familyName}</strong>
-            <span class="muted small">Ger. ${item.maxGeneration}${item.lastDeathCause ? ' • Última: ' + item.lastDeathCause : ''}</span>
-          </div>
-          <span class="ranking-score">${item.deaths} ☠</span>
-        </li>
-      `).join('');
+      els.rankDeathsList.innerHTML = byProgress.slice(0, 10).map((item, idx) => {
+        const heroName = escapeHtml(item.bestHeroName || `Casa ${item.familyName}`);
+        const heroClass = item.bestHeroClass ? ` • ${escapeHtml(item.bestHeroClass)}` : '';
+        const killerText = item.bestKiller
+          ? (item.bestKiller === 'Ainda vivo' ? '❤ Ainda vivo' : `☠ Morto por: ${escapeHtml(item.bestKiller)}`)
+          : (item.lastDeathCause ? `☠ ${escapeHtml(item.lastDeathCause)}` : '');
+        const chapText = (item.bestChapters || 0) > 0 ? ` • ${item.bestChapters} cap.` : '';
+        return `
+          <li class="ranking-item ${idx === 0 ? 'top-1' : ''}">
+            <span class="ranking-rank">#${idx + 1}</span>
+            <div class="ranking-main">
+              <strong>${heroName}</strong>
+              <span class="muted small">Linhagem ${escapeHtml(item.familyName)} (Ger. ${item.bestGeneration || item.maxGeneration || 1})${heroClass}</span>
+              ${killerText ? `<span class="muted small">${killerText}</span>` : ''}
+            </div>
+            <span class="ranking-score">Nv. ${item.bestLevel || 0} • ${item.bestRooms || 1} salas${chapText}</span>
+          </li>
+        `;
+      }).join('');
     }
 
     if (!byOrdinary.length) {

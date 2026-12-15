@@ -39,7 +39,7 @@ service cloud.firestore {
     //
     // Collection: rankings
     // Document ID: {familyKey} — 1..64 chars
-    // Fields (all required, no extraneous fields allowed; public leaderboard, no PII):
+    // Fields (no extraneous fields allowed; public leaderboard, no PII):
     //   - familyName:         string (required, 1..40 chars)
     //   - deaths:             int    (required, 0..100000)
     //   - ordinaryFamilySize: int    (required, 0..100000)
@@ -47,6 +47,13 @@ service cloud.firestore {
     //   - totalMembers:       int    (required, 1..100000)
     //   - lastDeathCause:     string (required, 0..160 chars)
     //   - updatedAt:          string (required, 1..40 chars)
+    //   - bestHeroName:       string (optional, 0..80 chars)
+    //   - bestHeroClass:      string (optional, 0..40 chars)
+    //   - bestLevel:          int    (optional, 0..100)
+    //   - bestRooms:          int    (optional, 0..100000)
+    //   - bestChapters:       int    (optional, 0..10000)
+    //   - bestKiller:         string (optional, 0..160 chars)
+    //   - bestGeneration:     int    (optional, 1..10000)
     //
     // Collection: presence
     // Document ID: {clientId} — 1..64 chars
@@ -85,6 +92,14 @@ service cloud.firestore {
 
     function isValidIntRange(val, minVal, maxVal) {
       return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidOptionalIntRange(data, field, minVal, maxVal) {
+      return !(field in data) || isValidIntRange(data[field], minVal, maxVal);
     }
 
     function isValidNonNegativeNumber(val) {
@@ -163,7 +178,23 @@ service cloud.firestore {
         'lastDeathCause',
         'updatedAt'
       ];
-      return hasOnlyAllowedFields(requiredFields) &&
+      let allowedFields = [
+        'familyName',
+        'deaths',
+        'ordinaryFamilySize',
+        'maxGeneration',
+        'totalMembers',
+        'lastDeathCause',
+        'updatedAt',
+        'bestHeroName',
+        'bestHeroClass',
+        'bestLevel',
+        'bestRooms',
+        'bestChapters',
+        'bestKiller',
+        'bestGeneration'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
              hasRequiredFields(requiredFields) &&
              isValidString(data.familyName, 1, 40) &&
              isValidIntRange(data.deaths, 0, 100000) &&
@@ -171,7 +202,14 @@ service cloud.firestore {
              isValidIntRange(data.maxGeneration, 1, 10000) &&
              isValidIntRange(data.totalMembers, 1, 100000) &&
              isValidString(data.lastDeathCause, 0, 160) &&
-             isValidString(data.updatedAt, 1, 40);
+             isValidString(data.updatedAt, 1, 40) &&
+             isValidOptionalString(data, 'bestHeroName', 0, 80) &&
+             isValidOptionalString(data, 'bestHeroClass', 0, 40) &&
+             isValidOptionalIntRange(data, 'bestLevel', 0, 100) &&
+             isValidOptionalIntRange(data, 'bestRooms', 0, 100000) &&
+             isValidOptionalIntRange(data, 'bestChapters', 0, 10000) &&
+             isValidOptionalString(data, 'bestKiller', 0, 160) &&
+             isValidOptionalIntRange(data, 'bestGeneration', 1, 10000);
     }
 
     function isValidPresence(data) {
