@@ -140,8 +140,9 @@
 
       state.mode = snap.mode;
       state.character = snap.character;
-      if (state.character && typeof state.character.potions === 'number' && state.character.potions > MAX_POTIONS) {
-        state.character.potions = MAX_POTIONS;
+      if (state.character && typeof state.character.potions === 'number') {
+        const cap = getMaxPotions(state.character);
+        if (state.character.potions > cap) state.character.potions = cap;
       }
       state.theme = snap.theme || null;
       state.map = snap.map || null;
@@ -388,7 +389,7 @@
         kind: 'safe',
         tag: 'Atividade • Floresta Próxima',
         title: 'Caçar & Coletar Ervas',
-        desc: 'Teste de Sobrevivência para conseguir +2 Rações, chance de Poção (máx 10) e absorver +1 Sobrevivência.',
+        desc: `Teste de Sobrevivência para conseguir +2 Rações, chance de Poção (máx ${getMaxPotions(char)} no Nv ${char.level}) e absorver +1 Sobrevivência.`,
         action: { type: 'village_activity', activity: 'hunt' }
       },
       {
@@ -445,15 +446,19 @@
     }
   }
 
-  const MAX_POTIONS = 10;
+  function getMaxPotions(char) {
+    const lvl = (char && char.level) || 0;
+    return Math.min(10, 5 + Math.floor(lvl / 2));
+  }
 
   function getVillageWorkGoldCap(char) {
     return 80 + (((char && char.level) || 0) * 40);
   }
 
   function addPotions(char, delta) {
+    const cap = getMaxPotions(char);
     const cur = char.potions || 0;
-    const next = Math.max(0, Math.min(MAX_POTIONS, cur + delta));
+    const next = Math.max(0, Math.min(cap, cur + delta));
     char.potions = next;
     return next - cur;
   }
@@ -568,14 +573,14 @@
       {
         id: 'shop_buy_potion',
         kind: 'heal',
-        tag: (char.potions || 0) >= MAX_POTIONS
-          ? `Mochila cheia (${char.potions}/${MAX_POTIONS} poções)`
-          : `Boticário • 20 PO (${char.potions || 0}/${MAX_POTIONS} na mochila)`,
-        title: (char.potions || 0) >= MAX_POTIONS ? 'Poções no Limite (10/10)' : 'Comprar Poção de Cura',
-        desc: (char.potions || 0) >= MAX_POTIONS
-          ? 'Você já carrega o máximo de 10 Poções de Cura permitido na mochila.'
+        tag: (char.potions || 0) >= getMaxPotions(char)
+          ? `Mochila cheia (${char.potions}/${getMaxPotions(char)} poções no Nv ${char.level})`
+          : `Boticário • 20 PO (${char.potions || 0}/${getMaxPotions(char)} na mochila)`,
+        title: (char.potions || 0) >= getMaxPotions(char) ? `Poções no Limite (${getMaxPotions(char)}/${getMaxPotions(char)})` : 'Comprar Poção de Cura',
+        desc: (char.potions || 0) >= getMaxPotions(char)
+          ? `No Nível ${char.level}, sua mochila suporta até ${getMaxPotions(char)} Poções de Cura (aumenta +1 a cada 2 níveis, até máx 10).`
           : `Restaura 1d8 + ${3 + (char.level || 0) * 2} PV (escala com seu nível) em combate ou na exploração.`,
-        disabled: char.gold < 20 || (char.potions || 0) >= MAX_POTIONS,
+        disabled: char.gold < 20 || (char.potions || 0) >= getMaxPotions(char),
         action: { type: 'village_activity', activity: 'buy_potion' }
       },
       {
@@ -671,12 +676,13 @@
     }
 
     if (activity === 'buy_potion') {
-      if (char.gold < 20 || (char.potions || 0) >= MAX_POTIONS) return;
+      const potCap = getMaxPotions(char);
+      if (char.gold < 20 || (char.potions || 0) >= potCap) return;
       char.gold -= 20;
       addPotions(char, 1);
-      addLog(`🧪 Comprou Poção de Cura no Boticário da Vila (-20 PO • ${char.potions}/${MAX_POTIONS}).`, 'success');
+      addLog(`🧪 Comprou Poção de Cura no Boticário da Vila (-20 PO • ${char.potions}/${potCap}).`, 'success');
       global.LineageSystem.upsertMember(state.lineage, char);
-      openVillageShop(`Você guarda +1 Poção de Cura fresca na mochila (${char.potions}/${MAX_POTIONS} • -20 PO).`);
+      openVillageShop(`Você guarda +1 Poção de Cura fresca na mochila (${char.potions}/${potCap} • -20 PO).`);
       return;
     }
 
@@ -735,7 +741,7 @@
         char.rations = (char.rations || 0) + 2;
         const foundPot = Math.random() < 0.45 ? addPotions(char, 1) : 0;
         const lvlMsg = grantXp(65);
-        note = `Sua caçada na borda da mata foi um sucesso! Você voltou com +2 Rações${foundPot ? `, +1 Poção de ervas (${char.potions}/${MAX_POTIONS})` : ''}, +65 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+        note = `Sua caçada na borda da mata foi um sucesso! Você voltou com +2 Rações${foundPot ? `, +1 Poção de ervas (${char.potions}/${getMaxPotions(char)})` : ''}, +65 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
       } else {
         char.rations = (char.rations || 0) + 1;
         const lvlMsg = grantXp(35);
@@ -1393,7 +1399,7 @@
     if (outcome.potions) {
       const addedPot = addPotions(char, outcome.potions);
       if (addedPot > 0) effects.push(`+${addedPot} Poção`);
-      else if (outcome.potions > 0) effects.push(`Poções no limite (${MAX_POTIONS}/${MAX_POTIONS})`);
+      else if (outcome.potions > 0) effects.push(`Poções no limite (${getMaxPotions(char)}/${getMaxPotions(char)})`);
     }
     if (outcome.rations) {
       char.rations = (char.rations || 0) + outcome.rations;
@@ -3008,7 +3014,7 @@
     if (outcome.potions) {
       const addedPot = addPotions(char, outcome.potions);
       if (addedPot > 0) effects.push(`+${addedPot} Poção`);
-      else if (outcome.potions > 0) effects.push(`Poções no limite (${MAX_POTIONS}/${MAX_POTIONS})`);
+      else if (outcome.potions > 0) effects.push(`Poções no limite (${getMaxPotions(char)}/${getMaxPotions(char)})`);
     }
     if (outcome.rations) {
       char.rations = (char.rations || 0) + outcome.rations;
