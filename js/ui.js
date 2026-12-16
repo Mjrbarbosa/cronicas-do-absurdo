@@ -1993,12 +1993,19 @@
       downloadMemberPrologue(action.memberId);
     } else if (action.type === 'open_heir_creation') {
       const char = eng.state.character;
-      if (action.retired && char) {
+      if (action.retired && char && char.status === 'alive') {
+        const ok = confirm(`Deseja mesmo aposentar ${char.name} ${char.surname} e passar o manto para um herdeiro?`);
+        if (!ok) return;
         char.status = 'retired';
         global.LineageSystem.upsertMember(eng.state.lineage, char);
       }
       openSetup({ isHeir: true, ancestorId: char ? char.id : null });
     } else if (action.type === 'start_ordinary_life') {
+      const char = eng.state.character;
+      if (char && char.status === 'alive' && eng.state.mode !== 'ordinary') {
+        const ok = confirm(`Iniciar uma Vida Comum vai aposentar ${char.name} ${char.surname}. Deseja continuar?`);
+        if (!ok) return;
+      }
       eng.startOrdinaryLife();
       renderAll();
     } else if (action.type === 'ordinary_choice') {
@@ -2496,6 +2503,11 @@
     if (els.settingsBackdrop) els.settingsBackdrop.addEventListener('click', closeSettingsModal);
 
     els.btnOrdinaryLife.addEventListener('click', () => {
+      const char = global.GameEngine.state.character;
+      if (char && char.status === 'alive' && global.GameEngine.state.mode !== 'setup' && global.GameEngine.state.mode !== 'ordinary') {
+        const ok = confirm(`Abrir o modo Vida Comum vai aposentar ${char.name} ${char.surname} (sua aventura atual). Deseja continuar?`);
+        if (!ok) return;
+      }
       closeSettingsModal();
       global.GameEngine.startOrdinaryLife();
       renderAll();
@@ -2767,7 +2779,7 @@
     }
   }
 
-  const APP_VERSION = 'fb51';
+  const APP_VERSION = 'fb52';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
