@@ -1,6 +1,5 @@
 {
-  "version": "fb42",
-  "maintenance": true,
-  "maintenanceMessage": "Reset geral concluído! A Taverna de Pedralva está sendo preparada para uma nova era do zero. Voltamos em instantes!",
-  "updatedAt": "2026-12-16T13:10:00-03:00"
+  "version": "fb43",
+  "maintenance": false,
+  "updatedAt": "2026-12-16T13:52:00-03:00"
 }

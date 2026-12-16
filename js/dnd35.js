@@ -284,18 +284,18 @@
     { id: 'lobo_atroz', name: 'Lobo Atroz', cr: 2, hp: 22, ac: 14, atk: 5, dmgDie: 8, dmgBonus: 2, xp: 550, type: 'fera', desc: 'Um predador ancestral de pelagem cinzenta e mandíbulas capazes de partir ferro.' },
     { id: 'gnoll', name: 'Caçador Gnoll', cr: 2, hp: 20, ac: 15, atk: 4, dmgDie: 8, dmgBonus: 2, xp: 500, type: 'humanoide', desc: 'Hiena humanoide que ri de forma gutural enquanto prepara sua alabarda.' },
     // ND 3
-    { id: 'bugbear', name: 'Emboscador Bugbear', cr: 3, hp: 28, ac: 16, atk: 6, dmgDie: 8, dmgBonus: 3, xp: 800, type: 'humanoide', desc: 'Apesar do porte gigantesco, move-se em silêncio absoluto antes do golpe.' },
-    { id: 'ogro', name: 'Ogro Errante', cr: 3, hp: 34, ac: 15, atk: 7, dmgDie: 10, dmgBonus: 4, xp: 900, type: 'gigante', desc: 'Um gigante grotesco arrastando uma clava pesada que faz o chão tremer.' },
-    { id: 'sombra', name: 'Sombra Faminta', cr: 3, hp: 25, ac: 15, atk: 5, dmgDie: 6, dmgBonus: 3, xp: 850, type: 'morto-vivo', desc: 'Silhueta incorpórea que drena o calor e a força vital de quem toca.' },
+    { id: 'bugbear', name: 'Emboscador Bugbear', cr: 3, hp: 25, ac: 16, atk: 6, dmgDie: 8, dmgBonus: 3, xp: 800, type: 'humanoide', desc: 'Apesar do porte gigantesco, move-se em silêncio absoluto antes do golpe.' },
+    { id: 'ogro', name: 'Ogro Errante', cr: 3, hp: 28, ac: 15, atk: 7, dmgDie: 10, dmgBonus: 4, xp: 900, type: 'gigante', desc: 'Um gigante grotesco arrastando uma clava pesada que faz o chão tremer.' },
+    { id: 'sombra', name: 'Sombra Faminta', cr: 3, hp: 22, ac: 15, atk: 5, dmgDie: 6, dmgBonus: 3, xp: 850, type: 'morto-vivo', desc: 'Silhueta incorpórea que drena o calor e a força vital de quem toca.' },
     // ND 4
-    { id: 'gargula', name: 'Gárgula de Pedra', cr: 4, hp: 42, ac: 17, atk: 7, dmgDie: 8, dmgBonus: 3, xp: 1200, type: 'monstro', desc: 'Estátua viva que desprende do teto com asas de granito e garras afiadas.' },
-    { id: 'urso_coruja', name: 'Urso-Coruja', cr: 4, hp: 48, ac: 16, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1300, type: 'fera', desc: 'Híbrido feroz de penas e garras enormes, conhecido por nunca recuar.' },
-    { id: 'minotauro', name: 'Minotauro do Labirinto', cr: 4, hp: 45, ac: 16, atk: 8, dmgDie: 10, dmgBonus: 4, xp: 1350, type: 'monstro', desc: 'Guardião de chifres negros que conhece cada corredor pelo faro.' },
+    { id: 'gargula', name: 'Gárgula de Pedra', cr: 4, hp: 32, ac: 17, atk: 7, dmgDie: 8, dmgBonus: 3, xp: 1200, type: 'monstro', desc: 'Estátua viva que desprende do teto com asas de granito e garras afiadas.' },
+    { id: 'urso_coruja', name: 'Urso-Coruja', cr: 4, hp: 36, ac: 16, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1300, type: 'fera', desc: 'Híbrido feroz de penas e garras enormes, conhecido por nunca recuar.' },
+    { id: 'minotauro', name: 'Minotauro do Labirinto', cr: 4, hp: 35, ac: 16, atk: 8, dmgDie: 10, dmgBonus: 4, xp: 1350, type: 'monstro', desc: 'Guardião de chifres negros que conhece cada corredor pelo faro.' },
     // ND 5+
-    { id: 'manticora', name: 'Mantícora', cr: 5, hp: 58, ac: 17, atk: 9, dmgDie: 10, dmgBonus: 4, xp: 1700, type: 'monstro', desc: 'Corpo de leão, asas de morcego e cauda repleta de espinhos venenosos.' },
-    { id: 'troll', name: 'Troll Regenerador', cr: 5, hp: 64, ac: 16, atk: 9, dmgDie: 8, dmgBonus: 5, xp: 1800, type: 'gigante', desc: 'Alto, esguio e de pele esverdeada que fecha cortes diante dos seus olhos.' },
-    { id: 'cavaleiro_morte', name: 'Cavaleiro da Cinza', cr: 6, hp: 76, ac: 19, atk: 11, dmgDie: 10, dmgBonus: 5, xp: 2400, type: 'morto-vivo', desc: 'Armadura negra vazia por dentro, onde ardem brasas de juramentos quebrados.' },
-    { id: 'dragao_jovem', name: 'Dragão Negro Jovem', cr: 7, hp: 92, ac: 20, atk: 12, dmgDie: 12, dmgBonus: 5, xp: 3200, type: 'dragao', desc: 'Escamas cor de piche e hálito ácido que corrói pedra e aço.' }
+    { id: 'manticora', name: 'Mantícora', cr: 5, hp: 42, ac: 17, atk: 9, dmgDie: 10, dmgBonus: 4, xp: 1700, type: 'monstro', desc: 'Corpo de leão, asas de morcego e cauda repleta de espinhos venenosos.' },
+    { id: 'troll', name: 'Troll Regenerador', cr: 5, hp: 45, ac: 16, atk: 9, dmgDie: 8, dmgBonus: 5, xp: 1800, type: 'gigante', desc: 'Alto, esguio e de pele esverdeada que fecha cortes diante dos seus olhos.' },
+    { id: 'cavaleiro_morte', name: 'Cavaleiro da Cinza', cr: 6, hp: 50, ac: 19, atk: 11, dmgDie: 10, dmgBonus: 5, xp: 2400, type: 'morto-vivo', desc: 'Armadura negra vazia por dentro, onde ardem brasas de juramentos quebrados.' },
+    { id: 'dragao_jovem', name: 'Dragão Negro Jovem', cr: 7, hp: 58, ac: 20, atk: 12, dmgDie: 12, dmgBonus: 5, xp: 3200, type: 'dragao', desc: 'Escamas cor de piche e hálito ácido que corrói pedra e aço.' }
   ];
 
   function rollDie(sides) {
@@ -552,12 +552,19 @@
 
   function pickMonsterForLevel(level, isBoss) {
     let targetCr;
+    let isPack = false;
     if (level === 0) {
       targetCr = isBoss ? 1 : 0;
+    } else if (isBoss) {
+      // Guardião (Chefe) aparece 1 nível acima como desafio final do andar
+      targetCr = level + 1;
+    } else if (level >= 3 && Math.random() < 0.35) {
+      // Encontro de Dupla: 2 monstros de ND menor (level - 2) em vez de 1 monstro de ND maior!
+      isPack = true;
+      targetCr = Math.max(1, level - 2);
     } else {
-      targetCr = isBoss
-        ? level + 1
-        : Math.max(1, level + (Math.random() < 0.25 ? 1 : 0) - (Math.random() < 0.25 ? 1 : 0));
+      // Encontros normais ficam entre (level - 1) e (level), nunca acima do nível do herói
+      targetCr = Math.max(1, level - (Math.random() < 0.30 ? 1 : 0));
     }
 
     const cappedCr = Math.min(7, targetCr);
@@ -568,30 +575,44 @@
     const base = candidates[Math.floor(Math.random() * candidates.length)] || MONSTERS[0];
     const monster = Object.assign({}, base);
 
-    // Escala épica para níveis 8 a 20+ (mantendo o desafio real em mapas 10x10 até 25x25!)
+    // Escala épica equilibrada para níveis 8 a 20+ (justa para 1 herói solo em combate 1 ataque/turno!)
     if (targetCr > 7) {
       const extra = targetCr - 7;
       const epicPrefix = targetCr >= 20 ? 'Lendário ' : (targetCr >= 15 ? 'Ancião ' : (targetCr >= 11 ? 'Aterrorizante ' : 'Veterano '));
       monster.name = `${epicPrefix}${monster.name}`;
       monster.cr = targetCr;
-      monster.hp = Math.round(monster.hp + extra * 14);
-      monster.ac = monster.ac + Math.floor(extra * 0.8);
-      monster.atk = monster.atk + extra;
-      monster.dmgBonus = monster.dmgBonus + Math.ceil(extra * 0.7);
-      monster.xp = Math.round(monster.xp + extra * 650);
+      monster.hp = Math.round(monster.hp + extra * 5);
+      monster.ac = monster.ac + Math.floor(extra * 0.4);
+      monster.atk = monster.atk + Math.round(extra * 0.65);
+      monster.dmgBonus = monster.dmgBonus + Math.floor(extra * 0.35);
+      monster.xp = Math.round(monster.xp + extra * 600);
+    }
+
+    if (isPack) {
+      const packCr = monster.cr;
+      monster.name = `Dupla de ${monster.name} (2× ND ${packCr})`;
+      monster.hp = Math.round(monster.hp * 1.55);
+      monster.maxHp = monster.hp;
+      monster.atk = monster.atk + 1; // flanqueio da dupla
+      monster.dmgBonus = (monster.dmgBonus || 0) + 1;
+      monster.xp = Math.round(monster.xp * 1.6);
+      monster.cr = level;
+      monster.desc = `Dois inimigos avançam juntos para tentar cercar você! ${monster.desc}`;
+      monster.isBoss = false;
+      monster.isPack = true;
+      return monster;
     }
 
     if (isBoss) {
       monster.name = `${monster.name} (Guardião)`;
-      // No Nível 0, o guardião é calibrado para ser desafiador mas vencível mesmo antes da 1ª classe
       if (level === 0) {
         monster.hp = Math.max(8, Math.round(monster.hp * 0.9));
         monster.ac = Math.min(12, monster.ac);
         monster.atk = Math.min(2, monster.atk);
         monster.dmgDie = Math.min(4, monster.dmgDie);
       } else {
-        monster.hp = Math.round(monster.hp * 1.18);
-        monster.ac += 1;
+        monster.hp = Math.round(monster.hp * 1.22);
+        monster.atk += 1;
       }
       monster.maxHp = monster.hp;
       monster.xp = Math.round(monster.xp * 1.5);
