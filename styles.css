@@ -2203,22 +2203,75 @@ body {
   }
 }
 
-/* ==================== RESPONSIVIDADE ==================== */
+/* ==================== BARRA DE ABAS INFERIOR (CELULAR) ==================== */
 
-@media (max-width: 1120px) {
-  .game-layout {
-    grid-template-columns: 270px minmax(0, 1fr);
+.mobile-tab-bar {
+  display: none;
+}
+
+/* ==================== RESPONSIVIDADE (TABLET & CELULAR) ==================== */
+
+html, body {
+  overflow-x: clip;
+}
+
+/* ---------- TABLET (781px a 1120px) ---------- */
+@media (max-width: 1120px) and (min-width: 781px) {
+  .app-shell {
+    padding: 12px 14px 24px;
   }
+
+  .game-layout {
+    grid-template-columns: 252px minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .choice-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+    gap: 10px;
+  }
+
+  .choice-card {
+    width: 100%;
+    min-height: 224px;
+  }
+
   .side-right {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .side-right .chat-section {
+    grid-column: 1 / -1;
+  }
+
+  .side-right .dice-tray {
+    grid-column: 1 / -1;
+    position: static;
+    margin-top: 2px;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .side-right .dice-box-felt {
+    width: auto;
+    min-width: 170px;
+  }
+
+  .modal-content {
+    max-width: min(760px, 94vw);
   }
 }
 
+/* ---------- CELULAR (até 780px) ---------- */
 @media (max-width: 780px) {
   .app-shell {
-    padding: 8px 8px calc(22px + env(safe-area-inset-bottom));
+    padding: 8px 8px calc(78px + env(safe-area-inset-bottom));
   }
 
   .form-row,
@@ -2228,14 +2281,89 @@ body {
     gap: 10px;
   }
 
-  /* No celular: História + Cartas primeiro, Mapa logo abaixo, Ficha por último */
-  .story-panel { order: -2; }
-  .side-right { order: -1; }
-  .sheet-panel {
-    order: 1;
+  /* Sistema de abas nativo no celular: elimina rolagem infinita */
+  .game-layout .story-panel,
+  .game-layout .side-right,
+  .game-layout .sheet-panel {
+    display: none;
+  }
+
+  body.mobile-tab-scene .game-layout .story-panel {
+    display: flex;
+  }
+
+  body.mobile-tab-map .game-layout .side-right {
+    display: flex;
+  }
+
+  body.mobile-tab-sheet .game-layout .sheet-panel {
+    display: flex;
     position: static;
     max-height: none;
     overflow-y: visible;
+  }
+
+  /* Barra fixa de navegação por polegar no rodapé */
+  .mobile-tab-bar:not(.hidden) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1200;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, #2b1f16 0%, #1d140e 100%);
+    border-top: 2px solid #8c6432;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.42);
+  }
+
+  .mobile-tab-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 46px;
+    padding: 5px 4px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #d6c3a5;
+    font-family: var(--font-serif);
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .mobile-tab-btn .tab-ico {
+    font-size: 1.08rem;
+    line-height: 1;
+  }
+
+  .mobile-tab-btn .tab-lbl {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .mobile-tab-btn.active {
+    background: rgba(215, 171, 94, 0.2);
+    border-color: rgba(232, 192, 114, 0.55);
+    color: #fff6e5;
+  }
+
+  .mobile-tab-btn.has-ping::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    right: calc(50% - 18px);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f0b84b;
+    box-shadow: 0 0 8px rgba(240, 184, 75, 0.9);
   }
 
   /* Cabeçalho compacto e sem sobreposição no celular */
@@ -2246,7 +2374,7 @@ body {
     justify-content: space-between;
     padding: 8px 10px;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .brand {
@@ -2295,27 +2423,43 @@ body {
 
   .topbar-actions .btn {
     width: auto;
+    min-height: 36px;
     padding: 6px 10px;
     font-size: 0.76rem;
     white-space: nowrap;
   }
 
-  /* HUD rápida visível apenas no celular */
+  /* HUD rápida sempre visível no topo do jogo no celular */
   .mobile-hud {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 6px;
-    padding: 8px 10px;
-    background: var(--paper-soft);
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    position: sticky;
+    top: 4px;
+    z-index: 30;
+    background: rgba(250, 241, 223, 0.96);
+    backdrop-filter: blur(4px);
     border: 1px solid var(--paper-border-strong);
     border-radius: 8px;
+    box-shadow: 0 3px 10px rgba(32, 20, 10, 0.14);
     font-size: 0.75rem;
     color: var(--ink);
   }
 
   .mobile-hud span {
     white-space: nowrap;
+  }
+
+  /* Alvos de toque confortáveis */
+  .btn {
+    min-height: 40px;
+  }
+
+  .btn-sm {
+    min-height: 34px;
   }
 
   /* Evita zoom automático no iOS ao focar inputs/selects */
@@ -2359,6 +2503,7 @@ body {
   }
 
   .dice-tray {
+    position: static;
     flex-direction: column;
     padding: 9px 10px;
     gap: 8px;
@@ -2404,7 +2549,7 @@ body {
 
   .choice-card {
     width: 100%;
-    min-height: 204px;
+    min-height: 196px;
     padding: 5px;
   }
 
@@ -2440,7 +2585,7 @@ body {
   }
 
   .map-viewport {
-    max-height: 245px;
+    max-height: 280px;
     -webkit-overflow-scrolling: touch;
   }
 
@@ -2456,6 +2601,7 @@ body {
 
   .modal-header {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }

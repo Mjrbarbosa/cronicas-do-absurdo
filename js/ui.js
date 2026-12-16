@@ -18,6 +18,7 @@
       'btnToggleNarrator', 'btnReadScene', 'selectNarratorRate', 'selectNarratorVoice',
       'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
       'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList', 'mobileHud',
+      'mobileTabBar', 'tabBtnScene', 'tabBtnMap', 'tabBtnSheet',
       'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
       'mpModal', 'mpBackdrop', 'btnCloseMp', 'mpStatusText', 'btnCreateSession',
       'mpHostCodeBox', 'mpCodeDisplay', 'btnCopyRoomCodeModal', 'btnCopyInviteLink', 'joinSessionForm',
@@ -92,6 +93,7 @@
 
     els.setupScreen.classList.remove('hidden');
     els.gameLayout.classList.add('hidden');
+    if (els.mobileTabBar) els.mobileTabBar.classList.add('hidden');
 
     const lineage = global.GameEngine.state.lineage;
     els.inputName.value = pickRandomName();
@@ -375,6 +377,7 @@
 
     els.setupScreen.classList.add('hidden');
     els.gameLayout.classList.remove('hidden');
+    if (els.mobileTabBar) els.mobileTabBar.classList.remove('hidden');
 
     if (st.mode === 'ordinary') {
       els.oneshotHeader.textContent = 'Modo Vida Comum • Nível 0 (Plebeu)';
@@ -598,6 +601,28 @@
     }
   }
 
+  let currentMobileTab = 'scene';
+
+  function setMobileTab(tab) {
+    currentMobileTab = tab || 'scene';
+    document.body.classList.remove('mobile-tab-scene', 'mobile-tab-map', 'mobile-tab-sheet');
+    document.body.classList.add(`mobile-tab-${currentMobileTab}`);
+    const mapBtns = {
+      scene: els.tabBtnScene,
+      map: els.tabBtnMap,
+      sheet: els.tabBtnSheet
+    };
+    Object.keys(mapBtns).forEach(k => {
+      const btn = mapBtns[k];
+      if (!btn) return;
+      btn.classList.toggle('active', k === currentMobileTab);
+      if (k === currentMobileTab) btn.classList.remove('has-ping');
+    });
+    if (window.innerWidth <= 780) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   function updateMusicControlsUI() {
     if (!global.MusicEngine) return;
     const st = global.MusicEngine.getStatus();
@@ -818,6 +843,10 @@
 
     if (roll.id === lastAnimatedRollId) return;
     lastAnimatedRollId = roll.id;
+
+    if (window.innerWidth <= 780 && currentMobileTab !== 'map' && els.tabBtnMap) {
+      els.tabBtnMap.classList.add('has-ping');
+    }
 
     // Popup centralizado opcional (desligado por padrão; a rolagem principal acontece direto na Caixinha!)
     if (diceOverlayEnabled) {
@@ -1431,6 +1460,7 @@
     if (action.type === 'move') {
       eng.moveInDirection(action.dir);
       renderAll();
+      if (window.innerWidth <= 780 && currentMobileTab !== 'scene') setMobileTab('scene');
     } else if (action.type === 'village_activity') {
       eng.resolveVillageActivity(action.activity);
       renderAll();
@@ -2084,6 +2114,11 @@
         els.chatInput.value = '';
       }
     });
+
+    if (els.tabBtnScene) els.tabBtnScene.addEventListener('click', () => setMobileTab('scene'));
+    if (els.tabBtnMap) els.tabBtnMap.addEventListener('click', () => setMobileTab('map'));
+    if (els.tabBtnSheet) els.tabBtnSheet.addEventListener('click', () => setMobileTab('sheet'));
+    setMobileTab('scene');
 
     if (els.btnToggleMusic && global.MusicEngine) {
       els.btnToggleMusic.addEventListener('click', () => {

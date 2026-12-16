@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#221912" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb31" />
+  <link rel="stylesheet" href="styles.css?v=fb32" />
 </head>
 <body>
   <div class="app-shell">
@@ -312,6 +312,22 @@
         </div>
       </aside>
     </main>
+
+    <!-- Barra de Navegação Inferior (apenas Celular <= 780px) -->
+    <nav id="mobileTabBar" class="mobile-tab-bar hidden" aria-label="Navegação rápida">
+      <button type="button" class="mobile-tab-btn active" data-tab="scene" id="tabBtnScene">
+        <span class="tab-ico">📜</span>
+        <span class="tab-lbl">Cena</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-tab="map" id="tabBtnMap">
+        <span class="tab-ico">🗺</span>
+        <span class="tab-lbl">Mapa &amp; Dados</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-tab="sheet" id="tabBtnSheet">
+        <span class="tab-ico">🛡</span>
+        <span class="tab-lbl">Ficha</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Modal de Configurações & Menu Principal -->
@@ -531,14 +547,14 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb31"></script>
-  <script defer src="js/dnd35.js?v=fb31"></script>
-  <script defer src="js/mapEngine.js?v=fb31"></script>
-  <script defer src="js/storyData.js?v=fb31"></script>
-  <script defer src="js/lineage.js?v=fb31"></script>
-  <script defer src="js/multiplayer.js?v=fb31"></script>
-  <script defer src="js/gameEngine.js?v=fb31"></script>
-  <script defer src="js/musicEngine.js?v=fb31"></script>
-  <script defer src="js/ui.js?v=fb31"></script>
+  <script defer src="js/firebaseClient.js?v=fb32"></script>
+  <script defer src="js/dnd35.js?v=fb32"></script>
+  <script defer src="js/mapEngine.js?v=fb32"></script>
+  <script defer src="js/storyData.js?v=fb32"></script>
+  <script defer src="js/lineage.js?v=fb32"></script>
+  <script defer src="js/multiplayer.js?v=fb32"></script>
+  <script defer src="js/gameEngine.js?v=fb32"></script>
+  <script defer src="js/musicEngine.js?v=fb32"></script>
+  <script defer src="js/ui.js?v=fb32"></script>
 </body>
 </html>
