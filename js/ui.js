@@ -621,6 +621,9 @@
     });
     if (window.innerWidth <= 780) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (currentMobileTab === 'map') {
+        centerMapOnPlayer(false);
+      }
     }
   }
 
@@ -1704,16 +1707,28 @@
       }
     }
 
-    // Centraliza suavemente a câmera na sala do jogador em mapas maiores (10x10 até 25x25)
+    // Trava e centraliza a câmera exatamente na sala do jogador (10x10 até 25x25)
     if (size > 5 && currentEl && els.mapViewport) {
-      const targetLeft = currentEl.offsetLeft - (els.mapViewport.clientWidth / 2) + (currentEl.clientWidth / 2);
-      const targetTop = currentEl.offsetTop - (els.mapViewport.clientHeight / 2) + (currentEl.clientHeight / 2);
+      centerMapOnPlayer(false, currentEl);
+    }
+  }
+
+  function centerMapOnPlayer(smooth, explicitEl) {
+    if (!els.mapViewport) return;
+    requestAnimationFrame(() => {
+      const targetEl = explicitEl || els.mapGrid.querySelector('.map-cell.current');
+      if (!targetEl || !els.mapViewport) return;
+      const vpRect = els.mapViewport.getBoundingClientRect();
+      if (vpRect.width <= 0 || vpRect.height <= 0) return;
+      const elRect = targetEl.getBoundingClientRect();
+      const targetLeft = els.mapViewport.scrollLeft + (elRect.left - vpRect.left) - (vpRect.width / 2) + (elRect.width / 2);
+      const targetTop = els.mapViewport.scrollTop + (elRect.top - vpRect.top) - (vpRect.height / 2) + (elRect.height / 2);
       els.mapViewport.scrollTo({
         left: Math.max(0, targetLeft),
         top: Math.max(0, targetTop),
-        behavior: 'smooth'
+        behavior: smooth ? 'smooth' : 'auto'
       });
-    }
+    });
   }
 
   function getRoomSymbol(cell) {
@@ -2323,7 +2338,7 @@
     }
   }
 
-  const APP_VERSION = 'fb47';
+  const APP_VERSION = 'fb48';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
