@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#221912" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb29" />
+  <link rel="stylesheet" href="styles.css?v=fb30" />
 </head>
 <body>
   <div class="app-shell">
@@ -228,44 +228,6 @@
           <p id="sceneHint" class="scene-hint"></p>
         </article>
 
-        <!-- Caixinha Física de Dados (Madeira & Feltro Verde) -->
-        <div id="diceTray" class="dice-tray dice-box-empty" aria-live="polite">
-          <div class="dice-box-felt" id="diceBoxFelt">
-            <span class="dice-box-placeholder" id="diceBoxPlaceholder">Bandeja de dados vazia</span>
-
-            <div class="dice-visual hidden" id="diceVisual">
-              <svg viewBox="0 0 100 100" class="d20-svg" aria-hidden="true">
-                <polygon points="50,4 94,28 94,72 50,96 6,72 6,28" class="d20-outer" />
-                <polygon points="50,16 82,34 82,66 50,84 18,66 18,34" class="d20-inner" />
-                <line x1="50" y1="4" x2="50" y2="16" class="d20-line" />
-                <line x1="94" y1="28" x2="82" y2="34" class="d20-line" />
-                <line x1="94" y1="72" x2="82" y2="66" class="d20-line" />
-                <line x1="50" y1="96" x2="50" y2="84" class="d20-line" />
-                <line x1="6" y1="72" x2="18" y2="66" class="d20-line" />
-                <line x1="6" y1="28" x2="18" y2="34" class="d20-line" />
-              </svg>
-              <span class="dice-tag-mini">d20</span>
-              <span id="diceNumber" class="dice-number">20</span>
-            </div>
-
-            <div class="dice-dmg-visual hidden" id="diceDmgVisual">
-              <svg viewBox="0 0 100 100" class="dmg-tray-svg" aria-hidden="true">
-                <polygon points="50,6 92,50 50,94 8,50" class="dmg-outer" />
-                <polygon points="50,18 80,50 50,82 20,50" class="dmg-inner" />
-              </svg>
-              <span id="diceDmgType" class="dice-dmg-tag-mini">1d6</span>
-              <span id="diceDmgNumber" class="dice-dmg-number">6</span>
-            </div>
-          </div>
-
-          <div class="dice-info">
-            <span id="diceLabel" class="dice-label">Caixinha de Dados</span>
-            <strong id="diceMath" class="dice-math">Nenhum dado lançado ainda</strong>
-            <span id="diceDmgMath" class="dice-dmg-math hidden"></span>
-            <span id="diceVerdict" class="dice-verdict"></span>
-          </div>
-        </div>
-
         <div class="hand-header">
           <span class="section-label">Cartas de Escolha</span>
           <span class="muted small">Clique em uma carta ou navegue pelo mapa</span>
@@ -309,6 +271,44 @@
             <h3>Crônica &amp; Dados (d20)</h3>
           </div>
           <ul id="gameLog" class="game-log"></ul>
+        </div>
+
+        <!-- Caixinha Física de Dados fixa na coluna direita, abaixo de Crônica & Dados -->
+        <div id="diceTray" class="dice-tray dice-box-empty" aria-live="polite">
+          <div class="dice-box-felt" id="diceBoxFelt">
+            <span class="dice-box-placeholder" id="diceBoxPlaceholder">Bandeja de dados vazia</span>
+
+            <div class="dice-visual hidden" id="diceVisual">
+              <svg viewBox="0 0 100 100" class="d20-svg" aria-hidden="true">
+                <polygon points="50,4 94,28 94,72 50,96 6,72 6,28" class="d20-outer" />
+                <polygon points="50,16 82,34 82,66 50,84 18,66 18,34" class="d20-inner" />
+                <line x1="50" y1="4" x2="50" y2="16" class="d20-line" />
+                <line x1="94" y1="28" x2="82" y2="34" class="d20-line" />
+                <line x1="94" y1="72" x2="82" y2="66" class="d20-line" />
+                <line x1="50" y1="96" x2="50" y2="84" class="d20-line" />
+                <line x1="6" y1="72" x2="18" y2="66" class="d20-line" />
+                <line x1="6" y1="28" x2="18" y2="34" class="d20-line" />
+              </svg>
+              <span class="dice-tag-mini">d20</span>
+              <span id="diceNumber" class="dice-number">20</span>
+            </div>
+
+            <div class="dice-dmg-visual hidden" id="diceDmgVisual">
+              <svg viewBox="0 0 100 100" class="dmg-tray-svg" aria-hidden="true">
+                <polygon points="50,6 92,50 50,94 8,50" class="dmg-outer" />
+                <polygon points="50,18 80,50 50,82 20,50" class="dmg-inner" />
+              </svg>
+              <span id="diceDmgType" class="dice-dmg-tag-mini">1d6</span>
+              <span id="diceDmgNumber" class="dice-dmg-number">6</span>
+            </div>
+          </div>
+
+          <div class="dice-info">
+            <span id="diceLabel" class="dice-label">Caixinha de Dados</span>
+            <strong id="diceMath" class="dice-math">Nenhum dado lançado ainda</strong>
+            <span id="diceDmgMath" class="dice-dmg-math hidden"></span>
+            <span id="diceVerdict" class="dice-verdict"></span>
+          </div>
         </div>
       </aside>
     </main>
@@ -531,14 +531,14 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb29"></script>
-  <script defer src="js/dnd35.js?v=fb29"></script>
-  <script defer src="js/mapEngine.js?v=fb29"></script>
-  <script defer src="js/storyData.js?v=fb29"></script>
-  <script defer src="js/lineage.js?v=fb29"></script>
-  <script defer src="js/multiplayer.js?v=fb29"></script>
-  <script defer src="js/gameEngine.js?v=fb29"></script>
-  <script defer src="js/musicEngine.js?v=fb29"></script>
-  <script defer src="js/ui.js?v=fb29"></script>
+  <script defer src="js/firebaseClient.js?v=fb30"></script>
+  <script defer src="js/dnd35.js?v=fb30"></script>
+  <script defer src="js/mapEngine.js?v=fb30"></script>
+  <script defer src="js/storyData.js?v=fb30"></script>
+  <script defer src="js/lineage.js?v=fb30"></script>
+  <script defer src="js/multiplayer.js?v=fb30"></script>
+  <script defer src="js/gameEngine.js?v=fb30"></script>
+  <script defer src="js/musicEngine.js?v=fb30"></script>
+  <script defer src="js/ui.js?v=fb30"></script>
 </body>
 </html>

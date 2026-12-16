@@ -926,9 +926,14 @@ body {
 
 .dice-tray {
   display: flex;
+  flex-direction: column;
   align-items: stretch;
-  gap: 14px;
-  padding: 10px 14px;
+  gap: 8px;
+  padding: 10px 11px;
+  margin-top: 10px;
+  position: sticky;
+  bottom: 10px;
+  z-index: 4;
   background: linear-gradient(180deg, #4b311e 0%, #342013 55%, #26160c 100%);
   border: 3px solid #6f492b;
   outline: 1px solid rgba(229, 190, 115, 0.35);
@@ -949,9 +954,10 @@ body {
 /* Interior de feltro verde da caixinha onde os dados são jogados e repousam */
 .dice-box-felt {
   position: relative;
-  min-width: 158px;
+  width: 100%;
+  min-width: 0;
   min-height: 76px;
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: 8px;
   background: radial-gradient(circle at 45% 45%, #1d4a31 0%, #133221 68%, #0c2116 100%);
   border: 2px solid #21130a;
