@@ -2203,7 +2203,7 @@
     });
   }
 
-  const RESET_EPOCH = 'season_2_fresh_20261216';
+  const RESET_EPOCH = 'season_3_full_reset_20261216_1310';
 
   function enforceFreshResetIfNeeded() {
     try {
@@ -2212,7 +2212,8 @@
           'cronicas_absurdo_save_v1',
           'cronicas35_lineage_v1',
           'cronicas35_ranking_local_v1',
-          'cronicas_counted_unique_v1'
+          'cronicas_counted_unique_v1',
+          'cronicas_client_id_v1'
         ].forEach(k => localStorage.removeItem(k));
         localStorage.setItem('cronicas_reset_epoch_v1', RESET_EPOCH);
         if (global.GameEngine && global.GameEngine.state && global.LineageSystem) {
@@ -2278,7 +2279,7 @@
     }
   }
 
-  const APP_VERSION = 'fb41';
+  const APP_VERSION = 'fb42';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
