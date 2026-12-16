@@ -417,6 +417,145 @@
     return Math.round(level * 850);
   }
 
+  const MAX_LEVEL = 30;
+  const PRIMARY_MAX_LEVEL = 20;
+
+  // 12 Classes Expandidas (Prestígio) — 2 caminhos por classe primária (10 níveis épicos: NJ 21 a 30)
+  const PRESTIGE_CLASSES = {
+    paladino: {
+      id: 'paladino', name: 'Campeão Sagrado', shortName: 'Paladino', baseClass: 'guerreiro',
+      hitDie: 10, atkPer2: 1, dmgPer2: 1, acPer3: 1, savePer2: 1, spellSlotPer2: 0,
+      specialName: 'Golpe Radiante',
+      specialDesc: 'Ataque sagrado (+3 acerto) que causa dano da arma + 1d8/nível de Paladino e cura metade em PV.'
+    },
+    barbaro_feroz: {
+      id: 'barbaro_feroz', name: 'Bárbaro Feroz', shortName: 'Bárbaro Feroz', baseClass: 'guerreiro',
+      hitDie: 12, atkPer2: 1, dmgPer2: 2, acPer3: 0, savePer2: 1, spellSlotPer2: 0,
+      specialName: 'Fúria de Batalha',
+      specialDesc: 'Golpe brutal (+2 acerto) que soma +2d6 + 2 por nível de Bárbaro Feroz ao dano.'
+    },
+    assassino: {
+      id: 'assassino', name: 'Assassino das Sombras', shortName: 'Assassino', baseClass: 'ladino',
+      hitDie: 8, atkPer2: 1, dmgPer2: 2, acPer3: 0, savePer2: 1, spellSlotPer2: 0,
+      specialName: 'Golpe Mortal',
+      specialDesc: 'Ataque letal (+4 acerto) com veneno sombrio (+1d8 por nível de Assassino).'
+    },
+    duelista: {
+      id: 'duelista', name: 'Duelista', shortName: 'Duelista', baseClass: 'ladino',
+      hitDie: 10, atkPer2: 1, dmgPer2: 1, acPer3: 2, savePer2: 1, spellSlotPer2: 0,
+      specialName: 'Estocada Relâmpago',
+      specialDesc: 'Ataque veloz (+4 acerto) causando dano da arma + 2 por nível de Duelista e +4 CA até o próximo turno.'
+    },
+    arquimago: {
+      id: 'arquimago', name: 'Arquimago', shortName: 'Arquimago', baseClass: 'mago',
+      hitDie: 6, atkPer2: 0, dmgPer2: 1, acPer3: 1, savePer2: 1, spellSlotPer2: 1,
+      specialName: 'Tempestade Arcana',
+      specialDesc: 'Explosão arcana automática em TODOS os inimigos causando 2d6 + 3 por nível de Arquimago.'
+    },
+    necromante: {
+      id: 'necromante', name: 'Necromante', shortName: 'Necromante', baseClass: 'mago',
+      hitDie: 6, atkPer2: 0, dmgPer2: 1, acPer3: 0, savePer2: 1, spellSlotPer2: 1,
+      specialName: 'Dreno Vital',
+      specialDesc: 'Magia sombria automática (2d6 + 3/nível de Necromante) que drena e cura 60% do dano em PV.'
+    },
+    inquisidor: {
+      id: 'inquisidor', name: 'Inquisidor Radiante', shortName: 'Inquisidor', baseClass: 'clerigo',
+      hitDie: 8, atkPer2: 1, dmgPer2: 1, acPer3: 1, savePer2: 1, spellSlotPer2: 1,
+      specialName: 'Julgamento Divino',
+      specialDesc: 'Chama sagrada automática (2d8 + 3/nível de Inquisidor; dobrado contra mortos-vivos e demônios).'
+    },
+    druida: {
+      id: 'druida', name: 'Druida Ancião', shortName: 'Druida', baseClass: 'clerigo',
+      hitDie: 8, atkPer2: 1, dmgPer2: 1, acPer3: 1, savePer2: 1, spellSlotPer2: 1,
+      specialName: 'Fúria da Natureza',
+      specialDesc: 'Raízes e relâmpagos atingem todos os inimigos (2d6 + 2/nível de Druida) e regeneram +10 PV.'
+    },
+    arqueiro_arcano: {
+      id: 'arqueiro_arcano', name: 'Arqueiro Arcano', shortName: 'Arq. Arcano', baseClass: 'patrulheiro',
+      hitDie: 8, atkPer2: 2, dmgPer2: 1, acPer3: 1, savePer2: 1, spellSlotPer2: 0,
+      specialName: 'Flecha Elemental',
+      specialDesc: 'Disparo encantado que acerta automaticamente causando dano da arma + 1d8 por nível de Arqueiro Arcano.'
+    },
+    cacador_monstros: {
+      id: 'cacador_monstros', name: 'Caçador de Monstros', shortName: 'Caçador', baseClass: 'patrulheiro',
+      hitDie: 10, atkPer2: 1, dmgPer2: 2, acPer3: 1, savePer2: 1, spellSlotPer2: 0,
+      specialName: 'Abate de Colosso',
+      specialDesc: 'Golpe cirúrgico (+4 acerto) com +2d6 + 3/nível de Caçador (dano extra contra Chefes e Dragões).'
+    },
+    lamina_cantante: {
+      id: 'lamina_cantante', name: 'Lâmina Cantante', shortName: 'Lâm. Cantante', baseClass: 'bardo',
+      hitDie: 8, atkPer2: 1, dmgPer2: 1, acPer3: 1, savePer2: 1, spellSlotPer2: 1,
+      specialName: 'Corte Harmônico',
+      specialDesc: 'Ataque musical (+3 acerto) que causa dano da arma + 1d8/nível de Lâmina Cantante e ativa Inspiração.'
+    },
+    trovador_lendario: {
+      id: 'trovador_lendario', name: 'Trovador Lendário', shortName: 'Trovador', baseClass: 'bardo',
+      hitDie: 8, atkPer2: 0, dmgPer2: 1, acPer3: 1, savePer2: 2, spellSlotPer2: 1,
+      specialName: 'Hino Épico',
+      specialDesc: 'Inspira (+2 atk/dano), cura +12 + 2/nível de Trovador e abala todos os inimigos (2d6 dano).'
+    }
+  };
+
+  function getPrestigeOptionsForClass(baseClassId) {
+    return Object.values(PRESTIGE_CLASSES).filter(p => p.baseClass === baseClassId);
+  }
+
+  function getPrestigeLevelsMap(char) {
+    return (char && char.stats && char.stats.prestige && char.stats.prestige.levels) || {};
+  }
+
+  function getTotalPrestigeLevels(char) {
+    const map = getPrestigeLevelsMap(char);
+    return Object.values(map).reduce((acc, v) => acc + (Number(v) || 0), 0);
+  }
+
+  function formatPrestigeSummary(char) {
+    const cls = getClassProfile(char && char.classId);
+    const map = getPrestigeLevelsMap(char);
+    const entries = Object.keys(map).filter(k => (map[k] || 0) > 0);
+    if (!entries.length) {
+      return `${cls.name} Nv.${(char && char.level) || 0}`;
+    }
+    const primLvl = Math.min(PRIMARY_MAX_LEVEL, Math.max(0, (char.level || 0) - getTotalPrestigeLevels(char)));
+    const parts = [`${cls.name} ${primLvl}`];
+    entries.forEach(pid => {
+      const p = PRESTIGE_CLASSES[pid];
+      parts.push(`${p ? p.shortName : pid} ${map[pid]}`);
+    });
+    return parts.join(' / ');
+  }
+
+  function applyPrestigeLevel(char, prestigeId) {
+    if (!char || char.level >= MAX_LEVEL) return null;
+    const pCls = PRESTIGE_CLASSES[prestigeId];
+    if (!pCls) return null;
+    if (!char.stats) char.stats = { roomsExplored: 1, monstersDefeated: 0, themesVisited: [], notableFoes: [] };
+    if (!char.stats.prestige) char.stats.prestige = { activeId: prestigeId, levels: {} };
+    if (!char.stats.prestige.levels) char.stats.prestige.levels = {};
+
+    const curPLvl = char.stats.prestige.levels[prestigeId] || 0;
+    if (curPLvl >= 10 || getTotalPrestigeLevels(char) >= 10) return null;
+
+    char.level += 1;
+    char.stats.prestige.activeId = prestigeId;
+    char.stats.prestige.levels[prestigeId] = curPLvl + 1;
+
+    const conMod = getMod(char.abilities.con);
+    const hpGain = Math.max(2, Math.ceil(pCls.hitDie / 2) + 1 + conMod);
+    char.maxHp += hpGain;
+    char.hp = Math.min(char.maxHp, char.hp + hpGain + 3);
+
+    char.maxSpecialUses = Math.max(char.maxSpecialUses || 2, 2 + Math.ceil(char.level / 2));
+    char.specialUses = char.maxSpecialUses;
+
+    const deedTxt = `Ascendeu como ${pCls.name}`;
+    if (!char.deeds.includes(deedTxt)) {
+      char.deeds.push(deedTxt);
+    }
+
+    return { newLevel: char.level, prestigeClass: pCls, prestigeLevel: curPLvl + 1, hpGain };
+  }
+
   function getClassProfile(classId) {
     return (classId && CLASSES[classId]) ? CLASSES[classId] : CLASSLESS_PROFILE;
   }
@@ -541,12 +680,24 @@
       mods[ab.key] = getMod(char.abilities[ab.key]);
     });
 
-    const bab = calcBab(cls.babRate, char.level);
+    const bab = calcBab(cls.babRate, Math.min(PRIMARY_MAX_LEVEL, char.level));
+    const pMap = getPrestigeLevelsMap(char);
+    let pAtk = 0, pDmg = 0, pAc = 0, pSave = 0;
+    Object.keys(pMap).forEach(pid => {
+      const lv = pMap[pid] || 0;
+      const p = PRESTIGE_CLASSES[pid];
+      if (!p || lv <= 0) return;
+      pAtk += Math.ceil(lv / 2) * (p.atkPer2 || 0);
+      pDmg += Math.ceil(lv / 2) * (p.dmgPer2 || 0);
+      pAc += Math.floor((lv + 1) / 3) * (p.acPer3 || 0);
+      pSave += Math.ceil(lv / 2) * (p.savePer2 || 0);
+    });
+
     const maxDexFromArmor = armor.acBonus >= 5 ? 2 : 5;
-    const ac = 10 + armor.acBonus + (char.armorBonus || 0) + Math.min(mods.dex, maxDexFromArmor) + (race.sizeAcBonus || 0);
-    const fort = calcSave(cls.goodSaves.includes('fort'), char.level, mods.con, race.saveBonus);
-    const ref = calcSave(cls.goodSaves.includes('ref'), char.level, mods.dex, race.saveBonus);
-    const will = calcSave(cls.goodSaves.includes('will'), char.level, mods.wis, race.saveBonus);
+    const ac = 10 + armor.acBonus + (char.armorBonus || 0) + Math.min(mods.dex, maxDexFromArmor) + (race.sizeAcBonus || 0) + pAc;
+    const fort = calcSave(cls.goodSaves.includes('fort'), char.level, mods.con, race.saveBonus) + pSave;
+    const ref = calcSave(cls.goodSaves.includes('ref'), char.level, mods.dex, race.saveBonus) + pSave;
+    const will = calcSave(cls.goodSaves.includes('will'), char.level, mods.wis, race.saveBonus) + pSave;
 
     const atkAbilityMod = mods[weapon.ability || 'str'];
     const hungerPenalty = (char.hunger !== undefined && char.hunger <= 15) ? -2 : 0;
@@ -555,8 +706,8 @@
     const agePenalty = (char.age >= Math.round((char.maxAge || 75) * 0.85)) ? -1 : 0;
     const conditionPenalty = hungerPenalty + fatiguePenalty + diseasePenalty + agePenalty;
 
-    const attackBonus = bab + atkAbilityMod + (weapon.bonus || 0) + (char.weaponBonus || 0) + conditionPenalty;
-    const damageBonus = atkAbilityMod + (weapon.bonus || 0) + (char.weaponBonus || 0) + (race.id === 'meio_orc' && (weapon.ability || 'str') === 'str' ? 1 : 0);
+    const attackBonus = bab + pAtk + atkAbilityMod + (weapon.bonus || 0) + (char.weaponBonus || 0) + conditionPenalty;
+    const damageBonus = atkAbilityMod + pDmg + (weapon.bonus || 0) + (char.weaponBonus || 0) + (race.id === 'meio_orc' && (weapon.ability || 'str') === 'str' ? 1 : 0);
 
     const skills = {};
     Object.values(SKILLS).forEach(sk => {
@@ -599,10 +750,8 @@
     return { label, d20, bonus, total, dc, isCrit, isFumble, success };
   }
 
-  const MAX_LEVEL = 20;
-
   function levelUpCharacter(char) {
-    if (char.level >= MAX_LEVEL) {
+    if (char.level >= PRIMARY_MAX_LEVEL) {
       return null;
     }
     const cls = getClassProfile(char.classId);
@@ -765,6 +914,14 @@
     ABILITIES,
     RACES,
     CLASSES,
+    PRESTIGE_CLASSES,
+    MAX_LEVEL,
+    PRIMARY_MAX_LEVEL,
+    getPrestigeOptionsForClass,
+    getPrestigeLevelsMap,
+    getTotalPrestigeLevels,
+    formatPrestigeSummary,
+    applyPrestigeLevel,
     CLASSLESS_PROFILE,
     SKILLS,
     DISEASES,

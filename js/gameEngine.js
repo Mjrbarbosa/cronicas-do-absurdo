@@ -492,7 +492,7 @@
 
   function getMaxPotions(char) {
     const lvl = (char && char.level) || 0;
-    return Math.min(15, 5 + Math.floor(lvl / 2));
+    return Math.min(20, 5 + Math.floor(lvl / 2));
   }
 
   function ensurePotionsPlus(char) {
@@ -578,8 +578,8 @@
       };
     }
     const curBonus = char.equippedWeapon.bonus || 0;
-    const maxBonus = Math.min(5, Math.max(1, (char.level || 0) + 1));
-    const costs = [35, 70, 120, 180, 260];
+    const maxBonus = Math.min(7, Math.max(1, (char.level || 0) + 1));
+    const costs = [35, 70, 120, 180, 260, 360, 480];
     const cost = costs[Math.min(curBonus, costs.length - 1)];
     const maxed = curBonus >= maxBonus;
     const nextBonus = curBonus + 1;
@@ -615,8 +615,8 @@
       };
     }
     const curUp = char.equippedArmor.upgradeCount || 0;
-    const maxUp = Math.min(4, Math.max(1, Math.floor((char.level || 0) / 2) + 1));
-    const costs = [40, 80, 135, 200];
+    const maxUp = Math.min(6, Math.max(1, Math.floor((char.level || 0) / 2) + 1));
+    const costs = [40, 80, 135, 200, 300, 420];
     const cost = costs[Math.min(curUp, costs.length - 1)];
     const maxed = curUp >= maxUp;
     const nextUp = curUp + 1;
@@ -1933,6 +1933,23 @@
       });
     }
 
+    // Cartas de Habilidades Épicas das Classes Expandidas (Prestígio) que o personagem possuir!
+    const pMap = global.DnD35.getPrestigeLevelsMap(char);
+    Object.keys(pMap).forEach(pid => {
+      const pLvl = pMap[pid] || 0;
+      const pCls = global.DnD35.PRESTIGE_CLASSES && global.DnD35.PRESTIGE_CLASSES[pid];
+      if (!pCls || pLvl <= 0) return;
+      cards.push({
+        id: `combat_prestige_${pid}`,
+        kind: 'lineage',
+        tag: `${pCls.shortName} Nv.${pLvl} • ${char.specialUses}/${char.maxSpecialUses} usos`,
+        title: `★ ${pCls.specialName}`,
+        desc: pCls.specialDesc,
+        disabled: char.specialUses <= 0,
+        action: { type: 'combat_action', move: 'prestige_special', spellId: pid }
+      });
+    });
+
     cards.push({
       id: 'combat_defend',
       kind: 'safe',
@@ -2192,6 +2209,140 @@
           lines.push(`Seu golpe pesado passa ao largo de ${m.name} (${roll.total} vs CA ${m.ac}).`);
         }
       }
+    } else if (move === 'prestige_special' && spellId) {
+      if (char.specialUses <= 0) return;
+      const pCls = global.DnD35.PRESTIGE_CLASSES && global.DnD35.PRESTIGE_CLASSES[spellId];
+      const pLvl = (global.DnD35.getPrestigeLevelsMap(char) || {})[spellId] || 0;
+      if (!pCls || pLvl <= 0) return;
+      char.specialUses -= 1;
+
+      const aliveTargets = (c.enemies || [m]).filter(em => em.hp > 0);
+      if (spellId === 'paladino') {
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 3 + bonusInsp + bonusWeakness, m.ac, pCls.specialName);
+        logRoll(roll);
+        if (roll.success) {
+          const rad = global.DnD35.rollDice(pLvl, 8).total;
+          const rawW = global.DnD35.rollDie(derived.weapon.die);
+          const dmg = Math.max(4, rawW + derived.damageBonus + rad + bonusInsp);
+          const heal = Math.max(4, Math.floor(dmg * 0.5));
+          m.hp -= dmg;
+          char.hp = Math.min(char.maxHp, char.hp + heal);
+          attachDamageRoll({ label: pCls.specialName, count: pLvl, die: 8, rolled: rad, bonus: rawW + derived.damageBonus, total: dmg, isCrit: roll.isCrit });
+          lines.push(`★ GOLPE RADIANTE! Você desfere ${dmg} de dano sagrado em ${m.name} e recupera +${heal} PV!`);
+        } else {
+          lines.push(`A lâmina radiante passa raspando em ${m.name} (${roll.total} vs CA ${m.ac}).`);
+        }
+      } else if (spellId === 'barbaro_feroz') {
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 2 + bonusInsp + bonusWeakness, m.ac, pCls.specialName);
+        logRoll(roll);
+        if (roll.success) {
+          const fury = global.DnD35.rollDice(2, 6).total;
+          const rawW = global.DnD35.rollDie(derived.weapon.die);
+          const dmg = Math.max(6, rawW + derived.damageBonus + fury + (pLvl * 2) + bonusInsp);
+          m.hp -= dmg;
+          attachDamageRoll({ label: pCls.specialName, count: 2, die: 6, rolled: fury, bonus: rawW + derived.damageBonus + (pLvl * 2), total: dmg, isCrit: roll.isCrit });
+          lines.push(`★ FÚRIA DE BATALHA! Um golpe devastador parte a guarda de ${m.name} causando ${dmg} de dano!`);
+        } else {
+          lines.push(`Seu golpe furioso erra por pouco (${roll.total} vs CA ${m.ac}).`);
+        }
+      } else if (spellId === 'assassino') {
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 4 + bonusInsp + bonusWeakness, m.ac, pCls.specialName);
+        logRoll(roll);
+        if (roll.success) {
+          const ven = global.DnD35.rollDice(pLvl, 8).total;
+          const rawW = global.DnD35.rollDie(derived.weapon.die);
+          const dmg = Math.max(5, rawW + derived.damageBonus + ven + bonusInsp);
+          m.hp -= dmg;
+          attachDamageRoll({ label: pCls.specialName, count: pLvl, die: 8, rolled: ven, bonus: rawW + derived.damageBonus, total: dmg, isCrit: roll.isCrit });
+          lines.push(`★ GOLPE MORTAL! Veneno sombrio rasga ${m.name} causando ${dmg} de dano letal!`);
+        } else {
+          lines.push(`${m.name} percebe a emboscada no último instante (${roll.total} vs CA ${m.ac}).`);
+        }
+      } else if (spellId === 'duelista') {
+        c.defending = true;
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 4 + bonusInsp + bonusWeakness, m.ac, pCls.specialName);
+        logRoll(roll);
+        if (roll.success) {
+          const rawW = global.DnD35.rollDie(derived.weapon.die);
+          const dmg = Math.max(4, rawW + derived.damageBonus + (pLvl * 2) + bonusInsp);
+          m.hp -= dmg;
+          attachDamageRoll({ label: pCls.specialName, count: 1, die: derived.weapon.die, rolled: rawW, bonus: derived.damageBonus + (pLvl * 2), total: dmg, isCrit: roll.isCrit });
+          lines.push(`★ ESTOCADA RELÂMPAGO! Causa ${dmg} de dano em ${m.name} e ergue guarda perfeita (+4 CA)!`);
+        } else {
+          lines.push(`A estocada falha (${roll.total} vs CA ${m.ac}), mas você mantém postura defensiva (+4 CA)!`);
+        }
+      } else if (spellId === 'arquimago') {
+        const raw = global.DnD35.rollDice(2, 6).total;
+        const dmg = raw + (pLvl * 3);
+        aliveTargets.forEach(em => { em.hp -= dmg; });
+        logDirectDamageRoll({ label: pCls.specialName, count: 2, die: 6, rolled: raw, bonus: pLvl * 3, total: dmg });
+        lines.push(`★ TEMPESTADE ARCANA! Energia pura varre ${aliveTargets.length > 1 ? 'todos os inimigos' : m.name} causando ${dmg} de dano!`);
+      } else if (spellId === 'necromante') {
+        const raw = global.DnD35.rollDice(2, 6).total;
+        const dmg = raw + (pLvl * 3);
+        const heal = Math.max(5, Math.floor(dmg * 0.6));
+        m.hp -= dmg;
+        char.hp = Math.min(char.maxHp, char.hp + heal);
+        logDirectDamageRoll({ label: pCls.specialName, count: 2, die: 6, rolled: raw, bonus: pLvl * 3, total: dmg });
+        lines.push(`★ DRENO VITAL! Drena ${dmg} de dano sombrio de ${m.name} e restaura +${heal} PV!`);
+      } else if (spellId === 'inquisidor') {
+        const raw = global.DnD35.rollDice(2, 8).total;
+        let dmg = raw + (pLvl * 3);
+        const isUnholy = m.type === 'morto-vivo' || m.type === 'demonio';
+        if (isUnholy) dmg *= 2;
+        m.hp -= dmg;
+        logDirectDamageRoll({ label: pCls.specialName, count: 2, die: 8, rolled: raw, bonus: pLvl * 3, total: dmg, isCrit: isUnholy });
+        lines.push(`★ JULGAMENTO DIVINO! Chamas puras causam ${dmg} de dano sagrado em ${m.name}!`);
+      } else if (spellId === 'druida') {
+        const raw = global.DnD35.rollDice(2, 6).total;
+        const dmg = raw + (pLvl * 2);
+        aliveTargets.forEach(em => { em.hp -= dmg; });
+        char.hp = Math.min(char.maxHp, char.hp + 10);
+        logDirectDamageRoll({ label: pCls.specialName, count: 2, die: 6, rolled: raw, bonus: pLvl * 2, total: dmg });
+        lines.push(`★ FÚRIA DA NATUREZA! Relâmpagos e raízes causam ${dmg} de dano e regeneram +10 PV!`);
+      } else if (spellId === 'arqueiro_arcano') {
+        const raw = global.DnD35.rollDice(pLvl, 8).total;
+        const dmg = raw + global.DnD35.rollDie(derived.weapon.die) + derived.damageBonus;
+        m.hp -= dmg;
+        logDirectDamageRoll({ label: pCls.specialName, count: pLvl, die: 8, rolled: raw, bonus: derived.damageBonus, total: dmg });
+        lines.push(`★ FLECHA ELEMENTAL! Disparo encantado acerta ${m.name} automaticamente causando ${dmg} de dano!`);
+      } else if (spellId === 'cacador_monstros') {
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 4 + bonusInsp + bonusWeakness, m.ac, pCls.specialName);
+        logRoll(roll);
+        if (roll.success) {
+          const extra = global.DnD35.rollDice(2, 6).total + (pLvl * 3) + ((c.isBoss || m.type === 'dragao') ? 8 : 0);
+          const rawW = global.DnD35.rollDie(derived.weapon.die);
+          const dmg = Math.max(6, rawW + derived.damageBonus + extra + bonusInsp);
+          m.hp -= dmg;
+          attachDamageRoll({ label: pCls.specialName, count: 2, die: 6, rolled: extra, bonus: rawW + derived.damageBonus, total: dmg, isCrit: roll.isCrit });
+          lines.push(`★ ABATE DE COLOSSO! Golpe cirúrgico causa ${dmg} de dano em ${m.name}!`);
+        } else {
+          lines.push(`${m.name} desvia do seu golpe cirúrgico (${roll.total} vs CA ${m.ac}).`);
+        }
+      } else if (spellId === 'lamina_cantante') {
+        c.inspired = true;
+        const roll = global.DnD35.rollCheck(derived.attackBonus + 3 + bonusInsp + bonusWeakness, m.ac, pCls.specialName);
+        logRoll(roll);
+        if (roll.success) {
+          const harm = global.DnD35.rollDice(pLvl, 8).total;
+          const rawW = global.DnD35.rollDie(derived.weapon.die);
+          const dmg = Math.max(5, rawW + derived.damageBonus + harm + bonusInsp);
+          m.hp -= dmg;
+          attachDamageRoll({ label: pCls.specialName, count: pLvl, die: 8, rolled: harm, bonus: rawW + derived.damageBonus, total: dmg, isCrit: roll.isCrit });
+          lines.push(`★ CORTE HARMÔNICO! Causa ${dmg} de dano em ${m.name} e ativa Inspiração (+2 atk/dano)!`);
+        } else {
+          lines.push(`O golpe falha (${roll.total} vs CA ${m.ac}), mas sua melodia ativa Inspiração (+2 atk/dano)!`);
+        }
+      } else {
+        // Trovador Lendário — Hino Épico
+        c.inspired = true;
+        const raw = global.DnD35.rollDice(2, 6).total;
+        const heal = 12 + (pLvl * 2);
+        aliveTargets.forEach(em => { em.hp -= raw; });
+        char.hp = Math.min(char.maxHp, char.hp + heal);
+        logDirectDamageRoll({ label: pCls.specialName, count: 2, die: 6, rolled: raw, bonus: 0, total: raw });
+        lines.push(`★ HINO ÉPICO! Inspira (+2 atk/dano), restaura +${heal} PV e abala os inimigos (${raw} de dano)!`);
+      }
     } else if (move === 'defend') {
       c.defending = true;
       const rawChip = global.DnD35.rollDie(4);
@@ -2409,6 +2560,10 @@
       presentClassAwakeningScene(cell, `${m.name} tomba derrotado! Você recupera +${goldLoot} PO e +${m.xp} XP.${lootNote ? '\n' + lootNote : ''}`);
       return;
     }
+    if (state.pendingPrestige) {
+      presentPrestigeChoiceScene(cell, `${m.name} tomba derrotado! Você recupera +${goldLoot} PO e +${m.xp} XP.${lootNote ? '\n' + lootNote : ''}`);
+      return;
+    }
     state.mode = 'playing';
     state.currentScene = {
       badge: 'Vitória em Combate',
@@ -2452,6 +2607,69 @@
       return `Equipou ${drop.item.name} (+${drop.item.acBonus} CA)`;
     }
     return null;
+  }
+
+  function presentPrestigeChoiceScene(cell, priorText) {
+    const char = state.character;
+    if (!char || char.level >= 30) {
+      state.pendingPrestige = false;
+      return;
+    }
+    state.mode = 'prestige';
+    const options = global.DnD35.getPrestigeOptionsForClass(char.classId);
+    const pMap = global.DnD35.getPrestigeLevelsMap(char);
+    const nextNj = (char.level || 20) + 1;
+    const cards = options.map(p => {
+      const curLv = pMap[p.id] || 0;
+      return {
+        id: `prestige_${p.id}`,
+        kind: 'lineage',
+        tag: `Classe Expandida • Nv atual: ${curLv}/10 → ${curLv + 1}`,
+        title: `★ Evoluir ${p.name}`,
+        desc: `Dado de Vida d${p.hitDie} • Poder Épico: ${p.specialName} — ${p.specialDesc}`,
+        disabled: curLv >= 10,
+        action: { type: 'confirm_prestige', prestigeId: p.id, cell }
+      };
+    });
+
+    state.currentScene = {
+      badge: `Ascensão Épica • NJ ${nextNj} / 30`,
+      badgeType: 'lineage',
+      title: 'Escolha sua Classe Expandida (+1 Nível)',
+      narrative: `${priorText ? priorText + '\n\n' : ''}Você dominou os 20 níveis da sua classe primária! Agora pode evoluir **1 nível por vez** em qualquer uma das suas **Classes Expandidas** (podendo combinar níveis entre elas até atingir o NJ 30).`,
+      hint: 'Escolha qual Classe Expandida receberá este novo nível épico.',
+      locked: true,
+      cards
+    };
+  }
+
+  function confirmPrestigeLevel(prestigeId, cell) {
+    const char = state.character;
+    const res = global.DnD35.applyPrestigeLevel(char, prestigeId);
+    state.pendingPrestige = false;
+    if (!res) {
+      state.mode = 'playing';
+      return;
+    }
+    global.LineageSystem.upsertMember(state.lineage, char);
+    const summary = global.DnD35.formatPrestigeSummary(char);
+    addLog(`★ ASCENSÃO ÉPICA (NJ ${res.newLevel}/30): ${res.prestigeClass.name} Nv.${res.prestigeLevel}! (+${res.hpGain} PV máx • ${summary})`, 'lineage');
+    recordStoryBeat(`Alcançou NJ ${res.newLevel} evoluindo ${res.prestigeClass.name} Nv.${res.prestigeLevel}.`);
+
+    if (state.theme && state.theme.biome === 'vila') {
+      openVillageHub(`★ **${res.prestigeClass.name} Nv.${res.prestigeLevel}** conquistado! (NJ ${res.newLevel}/30 • ${summary} • +${res.hpGain} PV máx)`);
+      return;
+    }
+    state.mode = 'playing';
+    state.currentScene = {
+      badge: `NJ ${res.newLevel}/30 • ${res.prestigeClass.shortName} ${res.prestigeLevel}`,
+      badgeType: 'lineage',
+      title: `Ascensão: ${res.prestigeClass.name}`,
+      narrative: `Você alcançou **NJ ${res.newLevel}/30** (${summary})!\n\n+${res.hpGain} PV máx e poder épico **${res.prestigeClass.specialName}** aprimorado!`,
+      hint: 'Continue sua exploração pelo mapa.',
+      locked: false,
+      cards: buildNavigationCards()
+    };
   }
 
   function presentClassAwakeningScene(cell, priorText) {
@@ -2831,11 +3049,13 @@
       return levelMsg;
     }
 
-    if (char.level >= 20) {
-      char.level = 20;
+    if (char.level >= 30) {
+      char.level = 30;
+      char.xp = 0;
       return null;
     }
 
+    // Níveis 1 a 20: Classe Primária sobe automaticamente
     while (char.level < 20 && char.xp >= global.DnD35.xpForNextLevel(char.level)) {
       char.xp -= global.DnD35.xpForNextLevel(char.level);
       const prevMapSize = global.MapEngine.getMapSizeForLevel(char.level);
@@ -2845,13 +3065,17 @@
       const mapExpansionNote = newMapSize > prevMapSize
         ? ` 🗺 Mundo expandido: próximos mapas serão ${newMapSize}x${newMapSize}!`
         : '';
-      const maxNote = res.newLevel >= 20 ? ' 👑 NÍVEL MÁXIMO ALCANÇADO (20)!' : '';
-      levelMsg = `SUBIU PARA O NÍVEL ${res.newLevel}! (+${res.hpGain} PV máx, BBA e perícias atualizados)${mapExpansionNote}${maxNote}`;
+      const prestigeHint = res.newLevel === 20 ? ' 👑 Classe Primária concluída! Próximo nível libera Classes Expandidas (NJ 21–30)!' : '';
+      levelMsg = `SUBIU PARA O NÍVEL ${res.newLevel}! (+${res.hpGain} PV máx, BBA e perícias atualizados)${mapExpansionNote}${prestigeHint}`;
       addLog(levelMsg, 'lineage');
-      if (char.level >= 20) {
-        char.xp = 0;
-        break;
-      }
+    }
+
+    // Níveis 20 a 29 -> NJ 21 a 30: escolhe 1 nível de Classe Expandida por vez!
+    if (char.level >= 20 && char.level < 30 && char.xp >= global.DnD35.xpForNextLevel(char.level)) {
+      char.xp -= global.DnD35.xpForNextLevel(char.level);
+      state.pendingPrestige = true;
+      levelMsg = `ASCENSÃO ÉPICA PRONTA (NJ ${char.level + 1}/30)! Escolha sua Classe Expandida!`;
+      addLog(levelMsg, 'lineage');
     }
     return levelMsg;
   }
@@ -3627,7 +3851,7 @@
     }
 
     // 2. Ações pessoais (não precisam de votação!)
-    const personalTypes = ['use_potion', 'eat_ration', 'toggle_torch', 'cure_disease_potion', 'cast_explore_spell', 'prepare_spell_slot', 'finish_spell_prep', 'awaken_class', 'village_activity'];
+    const personalTypes = ['use_potion', 'eat_ration', 'toggle_torch', 'cure_disease_potion', 'cast_explore_spell', 'prepare_spell_slot', 'finish_spell_prep', 'awaken_class', 'confirm_prestige', 'village_activity'];
     if (personalTypes.includes(action.type)) {
       state.character = member.character;
       if (action.type === 'use_potion') usePotionExplore();
@@ -3638,6 +3862,7 @@
       else if (action.type === 'prepare_spell_slot') prepareSpellSlot(action.spellId);
       else if (action.type === 'finish_spell_prep') finishSpellPrep();
       else if (action.type === 'awaken_class') confirmClassAwakening(action.classId, action.cell);
+      else if (action.type === 'confirm_prestige') confirmPrestigeLevel(action.prestigeId, action.cell);
       else if (action.type === 'village_activity') resolveVillageActivity(action.activity);
       if (hostMember) state.character = savedHostChar;
       return;
@@ -3735,6 +3960,8 @@
     resolveCombatAction,
     selectCombatTarget,
     confirmClassAwakening,
+    confirmPrestigeLevel,
+    presentPrestigeChoiceScene,
     toggleTorch,
     eatRation,
     cureDiseaseWithPotion,

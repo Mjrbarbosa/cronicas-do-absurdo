@@ -1614,7 +1614,8 @@
 
     const d = global.DnD35.getDerivedStats(char);
     els.sheetName.textContent = `${char.name} ${char.surname}`;
-    els.sheetSubtitle.textContent = `${d.race.name} • ${d.cls.name}`;
+    const classSummary = global.DnD35.formatPrestigeSummary ? global.DnD35.formatPrestigeSummary(char) : d.cls.name;
+    els.sheetSubtitle.textContent = `${d.race.name} • ${classSummary}`;
     els.sheetGen.textContent = `Ger. ${char.generation || 1}`;
 
     const hpPct = Math.max(0, Math.min(100, (char.hp / char.maxHp) * 100));
@@ -1626,8 +1627,8 @@
     els.statGold.textContent = `${char.gold} PO`;
 
     els.statLevel.textContent = `${char.level}`;
-    if (char.level >= 20) {
-      els.statXpText.textContent = 'NÍVEL MÁXIMO (20)';
+    if (char.level >= 30) {
+      els.statXpText.textContent = 'NÍVEL MÁXIMO (NJ 30)';
       els.xpBar.style.width = '100%';
     } else {
       els.statXpText.textContent = `${char.xp} / ${d.nextLevelXp} XP`;
@@ -1938,7 +1939,7 @@
 
     // Em sessão em grupo, roteia ações de jogo pelo Multiplayer (votação / turno / pessoal)
     const syncedTypes = [
-      'move', 'event_choice', 'leave_event', 'combat_action', 'awaken_class',
+      'move', 'event_choice', 'leave_event', 'combat_action', 'awaken_class', 'confirm_prestige',
       'toggle_torch', 'eat_ration', 'camp_rest', 'cure_disease_potion',
       'cast_explore_spell', 'prepare_spell_slot', 'finish_spell_prep',
       'use_potion', 'start_next_oneshot', 'village_activity',
@@ -1976,6 +1977,9 @@
       renderAll();
     } else if (action.type === 'awaken_class') {
       eng.confirmClassAwakening(action.classId, action.cell);
+      renderAll();
+    } else if (action.type === 'confirm_prestige') {
+      eng.confirmPrestigeLevel(action.prestigeId, action.cell);
       renderAll();
     } else if (action.type === 'toggle_torch') {
       eng.toggleTorch();
@@ -2805,7 +2809,7 @@
     }
   }
 
-  const APP_VERSION = 'fb55';
+  const APP_VERSION = 'fb56';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
