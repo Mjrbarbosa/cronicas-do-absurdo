@@ -368,6 +368,8 @@
       caverna: 'Caverna Escura (leve tochas!)'
     };
     const biomeLabel = biomeLabelMap[nextChap.biome] || nextChap.biome;
+    const maxWorkGold = getVillageWorkGoldCap(char);
+    const workAtCap = (char.gold || 0) >= maxWorkGold;
 
     const cards = [
       {
@@ -383,15 +385,20 @@
         kind: 'safe',
         tag: 'Atividade • Floresta Próxima',
         title: 'Caçar & Coletar Ervas',
-        desc: 'Teste de Sobrevivência para conseguir +2 Rações, chance de Poção e absorver +1 Sobrevivência.',
+        desc: 'Teste de Sobrevivência para conseguir +2 Rações, chance de Poção (máx 10) e absorver +1 Sobrevivência.',
         action: { type: 'village_activity', activity: 'hunt' }
       },
       {
         id: 'village_work',
         kind: 'gold',
-        tag: 'Atividade • Forja & Praça',
-        title: 'Trabalhar na Vila',
-        desc: 'Ajuda na forja ou no mercado local para ganhar +20 a +32 PO, chance de Tocha e +1 Atletismo/Diplomacia.',
+        tag: workAtCap
+          ? `Limite da Vila (${char.gold}/${maxWorkGold} PO)`
+          : `Forja & Praça • teto ${maxWorkGold} PO`,
+        title: workAtCap ? 'Trabalhar na Vila (Limite atingido)' : 'Trabalhar na Vila',
+        desc: workAtCap
+          ? `A vila não tem mais serviços pagos acima de ${maxWorkGold} PO no Nível ${char.level}. Explore masmorras para ganhar mais ouro e subir de nível!`
+          : `Ajuda na forja ou no mercado local para ganhar +20 a +32 PO (até ${maxWorkGold} PO), chance de Tocha e +1 Atletismo/Diplomacia.`,
+        disabled: workAtCap,
         action: { type: 'village_activity', activity: 'work' }
       },
       {
@@ -433,6 +440,19 @@
     if (global.Multiplayer && global.Multiplayer.state.active && global.Multiplayer.state.role === 'host') {
       global.Multiplayer.broadcastState();
     }
+  }
+
+  const MAX_POTIONS = 10;
+
+  function getVillageWorkGoldCap(char) {
+    return 80 + (((char && char.level) || 0) * 40);
+  }
+
+  function addPotions(char, delta) {
+    const cur = char.potions || 0;
+    const next = Math.max(0, Math.min(MAX_POTIONS, cur + delta));
+    char.potions = next;
+    return next - cur;
   }
 
   function formatUpgradedItemName(baseName, levelNum) {
@@ -545,10 +565,14 @@
       {
         id: 'shop_buy_potion',
         kind: 'heal',
-        tag: `Boticário • 20 PO (Você tem ${char.gold} PO)`,
-        title: 'Comprar Poção de Cura',
-        desc: `Restaura 1d8 + ${3 + (char.level || 0) * 2} PV (escala com seu nível) em combate ou na exploração.`,
-        disabled: char.gold < 20,
+        tag: (char.potions || 0) >= MAX_POTIONS
+          ? `Mochila cheia (${char.potions}/${MAX_POTIONS} poções)`
+          : `Boticário • 20 PO (${char.potions || 0}/${MAX_POTIONS} na mochila)`,
+        title: (char.potions || 0) >= MAX_POTIONS ? 'Poções no Limite (10/10)' : 'Comprar Poção de Cura',
+        desc: (char.potions || 0) >= MAX_POTIONS
+          ? 'Você já carrega o máximo de 10 Poções de Cura permitido na mochila.'
+          : `Restaura 1d8 + ${3 + (char.level || 0) * 2} PV (escala com seu nível) em combate ou na exploração.`,
+        disabled: char.gold < 20 || (char.potions || 0) >= MAX_POTIONS,
         action: { type: 'village_activity', activity: 'buy_potion' }
       },
       {
@@ -644,12 +668,12 @@
     }
 
     if (activity === 'buy_potion') {
-      if (char.gold < 20) return;
+      if (char.gold < 20 || (char.potions || 0) >= MAX_POTIONS) return;
       char.gold -= 20;
-      char.potions = (char.potions || 0) + 1;
-      addLog('🧪 Comprou Poção de Cura no Boticário da Vila (-20 PO).', 'success');
+      addPotions(char, 1);
+      addLog(`🧪 Comprou Poção de Cura no Boticário da Vila (-20 PO • ${char.potions}/${MAX_POTIONS}).`, 'success');
       global.LineageSystem.upsertMember(state.lineage, char);
-      openVillageShop('Você guarda +1 Poção de Cura fresca na mochila (-20 PO).');
+      openVillageShop(`Você guarda +1 Poção de Cura fresca na mochila (${char.potions}/${MAX_POTIONS} • -20 PO).`);
       return;
     }
 
@@ -706,10 +730,9 @@
       let note = '';
       if (roll.success) {
         char.rations = (char.rations || 0) + 2;
-        const foundPot = Math.random() < 0.45 ? 1 : 0;
-        if (foundPot) char.potions += 1;
+        const foundPot = Math.random() < 0.45 ? addPotions(char, 1) : 0;
         const lvlMsg = grantXp(65);
-        note = `Sua caçada na borda da mata foi um sucesso! Você voltou com +2 Rações${foundPot ? ', +1 Poção de ervas' : ''}, +65 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+        note = `Sua caçada na borda da mata foi um sucesso! Você voltou com +2 Rações${foundPot ? `, +1 Poção de ervas (${char.potions}/${MAX_POTIONS})` : ''}, +65 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
       } else {
         char.rations = (char.rations || 0) + 1;
         const lvlMsg = grantXp(35);
@@ -726,6 +749,11 @@
     }
 
     if (activity === 'work') {
+      const maxWorkGold = getVillageWorkGoldCap(char);
+      if ((char.gold || 0) >= maxWorkGold) {
+        openVillageHub(`A vila já não tem mais trabalhos pagos para quem carrega ${char.gold} PO (teto de ${maxWorkGold} PO no Nível ${char.level}). Parta para explorar masmorras!`);
+        return;
+      }
       char.energy = Math.max(20, (char.energy ?? 100) - 8);
       const useStr = (derived.skills.atletismo || 0) >= (derived.skills.diplomacia || 0);
       const skKey = useStr ? 'atletismo' : 'diplomacia';
@@ -736,14 +764,16 @@
       if (gainedSkill) {
         char.skillRanks[skKey] = (char.skillRanks[skKey] || 0) + 1;
       }
-      const wage = roll.success ? (22 + global.DnD35.rollDie(12)) : (12 + global.DnD35.rollDie(8));
+      const rawWage = roll.success ? (22 + global.DnD35.rollDie(12)) : (12 + global.DnD35.rollDie(8));
+      const wage = Math.max(0, Math.min(rawWage, maxWorkGold - (char.gold || 0)));
       char.gold += wage;
       const gotTorch = roll.success && Math.random() < 0.5 ? 1 : 0;
       if (gotTorch) char.torches = (char.torches || 0) + 1;
       const lvlMsg = grantXp(roll.success ? 60 : 35);
       const skLabel = global.DnD35.SKILLS[skKey].name;
       const skillText = gainedSkill ? ` e absorveu +1 em ${skLabel}` : ` (${skLabel} já no teto +${maxVillageSkill} do seu nível)`;
-      const note = `Você trabalhou duro na vila e recebeu +${wage} PO${gotTorch ? ', +1 Tocha' : ''}, +${roll.success ? 60 : 35} XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+      const capNote = char.gold >= maxWorkGold ? ` (teto da vila ${maxWorkGold} PO atingido)` : '';
+      const note = `Você trabalhou duro na vila e recebeu +${wage} PO${capNote}${gotTorch ? ', +1 Tocha' : ''}, +${roll.success ? 60 : 35} XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
       recordStoryBeat(`Trabalhou na Vila de Pedralva aprimorando ${skLabel}.`);
       global.LineageSystem.upsertMember(state.lineage, char);
       if (state.pendingAwakening) {
@@ -1358,8 +1388,9 @@
       effects.push(`+${outcome.gold} PO`);
     }
     if (outcome.potions) {
-      char.potions += outcome.potions;
-      effects.push(`+${outcome.potions} Poção`);
+      const addedPot = addPotions(char, outcome.potions);
+      if (addedPot > 0) effects.push(`+${addedPot} Poção`);
+      else if (outcome.potions > 0) effects.push(`Poções no limite (${MAX_POTIONS}/${MAX_POTIONS})`);
     }
     if (outcome.rations) {
       char.rations = (char.rations || 0) + outcome.rations;
@@ -2703,7 +2734,7 @@
         if (choice.originBonus.gold) char.gold += choice.originBonus.gold;
         if (choice.originBonus.rations) char.rations += choice.originBonus.rations;
         if (choice.originBonus.torches) char.torches += choice.originBonus.torches;
-        if (choice.originBonus.potions) char.potions += choice.originBonus.potions;
+        if (choice.originBonus.potions) addPotions(char, choice.originBonus.potions);
         if (choice.originBonus.skillBoost) {
           char.skillRanks[choice.originBonus.skillBoost] = (char.skillRanks[choice.originBonus.skillBoost] || 0) + 2;
         }
@@ -2726,7 +2757,7 @@
         const allyPool = global.LineageSystem.SUGGESTED_NAMES.filter(n => n !== char.name);
         const allyName = global.StoryData.pickRandom(allyPool);
         char.weaponBonus += 1;
-        char.potions += 1;
+        addPotions(char, 1);
         char.deeds.push(`Firmou vínculo de batalha com ${allyName}`);
         char.heritageNote = `Vínculo de Batalha com ${allyName} (+1 Ataque/Dano)`;
         recordStoryBeat(`Firmou um vínculo de batalha com ${allyName} antes de erguer sua arma para a luta.`);
@@ -2972,8 +3003,9 @@
       effects.push(`+${outcome.gold} PO`);
     }
     if (outcome.potions) {
-      char.potions += outcome.potions;
-      effects.push(`+${outcome.potions} Poção`);
+      const addedPot = addPotions(char, outcome.potions);
+      if (addedPot > 0) effects.push(`+${addedPot} Poção`);
+      else if (outcome.potions > 0) effects.push(`Poções no limite (${MAX_POTIONS}/${MAX_POTIONS})`);
     }
     if (outcome.rations) {
       char.rations = (char.rations || 0) + outcome.rations;
