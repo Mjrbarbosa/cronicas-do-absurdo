@@ -338,37 +338,37 @@
     { id: 'olho_tirano', name: 'Olho Tirano (Observador)', cr: 10, hp: 74, ac: 21, atk: 14, dmgDie: 12, dmgBonus: 6, xp: 5800, type: 'aberracao', biomes: ['caverna', 'torre'], desc: 'Esfera flutuante de um olho central e dez pedúnculos que disparam raios arcanos.' },
     { id: 'gigante_gelo', name: 'Gigante de Gelo', cr: 10, hp: 78, ac: 20, atk: 14, dmgDie: 12, dmgBonus: 7, xp: 5900, type: 'gigante', biomes: ['estrada', 'navio', 'forte'], desc: 'Barba coberta de geada e machado glacial que congela o sangue ao impacto.' },
 
-    // ==================== ND 11 ====================
-    { id: 'dragao_branco', name: 'Dragão Branco Adulto', cr: 11, hp: 84, ac: 21, atk: 15, dmgDie: 12, dmgBonus: 7, xp: 6800, type: 'dragao', biomes: ['caverna', 'navio', 'estrada'], desc: 'Predador glacial de escamas como gelo quebrado e sopro congelante.' },
-    { id: 'ente_corrompido', name: 'Ente Corrompido', cr: 11, hp: 86, ac: 20, atk: 14, dmgDie: 12, dmgBonus: 7, xp: 6700, type: 'monstro', biomes: ['floresta', 'pantano'], desc: 'Árvore milenar tomada por praga sombria, esmagando tudo com raízes retorcidas.' },
+    // ==================== ND 11 (Início do Tier Épico — dificuldade elevada!) ====================
+    { id: 'dragao_branco', name: 'Dragão Branco Adulto', cr: 11, hp: 118, ac: 22, atk: 17, dmgDie: 12, dmgBonus: 9, xp: 7200, type: 'dragao', biomes: ['caverna', 'navio', 'estrada'], desc: 'Predador glacial de escamas como gelo quebrado e sopro congelante.' },
+    { id: 'ente_corrompido', name: 'Ente Corrompido', cr: 11, hp: 124, ac: 21, atk: 16, dmgDie: 12, dmgBonus: 9, xp: 7100, type: 'monstro', biomes: ['floresta', 'pantano'], desc: 'Árvore milenar tomada por praga sombria, esmagando tudo com raízes retorcidas.' },
 
     // ==================== ND 12 ====================
-    { id: 'golem_ferro', name: 'Golem de Ferro', cr: 12, hp: 92, ac: 22, atk: 16, dmgDie: 12, dmgBonus: 8, xp: 7800, type: 'construto', biomes: ['forte', 'torre', 'caverna'], desc: 'Autômato forjado em aço negro que exala nuvens tóxicas pela fornalha interna.' },
-    { id: 'demonio_sombras', name: 'Demônio das Sombras', cr: 12, hp: 88, ac: 21, atk: 16, dmgDie: 12, dmgBonus: 7, xp: 7900, type: 'demonio', biomes: ['cemiterio', 'torre', 'caverna'], desc: 'Entidade abissal envolta em chamas negras e correntes incandescentes.' },
+    { id: 'golem_ferro', name: 'Golem de Ferro', cr: 12, hp: 134, ac: 23, atk: 18, dmgDie: 12, dmgBonus: 10, xp: 8400, type: 'construto', biomes: ['forte', 'torre', 'caverna'], desc: 'Autômato forjado em aço negro que exala nuvens tóxicas pela fornalha interna.' },
+    { id: 'demonio_sombras', name: 'Demônio das Sombras', cr: 12, hp: 128, ac: 22, atk: 18, dmgDie: 12, dmgBonus: 10, xp: 8500, type: 'demonio', biomes: ['cemiterio', 'torre', 'caverna'], desc: 'Entidade abissal envolta em chamas negras e correntes incandescentes.' },
 
     // ==================== ND 13 ====================
-    { id: 'lich_arcano', name: 'Lich Arcano', cr: 13, hp: 90, ac: 22, atk: 16, dmgDie: 12, dmgBonus: 8, xp: 9000, type: 'morto-vivo', biomes: ['torre', 'cemiterio'], desc: 'Arquimago imortal que trocou a carne por poder eterno guardado em filactério.' },
-    { id: 'verme_purpura', name: 'Verme Púrpura', cr: 13, hp: 98, ac: 21, atk: 17, dmgDie: 12, dmgBonus: 8, xp: 9200, type: 'monstro', biomes: ['deserto', 'caverna'], desc: 'Monstruosidade subterrânea de mandíbulas circulares que devora túneis inteiros.' },
+    { id: 'lich_arcano', name: 'Lich Arcano', cr: 13, hp: 136, ac: 23, atk: 19, dmgDie: 12, dmgBonus: 11, xp: 9800, type: 'morto-vivo', biomes: ['torre', 'cemiterio'], desc: 'Arquimago imortal que trocou a carne por poder eterno guardado em filactério.' },
+    { id: 'verme_purpura', name: 'Verme Púrpura', cr: 13, hp: 148, ac: 22, atk: 20, dmgDie: 12, dmgBonus: 11, xp: 10000, type: 'monstro', biomes: ['deserto', 'caverna'], desc: 'Monstruosidade subterrânea de mandíbulas circulares que devora túneis inteiros.' },
 
     // ==================== ND 14 ====================
-    { id: 'dragao_azul', name: 'Dragão Azul Adulto', cr: 14, hp: 102, ac: 23, atk: 17, dmgDie: 12, dmgBonus: 8, xp: 10500, type: 'dragao', biomes: ['deserto', 'estrada', 'navio'], desc: 'Senhor das tempestades de areia, com chifre único e baforada de relâmpagos.' },
-    { id: 'esfinge_guardia', name: 'Esfinge de Obsidiana', cr: 14, hp: 98, ac: 22, atk: 17, dmgDie: 12, dmgBonus: 8, xp: 10400, type: 'monstro', biomes: ['deserto', 'torre', 'forte'], desc: 'Guardiã alada de enigmas mortais cujo rugido estilhaça escudos.' },
+    { id: 'dragao_azul', name: 'Dragão Azul Adulto', cr: 14, hp: 156, ac: 24, atk: 20, dmgDie: 12, dmgBonus: 12, xp: 11500, type: 'dragao', biomes: ['deserto', 'estrada', 'navio'], desc: 'Senhor das tempestades de areia, com chifre único e baforada de relâmpagos.' },
+    { id: 'esfinge_guardia', name: 'Esfinge de Obsidiana', cr: 14, hp: 150, ac: 23, atk: 20, dmgDie: 12, dmgBonus: 11, xp: 11400, type: 'monstro', biomes: ['deserto', 'torre', 'forte'], desc: 'Guardiã alada de enigmas mortais cujo rugido estilhaça escudos.' },
 
     // ==================== ND 15 ====================
-    { id: 'kraken_jovem', name: 'Kraken das Profundezas', cr: 15, hp: 110, ac: 23, atk: 18, dmgDie: 12, dmgBonus: 9, xp: 12000, type: 'marinho', biomes: ['navio', 'pantano'], desc: 'Tentáculos colossais emergem do abismo para arrastar navios e heróis.' },
-    { id: 'cavaleiro_abismo', name: 'Cavaleiro do Abismo', cr: 15, hp: 106, ac: 23, atk: 18, dmgDie: 12, dmgBonus: 9, xp: 12200, type: 'demonio', biomes: ['forte', 'cemiterio', 'torre'], desc: 'General infernal montado em pesadelo flamejante, portando lâmina maldita.' },
+    { id: 'kraken_jovem', name: 'Kraken das Profundezas', cr: 15, hp: 170, ac: 24, atk: 21, dmgDie: 12, dmgBonus: 13, xp: 13200, type: 'marinho', biomes: ['navio', 'pantano'], desc: 'Tentáculos colossais emergem do abismo para arrastar navios e heróis.' },
+    { id: 'cavaleiro_abismo', name: 'Cavaleiro do Abismo', cr: 15, hp: 164, ac: 25, atk: 21, dmgDie: 12, dmgBonus: 13, xp: 13400, type: 'demonio', biomes: ['forte', 'cemiterio', 'torre'], desc: 'General infernal montado em pesadelo flamejante, portando lâmina maldita.' },
 
     // ==================== ND 16–17 ====================
-    { id: 'dragao_verde_anciao', name: 'Dragão Verde Ancião', cr: 16, hp: 116, ac: 24, atk: 19, dmgDie: 12, dmgBonus: 9, xp: 14000, type: 'dragao', biomes: ['floresta', 'pantano'], desc: 'Soberano venenoso das matas antigas, mestre da traição e nuvens tóxicas.' },
-    { id: 'arquilich', name: 'Arquilich Imortal', cr: 17, hp: 120, ac: 24, atk: 19, dmgDie: 12, dmgBonus: 10, xp: 16000, type: 'morto-vivo', biomes: ['cemiterio', 'torre'], desc: 'Coroa de ossos e cajado estelar — cada palavra sua ressoa como sentença de morte.' },
+    { id: 'dragao_verde_anciao', name: 'Dragão Verde Ancião', cr: 16, hp: 182, ac: 25, atk: 22, dmgDie: 12, dmgBonus: 14, xp: 15500, type: 'dragao', biomes: ['floresta', 'pantano'], desc: 'Soberano venenoso das matas antigas, mestre da traição e nuvens tóxicas.' },
+    { id: 'arquilich', name: 'Arquilich Imortal', cr: 17, hp: 192, ac: 26, atk: 23, dmgDie: 12, dmgBonus: 14, xp: 17500, type: 'morto-vivo', biomes: ['cemiterio', 'torre'], desc: 'Coroa de ossos e cajado estelar — cada palavra sua ressoa como sentença de morte.' },
 
     // ==================== ND 18–19 ====================
-    { id: 'balor_abismo', name: 'Senhor do Abismo', cr: 18, hp: 128, ac: 25, atk: 20, dmgDie: 12, dmgBonus: 10, xp: 18500, type: 'demonio', biomes: ['caverna', 'forte', 'torre'], desc: 'Demônio titânico de asas de fogo, empunhando chicote flamejante e espada de raio.' },
-    { id: 'dragao_vermelho', name: 'Dragão Vermelho Ancião', cr: 19, hp: 136, ac: 26, atk: 21, dmgDie: 12, dmgBonus: 11, xp: 21000, type: 'dragao', biomes: ['caverna', 'deserto', 'forte'], desc: 'O terror supremo dos céus, cercado por ondas de calor capazes de derreter armaduras.' },
+    { id: 'balor_abismo', name: 'Senhor do Abismo', cr: 18, hp: 206, ac: 27, atk: 24, dmgDie: 12, dmgBonus: 15, xp: 20500, type: 'demonio', biomes: ['caverna', 'forte', 'torre'], desc: 'Demônio titânico de asas de fogo, empunhando chicote flamejante e espada de raio.' },
+    { id: 'dragao_vermelho', name: 'Dragão Vermelho Ancião', cr: 19, hp: 220, ac: 28, atk: 25, dmgDie: 12, dmgBonus: 16, xp: 23500, type: 'dragao', biomes: ['caverna', 'deserto', 'forte'], desc: 'O terror supremo dos céus, cercado por ondas de calor capazes de derreter armaduras.' },
 
     // ==================== ND 20 ====================
-    { id: 'tarrasque', name: 'Tarrasque Desperto', cr: 20, hp: 150, ac: 27, atk: 22, dmgDie: 12, dmgBonus: 12, xp: 26000, type: 'monstro', biomes: ['estrada', 'deserto', 'caverna', 'forte'], desc: 'A besta apocalíptica lendária — carapaça impenetrável e fúria capaz de devorar reinos.' },
-    { id: 'tita_obsidiana', name: 'Titã de Obsidiana', cr: 20, hp: 146, ac: 26, atk: 22, dmgDie: 12, dmgBonus: 11, xp: 25500, type: 'construto', biomes: ['torre', 'cemiterio', 'navio'], desc: 'Colosso ancestral forjado antes dos deuses, irradiando relâmpagos arcanos.' }
+    { id: 'tarrasque', name: 'Tarrasque Desperto', cr: 20, hp: 245, ac: 29, atk: 26, dmgDie: 12, dmgBonus: 17, xp: 30000, type: 'monstro', biomes: ['estrada', 'deserto', 'caverna', 'forte'], desc: 'A besta apocalíptica lendária — carapaça impenetrável e fúria capaz de devorar reinos.' },
+    { id: 'tita_obsidiana', name: 'Titã de Obsidiana', cr: 20, hp: 238, ac: 28, atk: 26, dmgDie: 12, dmgBonus: 16, xp: 29000, type: 'construto', biomes: ['torre', 'cemiterio', 'navio'], desc: 'Colosso ancestral forjado antes dos deuses, irradiando relâmpagos arcanos.' }
   ];
 
   function rollDie(sides) {

@@ -2218,6 +2218,7 @@
                   ${m.relic ? `<p>👑 Relíquia: <strong>${m.relic.name}</strong></p>` : ''}
                   ${m.causeOfDeath ? `<p style="color:#ff989e;">Queda: ${m.causeOfDeath}</p>` : ''}
                   ${m.deeds && m.deeds.length ? `<p class="small">Feitos: ${m.deeds.join(' • ')}</p>` : ''}
+                  ${m.status === 'retired' ? `<div style="margin-top:8px;"><button type="button" class="btn btn-primary btn-sm btn-resume-retired" data-member-id="${m.id}">↺ Retomar Aventura</button></div>` : ''}
                   ${m.lifePrologue ? `<details class="prologue-details"><summary>📜 Ler Prólogo de Vida</summary><p class="prologue-text">${m.lifePrologue}</p><button type="button" class="btn btn-secondary btn-sm btn-dl-prologue" data-member-id="${m.id}" style="margin-top:8px;">📄 Baixar Prólogo (.TXT)</button></details>` : ''}
                 </div>
               `;
@@ -2246,6 +2247,16 @@
       els.treeContainer.innerHTML = html;
 
       // Liga botões de download de prólogo dentro da Árvore Genealógica
+      els.treeContainer.querySelectorAll('.btn-resume-retired').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-member-id');
+          if (global.GameEngine.resumeRetiredCharacter && global.GameEngine.resumeRetiredCharacter(id)) {
+            closeTreeModal();
+            renderAll();
+          }
+        });
+      });
+
       els.treeContainer.querySelectorAll('.btn-dl-prologue').forEach(btn => {
         btn.addEventListener('click', () => {
           downloadMemberPrologue(btn.getAttribute('data-member-id'));
@@ -2779,7 +2790,7 @@
     }
   }
 
-  const APP_VERSION = 'fb52';
+  const APP_VERSION = 'fb53';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

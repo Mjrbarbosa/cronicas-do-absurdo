@@ -92,7 +92,9 @@
       oneshotsCompleted: char.oneshotsCompleted || 0,
       stats: char.stats ? Object.assign({}, char.stats) : null,
       primaryAbility: cls ? cls.primaryAbility : 'str',
-      topSkill: (cls && cls.classSkills && cls.classSkills[0]) ? cls.classSkills[0] : 'perceber'
+      topSkill: (cls && cls.classSkills && cls.classSkills[0]) ? cls.classSkills[0] : 'perceber',
+      // Snapshot completo quando aposentado para permitir retomar exatamente de onde parou!
+      charSnapshot: char.status === 'retired' ? JSON.parse(JSON.stringify(char)) : null
     };
 
     const idx = lineage.members.findIndex(m => m.id === char.id);

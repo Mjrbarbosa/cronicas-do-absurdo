@@ -2880,6 +2880,67 @@
     };
   }
 
+  function resumeRetiredCharacter(memberId) {
+    const members = (state.lineage && state.lineage.members) || [];
+    const rec = members.find(m => m.id === memberId && m.status === 'retired');
+    if (!rec) return false;
+
+    // Se houver um personagem atual vivo diferente, aposenta-o preservando snapshot
+    if (state.character && state.character.id !== rec.id && state.character.status === 'alive') {
+      state.character.status = 'retired';
+      global.LineageSystem.upsertMember(state.lineage, state.character);
+    }
+
+    let restoredChar;
+    if (rec.charSnapshot) {
+      restoredChar = JSON.parse(JSON.stringify(rec.charSnapshot));
+      restoredChar.status = 'alive';
+      if (restoredChar.hp <= 0) restoredChar.hp = restoredChar.maxHp || 10;
+    } else {
+      // Reconstrói fielmente personagem aposentado antes do snapshot (como Talia Onezo!)
+      restoredChar = global.DnD35.createCharacter({
+        name: rec.name,
+        surname: rec.surname,
+        raceId: rec.raceId || 'humano',
+        generation: rec.generation || 1,
+        parentId: rec.parentId || null,
+        relation: rec.relation || 'Fundador da Linhagem'
+      });
+      restoredChar.id = rec.id;
+      if (rec.classId && (rec.level || 0) >= 1) {
+        global.DnD35.awakenClass(restoredChar, rec.classId);
+        for (let lv = 2; lv <= (rec.level || 1); lv++) {
+          global.DnD35.levelUpCharacter(restoredChar);
+        }
+      }
+      restoredChar.hp = restoredChar.maxHp;
+      restoredChar.status = 'alive';
+      restoredChar.deeds = (rec.deeds || []).slice();
+      restoredChar.oneshotsCompleted = rec.oneshotsCompleted || 0;
+      restoredChar.relic = rec.relic || null;
+      if (rec.stats) restoredChar.stats = Object.assign({}, restoredChar.stats, rec.stats);
+      // Dá equipamento coerente com o nível restaurado
+      if (restoredChar.level >= 2 && (!restoredChar.equippedArmor || restoredChar.equippedArmor.acBonus < 2)) {
+        restoredChar.equippedArmor = { name: 'Armadura de Couro', acBonus: 2, tier: 1, upgradeCount: 0 };
+      }
+      restoredChar.potions = Math.max(restoredChar.potions || 0, 2);
+      restoredChar.rations = Math.max(restoredChar.rations || 0, 3);
+      restoredChar.torches = Math.max(restoredChar.torches || 0, 3);
+    }
+
+    state.character = restoredChar;
+    state.combat = null;
+    state.pendingAwakening = false;
+    state.storyChronicle = [
+      `${restoredChar.name} ${restoredChar.surname} saiu da aposentadoria para retomar sua jornada na Vila de Pedralva!`
+    ];
+    global.LineageSystem.upsertMember(state.lineage, restoredChar);
+    addLog(`↺ ${restoredChar.name} ${restoredChar.surname} retomou a aventura (Nv. ${restoredChar.level})!`, 'lineage');
+    openVillageHub(`**${restoredChar.name} ${restoredChar.surname}** deixou a aposentadoria de lado e retornou à Vila de Pedralva pronto(a) para continuar de onde parou!`);
+    saveActiveRun();
+    return true;
+  }
+
   function startOrdinaryLife(customInfo) {
     if (state.character && state.character.status === 'alive') {
       state.character.status = 'retired';
@@ -3579,6 +3640,7 @@
     finishSpellPrep,
     usePotionExplore,
     startOrdinaryLife,
+    resumeRetiredCharacter,
     resolveOrdinaryChoice,
     handleMultiplayerAction,
     advanceCombatTurnIfNeeded,
