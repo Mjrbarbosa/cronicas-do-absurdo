@@ -373,7 +373,28 @@
     };
     const biomeLabel = biomeLabelMap[nextChap.biome] || nextChap.biome;
     const maxWorkGold = getVillageWorkGoldCap(char);
-    const workAtCap = (char.gold || 0) >= maxWorkGold;
+    const workCount = (char.stats && char.stats.villageWorkCount) || 0;
+    const workLocked = Boolean(char.stats && char.stats.villageWorkLocked);
+    const workLimitReached = workCount >= 10;
+    const workGoldCap = (char.gold || 0) >= maxWorkGold;
+    const workDisabled = workLocked || workLimitReached || workGoldCap;
+
+    let workTag = `Forja & Praça • ${workCount}/10 neste cap. (teto ${maxWorkGold} PO)`;
+    let workTitle = 'Trabalhar na Vila';
+    let workDesc = `Ajuda na forja ou no mercado local para ganhar +20 a +32 PO (até ${maxWorkGold} PO), chance de Tocha e +1 Atletismo/Diplomacia. Cuidado: se falhar no teste, o serviço fecha até o próximo capítulo!`;
+    if (workLocked) {
+      workTag = 'Indisponível até o próximo capítulo';
+      workTitle = 'Trabalhar na Vila (Indisponível)';
+      workDesc = 'Você falhou no último serviço e os mestres da vila fecharam as vagas até você concluir o próximo capítulo.';
+    } else if (workLimitReached) {
+      workTag = 'Limite atingido (10/10 neste capítulo)';
+      workTitle = 'Trabalhar na Vila (10/10)';
+      workDesc = 'Você já cumpriu todos os 10 turnos de trabalho disponíveis neste capítulo. Conclua o próximo capítulo para liberar novamente!';
+    } else if (workGoldCap) {
+      workTag = `Limite da Vila (${char.gold}/${maxWorkGold} PO)`;
+      workTitle = 'Trabalhar na Vila (Limite de Ouro)';
+      workDesc = `A vila não tem mais serviços pagos acima de ${maxWorkGold} PO no Nível ${char.level}. Explore masmorras para ganhar mais ouro e subir de nível!`;
+    }
 
     const cards = [
       {
@@ -395,14 +416,10 @@
       {
         id: 'village_work',
         kind: 'gold',
-        tag: workAtCap
-          ? `Limite da Vila (${char.gold}/${maxWorkGold} PO)`
-          : `Forja & Praça • teto ${maxWorkGold} PO`,
-        title: workAtCap ? 'Trabalhar na Vila (Limite atingido)' : 'Trabalhar na Vila',
-        desc: workAtCap
-          ? `A vila não tem mais serviços pagos acima de ${maxWorkGold} PO no Nível ${char.level}. Explore masmorras para ganhar mais ouro e subir de nível!`
-          : `Ajuda na forja ou no mercado local para ganhar +20 a +32 PO (até ${maxWorkGold} PO), chance de Tocha e +1 Atletismo/Diplomacia.`,
-        disabled: workAtCap,
+        tag: workTag,
+        title: workTitle,
+        desc: workDesc,
+        disabled: workDisabled,
         action: { type: 'village_activity', activity: 'work' }
       },
       {
@@ -759,6 +776,15 @@
 
     if (activity === 'work') {
       const maxWorkGold = getVillageWorkGoldCap(char);
+      const curWorkCount = char.stats.villageWorkCount || 0;
+      if (char.stats.villageWorkLocked) {
+        openVillageHub('Os mestres da vila encerraram suas vagas após a falha anterior. Conclua o próximo capítulo para voltar a trabalhar na vila.');
+        return;
+      }
+      if (curWorkCount >= 10) {
+        openVillageHub('Você já completou os 10 turnos de trabalho disponíveis na vila neste capítulo. Parta para o próximo capítulo!');
+        return;
+      }
       if ((char.gold || 0) >= maxWorkGold) {
         openVillageHub(`A vila já não tem mais trabalhos pagos para quem carrega ${char.gold} PO (teto de ${maxWorkGold} PO no Nível ${char.level}). Parta para explorar masmorras!`);
         return;
@@ -768,21 +794,32 @@
       const skKey = useStr ? 'atletismo' : 'diplomacia';
       const roll = global.DnD35.rollCheck(derived.skills[skKey] || 0, 10, useStr ? 'Trabalho na Forja (Atletismo)' : 'Comércio na Praça (Diplomacia)');
       logRoll(roll);
+      char.stats.villageWorkCount = curWorkCount + 1;
+
+      if (!roll.success) {
+        char.stats.villageWorkLocked = true;
+        addLog('✖ Falhou no serviço da vila! Trabalhar na Vila ficou indisponível até concluir o próximo capítulo.', 'danger');
+        recordStoryBeat('Falhou em um serviço na Vila de Pedralva e perdeu as vagas temporárias até o próximo capítulo.');
+        global.LineageSystem.upsertMember(state.lineage, char);
+        openVillageHub('Você se atrapalhou durante o serviço e o mestre da oficina encerrou seu turno sem pagamento. **Trabalhar na Vila** ficará indisponível até você concluir o próximo capítulo!');
+        return;
+      }
+
       const maxVillageSkill = Math.max(4, (char.level || 0) + 3);
       const gainedSkill = (char.skillRanks[skKey] || 0) < maxVillageSkill;
       if (gainedSkill) {
         char.skillRanks[skKey] = (char.skillRanks[skKey] || 0) + 1;
       }
-      const rawWage = roll.success ? (22 + global.DnD35.rollDie(12)) : (12 + global.DnD35.rollDie(8));
+      const rawWage = 22 + global.DnD35.rollDie(12);
       const wage = Math.max(0, Math.min(rawWage, maxWorkGold - (char.gold || 0)));
       char.gold += wage;
-      const gotTorch = roll.success && Math.random() < 0.5 ? 1 : 0;
+      const gotTorch = Math.random() < 0.5 ? 1 : 0;
       if (gotTorch) char.torches = (char.torches || 0) + 1;
-      const lvlMsg = grantXp(roll.success ? 60 : 35);
+      const lvlMsg = grantXp(60);
       const skLabel = global.DnD35.SKILLS[skKey].name;
       const skillText = gainedSkill ? ` e absorveu +1 em ${skLabel}` : ` (${skLabel} já no teto +${maxVillageSkill} do seu nível)`;
       const capNote = char.gold >= maxWorkGold ? ` (teto da vila ${maxWorkGold} PO atingido)` : '';
-      const note = `Você trabalhou duro na vila e recebeu +${wage} PO${capNote}${gotTorch ? ', +1 Tocha' : ''}, +${roll.success ? 60 : 35} XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+      const note = `Você trabalhou bem na vila (${char.stats.villageWorkCount}/10) e recebeu +${wage} PO${capNote}${gotTorch ? ', +1 Tocha' : ''}, +60 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
       recordStoryBeat(`Trabalhou na Vila de Pedralva aprimorando ${skLabel}.`);
       global.LineageSystem.upsertMember(state.lineage, char);
       if (state.pendingAwakening) {
@@ -2496,6 +2533,10 @@
     if (char.age >= (char.maxAge || race.maxAge || 80)) {
       triggerDeath(`Velhice honrada aos ${char.age} anos retornando vitorioso para a Vila de Pedralva`);
       return;
+    }
+    if (char.stats) {
+      char.stats.villageWorkCount = 0;
+      char.stats.villageWorkLocked = false;
     }
     openVillageHub(`Você retorna vitorioso(a) à Vila de Pedralva após ${years} ano(s) de jornada! Passe na **Forja & Loja da Vila** para melhorar sua arma/armadura e reabastecer poções, rações e tochas antes do próximo capítulo.`);
   }
