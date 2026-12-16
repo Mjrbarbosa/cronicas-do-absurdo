@@ -1626,8 +1626,13 @@
     els.statGold.textContent = `${char.gold} PO`;
 
     els.statLevel.textContent = `${char.level}`;
-    els.statXpText.textContent = `${char.xp} / ${d.nextLevelXp} XP`;
-    els.xpBar.style.width = `${Math.min(100, (char.xp / d.nextLevelXp) * 100)}%`;
+    if (char.level >= 20) {
+      els.statXpText.textContent = 'NÍVEL MÁXIMO (20)';
+      els.xpBar.style.width = '100%';
+    } else {
+      els.statXpText.textContent = `${char.xp} / ${d.nextLevelXp} XP`;
+      els.xpBar.style.width = `${Math.min(100, (char.xp / d.nextLevelXp) * 100)}%`;
+    }
 
     els.abilitiesGrid.innerHTML = global.DnD35.ABILITIES.map(ab => `
       <div class="ab-box">
@@ -2790,7 +2795,7 @@
     }
   }
 
-  const APP_VERSION = 'fb53';
+  const APP_VERSION = 'fb54';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

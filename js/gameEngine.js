@@ -2749,16 +2749,27 @@
       return levelMsg;
     }
 
-    while (char.xp >= global.DnD35.xpForNextLevel(char.level)) {
+    if (char.level >= 20) {
+      char.level = 20;
+      return null;
+    }
+
+    while (char.level < 20 && char.xp >= global.DnD35.xpForNextLevel(char.level)) {
       char.xp -= global.DnD35.xpForNextLevel(char.level);
       const prevMapSize = global.MapEngine.getMapSizeForLevel(char.level);
       const res = global.DnD35.levelUpCharacter(char);
+      if (!res) break;
       const newMapSize = global.MapEngine.getMapSizeForLevel(char.level);
       const mapExpansionNote = newMapSize > prevMapSize
         ? ` 🗺 Mundo expandido: próximos mapas serão ${newMapSize}x${newMapSize}!`
         : '';
-      levelMsg = `SUBIU PARA O NÍVEL ${res.newLevel}! (+${res.hpGain} PV máx, BBA e perícias atualizados)${mapExpansionNote}`;
+      const maxNote = res.newLevel >= 20 ? ' 👑 NÍVEL MÁXIMO ALCANÇADO (20)!' : '';
+      levelMsg = `SUBIU PARA O NÍVEL ${res.newLevel}! (+${res.hpGain} PV máx, BBA e perícias atualizados)${mapExpansionNote}${maxNote}`;
       addLog(levelMsg, 'lineage');
+      if (char.level >= 20) {
+        char.xp = 0;
+        break;
+      }
     }
     return levelMsg;
   }

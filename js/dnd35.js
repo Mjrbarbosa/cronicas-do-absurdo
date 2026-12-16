@@ -599,7 +599,12 @@
     return { label, d20, bonus, total, dc, isCrit, isFumble, success };
   }
 
+  const MAX_LEVEL = 20;
+
   function levelUpCharacter(char) {
+    if (char.level >= MAX_LEVEL) {
+      return null;
+    }
     const cls = getClassProfile(char.classId);
     const conMod = getMod(char.abilities.con);
     const hpGain = Math.max(1, rollDie(cls.hitDie) + conMod);
