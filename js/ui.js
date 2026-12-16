@@ -2279,7 +2279,7 @@
     }
   }
 
-  const APP_VERSION = 'fb44';
+  const APP_VERSION = 'fb45';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

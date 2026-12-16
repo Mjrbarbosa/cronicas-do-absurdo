@@ -396,6 +396,24 @@
       workDesc = `A vila não tem mais serviços pagos acima de ${maxWorkGold} PO no Nível ${char.level}. Explore masmorras para ganhar mais ouro e subir de nível!`;
     }
 
+    const huntCount = (char.stats && char.stats.villageHuntCount) || 0;
+    const huntLocked = Boolean(char.stats && char.stats.villageHuntLocked);
+    const huntLimitReached = huntCount >= 10;
+    const huntDisabled = huntLocked || huntLimitReached;
+
+    let huntTag = `Floresta Próxima • ${huntCount}/10 neste cap.`;
+    let huntTitle = 'Caçar & Coletar Ervas';
+    let huntDesc = `Teste de Sobrevivência para conseguir +2 Rações, chance de Poção (máx ${getMaxPotions(char)} no Nv ${char.level}) e +1 Sobrevivência (1× por nível). Se falhar, fecha até o próximo capítulo!`;
+    if (huntLocked) {
+      huntTag = 'Indisponível até o próximo capítulo';
+      huntTitle = 'Caçar & Coletar Ervas (Indisponível)';
+      huntDesc = 'A caça espantou e os rastros se perderam após a falha. Conclua o próximo capítulo para voltar a caçar nos arredores da vila.';
+    } else if (huntLimitReached) {
+      huntTag = 'Limite atingido (10/10 neste capítulo)';
+      huntTitle = 'Caçar & Coletar Ervas (10/10)';
+      huntDesc = 'Você já realizou todas as 10 expedições de caça disponíveis neste capítulo. Conclua o próximo capítulo para liberar novamente!';
+    }
+
     const cards = [
       {
         id: 'village_main_chapter',
@@ -408,9 +426,10 @@
       {
         id: 'village_hunt',
         kind: 'safe',
-        tag: 'Atividade • Floresta Próxima',
-        title: 'Caçar & Coletar Ervas',
-        desc: `Teste de Sobrevivência para conseguir +2 Rações, chance de Poção (máx ${getMaxPotions(char)} no Nv ${char.level}) e absorver +1 Sobrevivência.`,
+        tag: huntTag,
+        title: huntTitle,
+        desc: huntDesc,
+        disabled: huntDisabled,
         action: { type: 'village_activity', activity: 'hunt' }
       },
       {
@@ -744,26 +763,46 @@
     }
 
     if (activity === 'hunt') {
+      const curHuntCount = char.stats.villageHuntCount || 0;
+      if (char.stats.villageHuntLocked) {
+        openVillageHub('Os rastros na mata esfriaram após sua falha anterior. Conclua o próximo capítulo para voltar a caçar nos arredores da vila.');
+        return;
+      }
+      if (curHuntCount >= 10) {
+        openVillageHub('Você já completou as 10 expedições de caça disponíveis neste capítulo. Parta para o próximo capítulo!');
+        return;
+      }
+
       char.energy = Math.max(20, (char.energy ?? 100) - 8);
       const roll = global.DnD35.rollCheck(derived.skills.sobrevivencia || 0, 10, 'Caçar & Coletar (Sobrevivência)');
       logRoll(roll);
+      char.stats.villageHuntCount = curHuntCount + 1;
+
+      if (!roll.success) {
+        char.stats.villageHuntLocked = true;
+        addLog('✖ Falhou na caçada! Caçar & Coletar Ervas ficou indisponível até concluir o próximo capítulo.', 'danger');
+        recordStoryBeat('Perdeu os rastros na mata perto da Vila de Pedralva e encerrou as caçadas até o próximo capítulo.');
+        global.LineageSystem.upsertMember(state.lineage, char);
+        openVillageHub('A caça percebeu sua aproximação e fugiu mata adentro sem deixar rastros. **Caçar & Coletar Ervas** ficará indisponível até você concluir o próximo capítulo!');
+        return;
+      }
+
+      // Limite de absorção de Sobrevivência: no máximo +1 ganho via caça até subir para o próximo nível!
+      const alreadyGainedAtLevel = char.stats.huntSkillGainedAtLevel === (char.level || 0);
       const maxVillageSkill = Math.max(4, (char.level || 0) + 3);
-      const gainedSkill = (char.skillRanks.sobrevivencia || 0) < maxVillageSkill;
-      if (gainedSkill) {
+      const canGainSkill = !alreadyGainedAtLevel && (char.skillRanks.sobrevivencia || 0) < maxVillageSkill;
+      if (canGainSkill) {
         char.skillRanks.sobrevivencia = (char.skillRanks.sobrevivencia || 0) + 1;
+        char.stats.huntSkillGainedAtLevel = char.level || 0;
       }
-      const skillText = gainedSkill ? ' e absorveu +1 em Sobrevivência' : ` (Sobrevivência já no teto +${maxVillageSkill} do seu nível)`;
-      let note = '';
-      if (roll.success) {
-        char.rations = (char.rations || 0) + 2;
-        const foundPot = Math.random() < 0.45 ? addPotions(char, 1) : 0;
-        const lvlMsg = grantXp(65);
-        note = `Sua caçada na borda da mata foi um sucesso! Você voltou com +2 Rações${foundPot ? `, +1 Poção de ervas (${char.potions}/${getMaxPotions(char)})` : ''}, +65 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
-      } else {
-        char.rations = (char.rations || 0) + 1;
-        const lvlMsg = grantXp(35);
-        note = `A caça foi arisca, mas você ainda voltou com +1 Ração, +35 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
-      }
+      const skillText = canGainSkill
+        ? ' e absorveu +1 em Sobrevivência'
+        : ` (Sobrevivência já treinada no Nível ${char.level} — sobe novamente no próximo nível)`;
+
+      char.rations = (char.rations || 0) + 2;
+      const foundPot = Math.random() < 0.45 ? addPotions(char, 1) : 0;
+      const lvlMsg = grantXp(65);
+      const note = `Sua caçada na borda da mata foi um sucesso (${char.stats.villageHuntCount}/10)! Você voltou com +2 Rações${foundPot ? `, +1 Poção de ervas (${char.potions}/${getMaxPotions(char)})` : ''}, +65 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
       recordStoryBeat(`Cumpriu uma jornada de caça nos arredores da Vila de Pedralva.`);
       global.LineageSystem.upsertMember(state.lineage, char);
       if (state.pendingAwakening) {
@@ -2537,6 +2576,8 @@
     if (char.stats) {
       char.stats.villageWorkCount = 0;
       char.stats.villageWorkLocked = false;
+      char.stats.villageHuntCount = 0;
+      char.stats.villageHuntLocked = false;
     }
     openVillageHub(`Você retorna vitorioso(a) à Vila de Pedralva após ${years} ano(s) de jornada! Passe na **Forja & Loja da Vila** para melhorar sua arma/armadura e reabastecer poções, rações e tochas antes do próximo capítulo.`);
   }
