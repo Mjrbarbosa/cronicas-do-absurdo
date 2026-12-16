@@ -1652,7 +1652,8 @@ body {
   align-items: end;
 }
 
-.settings-narrator-grid #btnToggleNarrator {
+.settings-narrator-grid #btnToggleNarrator,
+.settings-narrator-grid #btnToggleDiceOverlay {
   grid-column: 1 / -1;
 }
 
@@ -1660,6 +1661,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .settings-field span {
@@ -1669,6 +1671,8 @@ body {
 }
 
 .settings-field select {
+  width: 100%;
+  max-width: 100%;
   padding: 8px 10px;
   border-radius: 7px;
   border: 1px solid var(--paper-border-strong);
