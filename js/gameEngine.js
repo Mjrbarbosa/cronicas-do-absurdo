@@ -1702,7 +1702,8 @@
   }
 
   function startCombatEncounter(cell, isBoss, introText) {
-    const picked = global.DnD35.pickMonsterForLevel(state.character.level, isBoss);
+    const curBiome = (state.theme && state.theme.biome) || null;
+    const picked = global.DnD35.pickMonsterForLevel(state.character.level, isBoss, curBiome);
     const mpActive = global.Multiplayer && global.Multiplayer.state.active;
     const aliveParty = mpActive ? global.Multiplayer.getAliveOnlineParty() : [];
     const partySize = aliveParty.length || 1;

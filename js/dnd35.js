@@ -266,36 +266,109 @@
     { tier: 4, name: 'Cota de Malha Obra-Prima', acBonus: 5 }
   ];
 
-  // Bestiário D&D 3.5 escalonado por ND (incluindo ND 0 calibrado para iniciantes de mãos vazias)
+  // Bestiário expandido (62 criaturas clássicas de ND 0 até ND 20, com afinidade por bioma)
   const MONSTERS = [
-    // ND 0 (para Nível 0 sem classe/armas)
-    { id: 'rato_esgoto', name: 'Rato de Esgoto', cr: 0, hp: 5, ac: 10, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 95, type: 'fera', desc: 'Um roedor agressivo que disputa os restos do corredor.' },
-    { id: 'goblin_covarde', name: 'Goblin Desgarrado', cr: 0, hp: 6, ac: 11, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 110, type: 'humanoide', desc: 'Pequeno, assustado e armado apenas com um caco de metal.' },
-    { id: 'besouro_fogo', name: 'Besouro-de-Fogo', cr: 0, hp: 6, ac: 10, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 105, type: 'fera', desc: 'Inseto do tamanho de um gato cujas glândulas brilham em brasa.' },
-    { id: 'ladrao_ferido', name: 'Saqueador Exausto', cr: 0, hp: 7, ac: 11, atk: 1, dmgDie: 4, dmgBonus: 0, xp: 120, type: 'humanoide', desc: 'Um vagabundo desesperado tentando tomar qualquer coisa que você carregue.' },
-    // ND 1
-    { id: 'kobold', name: 'Batedor Kobold', cr: 1, hp: 9, ac: 14, atk: 2, dmgDie: 6, dmgBonus: 0, xp: 250, type: 'humanoide', desc: 'Um reptiliano astuto empunhando uma lança enferrujada e armadilhas improvisadas.' },
-    { id: 'goblin', name: 'Saqueador Goblin', cr: 1, hp: 11, ac: 15, atk: 3, dmgDie: 6, dmgBonus: 1, xp: 300, type: 'humanoide', desc: 'Pequeno, traiçoeiro e ágil, com olhos amarelados brilhando na penumbra.' },
-    { id: 'esqueleto', name: 'Esqueleto Guerreiro', cr: 1, hp: 12, ac: 15, atk: 2, dmgDie: 6, dmgBonus: 1, xp: 300, type: 'morto-vivo', desc: 'Ossos amarelados presos por runas necromânticas, brandindo uma cimitarra lascada.' },
-    { id: 'rato_atroz', name: 'Rato Atroz', cr: 1, hp: 10, ac: 14, atk: 4, dmgDie: 4, dmgBonus: 1, xp: 275, type: 'fera', desc: 'Do tamanho de um cão de caça, com presas sujas e guinchos famintos.' },
-    // ND 2
-    { id: 'orc', name: 'Bárbaro Orc', cr: 2, hp: 18, ac: 14, atk: 5, dmgDie: 8, dmgBonus: 3, xp: 500, type: 'humanoide', desc: 'Musculoso e brutal, avança com um machado grande entalhado em osso.' },
-    { id: 'ghoul', name: 'Carniçal (Ghoul)', cr: 2, hp: 19, ac: 15, atk: 4, dmgDie: 6, dmgBonus: 2, xp: 550, type: 'morto-vivo', desc: 'Uma criatura cadavérica cujas garras exalam um veneno paralisante.' },
-    { id: 'lobo_atroz', name: 'Lobo Atroz', cr: 2, hp: 22, ac: 14, atk: 5, dmgDie: 8, dmgBonus: 2, xp: 550, type: 'fera', desc: 'Um predador ancestral de pelagem cinzenta e mandíbulas capazes de partir ferro.' },
-    { id: 'gnoll', name: 'Caçador Gnoll', cr: 2, hp: 20, ac: 15, atk: 4, dmgDie: 8, dmgBonus: 2, xp: 500, type: 'humanoide', desc: 'Hiena humanoide que ri de forma gutural enquanto prepara sua alabarda.' },
-    // ND 3
-    { id: 'bugbear', name: 'Emboscador Bugbear', cr: 3, hp: 25, ac: 16, atk: 6, dmgDie: 8, dmgBonus: 3, xp: 800, type: 'humanoide', desc: 'Apesar do porte gigantesco, move-se em silêncio absoluto antes do golpe.' },
-    { id: 'ogro', name: 'Ogro Errante', cr: 3, hp: 28, ac: 15, atk: 7, dmgDie: 10, dmgBonus: 4, xp: 900, type: 'gigante', desc: 'Um gigante grotesco arrastando uma clava pesada que faz o chão tremer.' },
-    { id: 'sombra', name: 'Sombra Faminta', cr: 3, hp: 22, ac: 15, atk: 5, dmgDie: 6, dmgBonus: 3, xp: 850, type: 'morto-vivo', desc: 'Silhueta incorpórea que drena o calor e a força vital de quem toca.' },
-    // ND 4
-    { id: 'gargula', name: 'Gárgula de Pedra', cr: 4, hp: 32, ac: 17, atk: 7, dmgDie: 8, dmgBonus: 3, xp: 1200, type: 'monstro', desc: 'Estátua viva que desprende do teto com asas de granito e garras afiadas.' },
-    { id: 'urso_coruja', name: 'Urso-Coruja', cr: 4, hp: 36, ac: 16, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1300, type: 'fera', desc: 'Híbrido feroz de penas e garras enormes, conhecido por nunca recuar.' },
-    { id: 'minotauro', name: 'Minotauro do Labirinto', cr: 4, hp: 35, ac: 16, atk: 8, dmgDie: 10, dmgBonus: 4, xp: 1350, type: 'monstro', desc: 'Guardião de chifres negros que conhece cada corredor pelo faro.' },
-    // ND 5+
-    { id: 'manticora', name: 'Mantícora', cr: 5, hp: 42, ac: 17, atk: 9, dmgDie: 10, dmgBonus: 4, xp: 1700, type: 'monstro', desc: 'Corpo de leão, asas de morcego e cauda repleta de espinhos venenosos.' },
-    { id: 'troll', name: 'Troll Regenerador', cr: 5, hp: 45, ac: 16, atk: 9, dmgDie: 8, dmgBonus: 5, xp: 1800, type: 'gigante', desc: 'Alto, esguio e de pele esverdeada que fecha cortes diante dos seus olhos.' },
-    { id: 'cavaleiro_morte', name: 'Cavaleiro da Cinza', cr: 6, hp: 50, ac: 19, atk: 11, dmgDie: 10, dmgBonus: 5, xp: 2400, type: 'morto-vivo', desc: 'Armadura negra vazia por dentro, onde ardem brasas de juramentos quebrados.' },
-    { id: 'dragao_jovem', name: 'Dragão Negro Jovem', cr: 7, hp: 58, ac: 20, atk: 12, dmgDie: 12, dmgBonus: 5, xp: 3200, type: 'dragao', desc: 'Escamas cor de piche e hálito ácido que corrói pedra e aço.' }
+    // ==================== ND 0 ====================
+    { id: 'rato_esgoto', name: 'Rato de Esgoto', cr: 0, hp: 5, ac: 10, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 95, type: 'fera', biomes: ['caverna', 'forte', 'estrada'], desc: 'Um roedor agressivo que disputa os restos do corredor.' },
+    { id: 'goblin_covarde', name: 'Goblin Desgarrado', cr: 0, hp: 6, ac: 11, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 110, type: 'humanoide', biomes: ['floresta', 'caverna', 'estrada'], desc: 'Pequeno, assustado e armado apenas com um caco de metal.' },
+    { id: 'besouro_fogo', name: 'Besouro-de-Fogo', cr: 0, hp: 6, ac: 10, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 105, type: 'fera', biomes: ['caverna', 'deserto', 'pantano'], desc: 'Inseto do tamanho de um gato cujas glândulas brilham em brasa.' },
+    { id: 'ladrao_ferido', name: 'Saqueador Exausto', cr: 0, hp: 7, ac: 11, atk: 1, dmgDie: 4, dmgBonus: 0, xp: 120, type: 'humanoide', biomes: ['estrada', 'navio', 'forte'], desc: 'Um vagabundo desesperado tentando tomar qualquer coisa que você carregue.' },
+    { id: 'morcego_gigante', name: 'Morcego Gigante', cr: 0, hp: 5, ac: 11, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 100, type: 'fera', biomes: ['caverna', 'cemiterio', 'torre'], desc: 'Mergulha das sombras com guinchos agudos e presas finas.' },
+
+    // ==================== ND 1 ====================
+    { id: 'kobold', name: 'Batedor Kobold', cr: 1, hp: 9, ac: 14, atk: 2, dmgDie: 6, dmgBonus: 0, xp: 250, type: 'humanoide', biomes: ['caverna', 'deserto', 'forte'], desc: 'Um reptiliano astuto empunhando uma lança enferrujada e armadilhas improvisadas.' },
+    { id: 'goblin', name: 'Saqueador Goblin', cr: 1, hp: 11, ac: 15, atk: 3, dmgDie: 6, dmgBonus: 1, xp: 300, type: 'humanoide', biomes: ['floresta', 'estrada', 'caverna'], desc: 'Pequeno, traiçoeiro e ágil, com olhos amarelados brilhando na penumbra.' },
+    { id: 'esqueleto', name: 'Esqueleto Guerreiro', cr: 1, hp: 12, ac: 15, atk: 2, dmgDie: 6, dmgBonus: 1, xp: 300, type: 'morto-vivo', biomes: ['cemiterio', 'caverna', 'forte', 'torre'], desc: 'Ossos amarelados presos por runas necromânticas, brandindo uma cimitarra lascada.' },
+    { id: 'rato_atroz', name: 'Rato Atroz', cr: 1, hp: 10, ac: 14, atk: 4, dmgDie: 4, dmgBonus: 1, xp: 275, type: 'fera', biomes: ['caverna', 'pantano', 'navio'], desc: 'Do tamanho de um cão de caça, com presas sujas e guinchos famintos.' },
+    { id: 'zumbi_lento', name: 'Zumbi Putrefato', cr: 1, hp: 14, ac: 12, atk: 2, dmgDie: 6, dmgBonus: 1, xp: 280, type: 'morto-vivo', biomes: ['cemiterio', 'pantano', 'navio'], desc: 'Cadáver reanimado que avança sem sentir dor, erguendo punhos rígidos.' },
+    { id: 'aranha_cacadora', name: 'Aranha Caçadora', cr: 1, hp: 10, ac: 14, atk: 3, dmgDie: 4, dmgBonus: 1, xp: 290, type: 'inseto', biomes: ['floresta', 'caverna', 'pantano'], desc: 'Tece fios quase invisíveis entre troncos e desce silenciosamente do alto.' },
+
+    // ==================== ND 2 ====================
+    { id: 'orc', name: 'Bárbaro Orc', cr: 2, hp: 18, ac: 14, atk: 5, dmgDie: 8, dmgBonus: 3, xp: 500, type: 'humanoide', biomes: ['estrada', 'forte', 'caverna'], desc: 'Musculoso e brutal, avança com um machado grande entalhado em osso.' },
+    { id: 'ghoul', name: 'Carniçal (Ghoul)', cr: 2, hp: 19, ac: 15, atk: 4, dmgDie: 6, dmgBonus: 2, xp: 550, type: 'morto-vivo', biomes: ['cemiterio', 'caverna', 'pantano'], desc: 'Uma criatura cadavérica cujas garras exalam um veneno paralisante.' },
+    { id: 'lobo_atroz', name: 'Lobo Atroz', cr: 2, hp: 22, ac: 14, atk: 5, dmgDie: 8, dmgBonus: 2, xp: 550, type: 'fera', biomes: ['floresta', 'estrada'], desc: 'Um predador ancestral de pelagem cinzenta e mandíbulas capazes de partir ferro.' },
+    { id: 'gnoll', name: 'Caçador Gnoll', cr: 2, hp: 20, ac: 15, atk: 4, dmgDie: 8, dmgBonus: 2, xp: 500, type: 'humanoide', biomes: ['deserto', 'estrada', 'forte'], desc: 'Hiena humanoide que ri de forma gutural enquanto prepara sua alabarda.' },
+    { id: 'hobgoblin', name: 'Soldado Hobgoblin', cr: 2, hp: 19, ac: 16, atk: 4, dmgDie: 8, dmgBonus: 2, xp: 520, type: 'humanoide', biomes: ['forte', 'estrada'], desc: 'Disciplinado e encouraçado em malha escura, marcha com escudo e espada longa.' },
+    { id: 'homem_lagarto', name: 'Guerreiro Homem-Lagarto', cr: 2, hp: 21, ac: 15, atk: 4, dmgDie: 6, dmgBonus: 2, xp: 530, type: 'humanoide', biomes: ['pantano', 'navio'], desc: 'Escamas esverdeadas e lança de osso, mortal em águas turvas e lamaçais.' },
+    { id: 'sahuagin', name: 'Incursor Sahuagin', cr: 2, hp: 20, ac: 15, atk: 5, dmgDie: 6, dmgBonus: 2, xp: 540, type: 'marinho', biomes: ['navio', 'pantano'], desc: 'Demônio marinho de barbatanas serrilhadas e tridente de coral afiado.' },
+
+    // ==================== ND 3 ====================
+    { id: 'bugbear', name: 'Emboscador Bugbear', cr: 3, hp: 25, ac: 16, atk: 6, dmgDie: 8, dmgBonus: 3, xp: 800, type: 'humanoide', biomes: ['caverna', 'floresta', 'forte'], desc: 'Apesar do porte gigantesco, move-se em silêncio absoluto antes do golpe.' },
+    { id: 'ogro', name: 'Ogro Errante', cr: 3, hp: 28, ac: 15, atk: 7, dmgDie: 10, dmgBonus: 4, xp: 900, type: 'gigante', biomes: ['estrada', 'caverna', 'forte'], desc: 'Um gigante grotesco arrastando uma clava pesada que faz o chão tremer.' },
+    { id: 'sombra', name: 'Sombra Faminta', cr: 3, hp: 22, ac: 15, atk: 5, dmgDie: 6, dmgBonus: 3, xp: 850, type: 'morto-vivo', biomes: ['cemiterio', 'torre', 'caverna'], desc: 'Silhueta incorpórea que drena o calor e a força vital de quem toca.' },
+    { id: 'harpia', name: 'Harpia dos Rochedos', cr: 3, hp: 24, ac: 15, atk: 5, dmgDie: 6, dmgBonus: 2, xp: 820, type: 'monstro', biomes: ['navio', 'deserto', 'estrada'], desc: 'Seu canto hipnótico atrai viajantes antes de mergulhar com garras curvas.' },
+    { id: 'cubo_gelatinoso', name: 'Cubo Gelatinoso', cr: 3, hp: 30, ac: 12, atk: 5, dmgDie: 8, dmgBonus: 3, xp: 860, type: 'limo', biomes: ['caverna', 'torre', 'forte'], desc: 'Bloco translúcido de ácido vivo onde flutuam ossos e moedas de vítimas antigas.' },
+    { id: 'escorpiao_gigante', name: 'Escorpião Gigante', cr: 3, hp: 27, ac: 16, atk: 6, dmgDie: 8, dmgBonus: 3, xp: 880, type: 'inseto', biomes: ['deserto', 'caverna'], desc: 'Pinças blindadas e um ferrão gotejante de peçonha dourada.' },
+
+    // ==================== ND 4 ====================
+    { id: 'gargula', name: 'Gárgula de Pedra', cr: 4, hp: 32, ac: 17, atk: 7, dmgDie: 8, dmgBonus: 3, xp: 1200, type: 'monstro', biomes: ['torre', 'cemiterio', 'forte'], desc: 'Estátua viva que se desprende do teto com asas de granito e garras afiadas.' },
+    { id: 'urso_coruja', name: 'Urso-Coruja', cr: 4, hp: 36, ac: 16, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1300, type: 'fera', biomes: ['floresta', 'estrada'], desc: 'Híbrido feroz de penas e garras enormes, conhecido por nunca recuar.' },
+    { id: 'minotauro', name: 'Minotauro do Labirinto', cr: 4, hp: 35, ac: 16, atk: 8, dmgDie: 10, dmgBonus: 4, xp: 1350, type: 'monstro', biomes: ['caverna', 'forte'], desc: 'Guardião de chifres negros que conhece cada corredor pelo faro.' },
+    { id: 'mimico', name: 'Mímico Voraz', cr: 4, hp: 34, ac: 15, atk: 7, dmgDie: 8, dmgBonus: 4, xp: 1250, type: 'construto', biomes: ['caverna', 'torre', 'navio'], desc: 'O baú de madeira range e se abre revelando fileiras de dentes e língua pegajosa!' },
+    { id: 'pantera_deslocadora', name: 'Pantera Deslocadora', cr: 4, hp: 33, ac: 17, atk: 7, dmgDie: 8, dmgBonus: 3, xp: 1320, type: 'fera', biomes: ['floresta', 'pantano'], desc: 'Felino negro de tentáculos nos ombros cuja silhueta cintila fora de posição.' },
+    { id: 'mumia_antiga', name: 'Múmia Antiga', cr: 4, hp: 36, ac: 16, atk: 7, dmgDie: 8, dmgBonus: 4, xp: 1340, type: 'morto-vivo', biomes: ['deserto', 'cemiterio'], desc: 'Envolta em faixas ressecadas com cheiro de mirra e maldição faraônica.' },
+
+    // ==================== ND 5 ====================
+    { id: 'manticora', name: 'Mantícora', cr: 5, hp: 42, ac: 17, atk: 9, dmgDie: 10, dmgBonus: 4, xp: 1700, type: 'monstro', biomes: ['deserto', 'estrada', 'caverna'], desc: 'Corpo de leão, asas de morcego e cauda repleta de espinhos venenosos.' },
+    { id: 'troll', name: 'Troll Regenerador', cr: 5, hp: 45, ac: 16, atk: 9, dmgDie: 8, dmgBonus: 5, xp: 1800, type: 'gigante', biomes: ['pantano', 'floresta', 'caverna'], desc: 'Alto, esguio e de pele esverdeada que fecha cortes diante dos seus olhos.' },
+    { id: 'basilisco', name: 'Basilisco Petrificador', cr: 5, hp: 43, ac: 16, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1750, type: 'monstro', biomes: ['caverna', 'deserto', 'pantano'], desc: 'Réptil de oito patas cujo olhar verde-pálido ameaça transformar carne em pedra.' },
+    { id: 'elemental_fogo', name: 'Elemental do Fogo', cr: 5, hp: 40, ac: 17, atk: 9, dmgDie: 8, dmgBonus: 4, xp: 1780, type: 'elemental', biomes: ['torre', 'deserto', 'caverna'], desc: 'Coluna viva de chamas crepitantes invocada de planos incandescentes.' },
+    { id: 'aparicao', name: 'Aparição (Wraith)', cr: 5, hp: 39, ac: 17, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1820, type: 'morto-vivo', biomes: ['cemiterio', 'torre', 'navio'], desc: 'Espectro encapuzado de olhos rubros cujo toque gela a alma.' },
+
+    // ==================== ND 6 ====================
+    { id: 'cavaleiro_morte', name: 'Cavaleiro da Cinza', cr: 6, hp: 50, ac: 19, atk: 11, dmgDie: 10, dmgBonus: 5, xp: 2400, type: 'morto-vivo', biomes: ['cemiterio', 'forte', 'torre'], desc: 'Armadura negra vazia por dentro, onde ardem brasas de juramentos quebrados.' },
+    { id: 'wyvern', name: 'Wyvern Caçador', cr: 6, hp: 52, ac: 18, atk: 10, dmgDie: 10, dmgBonus: 5, xp: 2450, type: 'dragao', biomes: ['estrada', 'navio', 'deserto'], desc: 'Dragão menor de duas patas com ferrão venenoso na ponta da cauda.' },
+    { id: 'gorgona_ferro', name: 'Górgona de Ferro', cr: 6, hp: 54, ac: 19, atk: 10, dmgDie: 10, dmgBonus: 5, xp: 2500, type: 'construto', biomes: ['forte', 'estrada', 'caverna'], desc: 'Touro encouraçado em placas metálicas que expele névoa petrificante.' },
+
+    // ==================== ND 7 ====================
+    { id: 'dragao_jovem', name: 'Dragão Negro Jovem', cr: 7, hp: 58, ac: 20, atk: 12, dmgDie: 12, dmgBonus: 5, xp: 3200, type: 'dragao', biomes: ['pantano', 'caverna', 'floresta'], desc: 'Escamas cor de piche e hálito ácido que corrói pedra e aço.' },
+    { id: 'quimera', name: 'Quimera Tricéfala', cr: 7, hp: 60, ac: 18, atk: 11, dmgDie: 10, dmgBonus: 5, xp: 3100, type: 'monstro', biomes: ['deserto', 'estrada', 'caverna'], desc: 'Cabeças de leão, cabra e dragão disputam quem dará a primeira mordida.' },
+    { id: 'hidra', name: 'Hidra de Cinco Cabeças', cr: 7, hp: 62, ac: 17, atk: 11, dmgDie: 10, dmgBonus: 5, xp: 3150, type: 'monstro', biomes: ['pantano', 'navio', 'floresta'], desc: 'Cinco pescoços serpentinos sibila em uníssono sobre águas escuras.' },
+
+    // ==================== ND 8 ====================
+    { id: 'gigante_colinas', name: 'Gigante das Colinas', cr: 8, hp: 66, ac: 18, atk: 12, dmgDie: 12, dmgBonus: 6, xp: 3900, type: 'gigante', biomes: ['estrada', 'floresta', 'forte'], desc: 'Colosso de três metros empunhando um tronco arrancado pela raiz.' },
+    { id: 'devorador_mentes', name: 'Devorador de Mentes', cr: 8, hp: 60, ac: 19, atk: 12, dmgDie: 10, dmgBonus: 6, xp: 4100, type: 'aberracao', biomes: ['caverna', 'torre'], desc: 'Humanoide de pele violácea e tentáculos faciais que dispara rajadas psíquicas.' },
+    { id: 'elemental_agua', name: 'Elemental da Tempestade', cr: 8, hp: 64, ac: 18, atk: 12, dmgDie: 10, dmgBonus: 6, xp: 4000, type: 'elemental', biomes: ['navio', 'pantano'], desc: 'Vórtice furioso de ondas e relâmpagos capaz de partir um mastro ao meio.' },
+
+    // ==================== ND 9 ====================
+    { id: 'vampiro_nobre', name: 'Vampiro Nobre', cr: 9, hp: 68, ac: 20, atk: 13, dmgDie: 10, dmgBonus: 6, xp: 4800, type: 'morto-vivo', biomes: ['cemiterio', 'forte', 'torre'], desc: 'Aristocrata pálido de capa carmesim, velocidade sobrenatural e sede eterna.' },
+    { id: 'golem_pedra', name: 'Golem de Pedra', cr: 9, hp: 74, ac: 21, atk: 13, dmgDie: 12, dmgBonus: 6, xp: 4900, type: 'construto', biomes: ['torre', 'forte', 'caverna'], desc: 'Escultura colossal movida por runas arcanas, quase imune a cortes comuns.' },
+
+    // ==================== ND 10 ====================
+    { id: 'olho_tirano', name: 'Olho Tirano (Observador)', cr: 10, hp: 74, ac: 21, atk: 14, dmgDie: 12, dmgBonus: 6, xp: 5800, type: 'aberracao', biomes: ['caverna', 'torre'], desc: 'Esfera flutuante de um olho central e dez pedúnculos que disparam raios arcanos.' },
+    { id: 'gigante_gelo', name: 'Gigante de Gelo', cr: 10, hp: 78, ac: 20, atk: 14, dmgDie: 12, dmgBonus: 7, xp: 5900, type: 'gigante', biomes: ['estrada', 'navio', 'forte'], desc: 'Barba coberta de geada e machado glacial que congela o sangue ao impacto.' },
+
+    // ==================== ND 11 ====================
+    { id: 'dragao_branco', name: 'Dragão Branco Adulto', cr: 11, hp: 84, ac: 21, atk: 15, dmgDie: 12, dmgBonus: 7, xp: 6800, type: 'dragao', biomes: ['caverna', 'navio', 'estrada'], desc: 'Predador glacial de escamas como gelo quebrado e sopro congelante.' },
+    { id: 'ente_corrompido', name: 'Ente Corrompido', cr: 11, hp: 86, ac: 20, atk: 14, dmgDie: 12, dmgBonus: 7, xp: 6700, type: 'monstro', biomes: ['floresta', 'pantano'], desc: 'Árvore milenar tomada por praga sombria, esmagando tudo com raízes retorcidas.' },
+
+    // ==================== ND 12 ====================
+    { id: 'golem_ferro', name: 'Golem de Ferro', cr: 12, hp: 92, ac: 22, atk: 16, dmgDie: 12, dmgBonus: 8, xp: 7800, type: 'construto', biomes: ['forte', 'torre', 'caverna'], desc: 'Autômato forjado em aço negro que exala nuvens tóxicas pela fornalha interna.' },
+    { id: 'demonio_sombras', name: 'Demônio das Sombras', cr: 12, hp: 88, ac: 21, atk: 16, dmgDie: 12, dmgBonus: 7, xp: 7900, type: 'demonio', biomes: ['cemiterio', 'torre', 'caverna'], desc: 'Entidade abissal envolta em chamas negras e correntes incandescentes.' },
+
+    // ==================== ND 13 ====================
+    { id: 'lich_arcano', name: 'Lich Arcano', cr: 13, hp: 90, ac: 22, atk: 16, dmgDie: 12, dmgBonus: 8, xp: 9000, type: 'morto-vivo', biomes: ['torre', 'cemiterio'], desc: 'Arquimago imortal que trocou a carne por poder eterno guardado em filactério.' },
+    { id: 'verme_purpura', name: 'Verme Púrpura', cr: 13, hp: 98, ac: 21, atk: 17, dmgDie: 12, dmgBonus: 8, xp: 9200, type: 'monstro', biomes: ['deserto', 'caverna'], desc: 'Monstruosidade subterrânea de mandíbulas circulares que devora túneis inteiros.' },
+
+    // ==================== ND 14 ====================
+    { id: 'dragao_azul', name: 'Dragão Azul Adulto', cr: 14, hp: 102, ac: 23, atk: 17, dmgDie: 12, dmgBonus: 8, xp: 10500, type: 'dragao', biomes: ['deserto', 'estrada', 'navio'], desc: 'Senhor das tempestades de areia, com chifre único e baforada de relâmpagos.' },
+    { id: 'esfinge_guardia', name: 'Esfinge de Obsidiana', cr: 14, hp: 98, ac: 22, atk: 17, dmgDie: 12, dmgBonus: 8, xp: 10400, type: 'monstro', biomes: ['deserto', 'torre', 'forte'], desc: 'Guardiã alada de enigmas mortais cujo rugido estilhaça escudos.' },
+
+    // ==================== ND 15 ====================
+    { id: 'kraken_jovem', name: 'Kraken das Profundezas', cr: 15, hp: 110, ac: 23, atk: 18, dmgDie: 12, dmgBonus: 9, xp: 12000, type: 'marinho', biomes: ['navio', 'pantano'], desc: 'Tentáculos colossais emergem do abismo para arrastar navios e heróis.' },
+    { id: 'cavaleiro_abismo', name: 'Cavaleiro do Abismo', cr: 15, hp: 106, ac: 23, atk: 18, dmgDie: 12, dmgBonus: 9, xp: 12200, type: 'demonio', biomes: ['forte', 'cemiterio', 'torre'], desc: 'General infernal montado em pesadelo flamejante, portando lâmina maldita.' },
+
+    // ==================== ND 16–17 ====================
+    { id: 'dragao_verde_anciao', name: 'Dragão Verde Ancião', cr: 16, hp: 116, ac: 24, atk: 19, dmgDie: 12, dmgBonus: 9, xp: 14000, type: 'dragao', biomes: ['floresta', 'pantano'], desc: 'Soberano venenoso das matas antigas, mestre da traição e nuvens tóxicas.' },
+    { id: 'arquilich', name: 'Arquilich Imortal', cr: 17, hp: 120, ac: 24, atk: 19, dmgDie: 12, dmgBonus: 10, xp: 16000, type: 'morto-vivo', biomes: ['cemiterio', 'torre'], desc: 'Coroa de ossos e cajado estelar — cada palavra sua ressoa como sentença de morte.' },
+
+    // ==================== ND 18–19 ====================
+    { id: 'balor_abismo', name: 'Senhor do Abismo', cr: 18, hp: 128, ac: 25, atk: 20, dmgDie: 12, dmgBonus: 10, xp: 18500, type: 'demonio', biomes: ['caverna', 'forte', 'torre'], desc: 'Demônio titânico de asas de fogo, empunhando chicote flamejante e espada de raio.' },
+    { id: 'dragao_vermelho', name: 'Dragão Vermelho Ancião', cr: 19, hp: 136, ac: 26, atk: 21, dmgDie: 12, dmgBonus: 11, xp: 21000, type: 'dragao', biomes: ['caverna', 'deserto', 'forte'], desc: 'O terror supremo dos céus, cercado por ondas de calor capazes de derreter armaduras.' },
+
+    // ==================== ND 20 ====================
+    { id: 'tarrasque', name: 'Tarrasque Desperto', cr: 20, hp: 150, ac: 27, atk: 22, dmgDie: 12, dmgBonus: 12, xp: 26000, type: 'monstro', biomes: ['estrada', 'deserto', 'caverna', 'forte'], desc: 'A besta apocalíptica lendária — carapaça impenetrável e fúria capaz de devorar reinos.' },
+    { id: 'tita_obsidiana', name: 'Titã de Obsidiana', cr: 20, hp: 146, ac: 26, atk: 22, dmgDie: 12, dmgBonus: 11, xp: 25500, type: 'construto', biomes: ['torre', 'cemiterio', 'navio'], desc: 'Colosso ancestral forjado antes dos deuses, irradiando relâmpagos arcanos.' }
   ];
 
   function rollDie(sides) {
@@ -550,7 +623,7 @@
     return { newLevel: char.level, hpGain, abilityBoost };
   }
 
-  function pickMonsterForLevel(level, isBoss) {
+  function pickMonsterForLevel(level, isBoss, biome) {
     let targetCr;
     let isPack = false;
     if (level === 0) {
@@ -567,25 +640,29 @@
       targetCr = Math.max(1, level - (Math.random() < 0.30 ? 1 : 0));
     }
 
-    const cappedCr = Math.min(7, targetCr);
+    const cappedCr = Math.min(20, targetCr);
     let candidates = MONSTERS.filter(m => m.cr === cappedCr);
     if (!candidates.length) {
       candidates = MONSTERS.filter(m => Math.abs(m.cr - cappedCr) <= 1);
     }
+    // Prioriza monstros com afinidade pelo bioma atual (75% de chance quando houver nativos do bioma nesse ND)
+    if (biome && Math.random() < 0.75) {
+      const biomeMatches = candidates.filter(m => Array.isArray(m.biomes) && m.biomes.includes(biome));
+      if (biomeMatches.length) candidates = biomeMatches;
+    }
     const base = candidates[Math.floor(Math.random() * candidates.length)] || MONSTERS[0];
     const monster = Object.assign({}, base);
 
-    // Escala épica equilibrada para níveis 8 a 20+ (justa para 1 herói solo em combate 1 ataque/turno!)
-    if (targetCr > 7) {
-      const extra = targetCr - 7;
-      const epicPrefix = targetCr >= 20 ? 'Lendário ' : (targetCr >= 15 ? 'Ancião ' : (targetCr >= 11 ? 'Aterrorizante ' : 'Veterano '));
-      monster.name = `${epicPrefix}${monster.name}`;
+    // Escala mítica apenas acima do ND 20 (para jornadas infinitas pós-Nível 20)
+    if (targetCr > 20) {
+      const extra = targetCr - 20;
+      monster.name = `Lendário ${monster.name}`;
       monster.cr = targetCr;
-      monster.hp = Math.round(monster.hp + extra * 5);
+      monster.hp = Math.round(monster.hp + extra * 6);
       monster.ac = monster.ac + Math.floor(extra * 0.4);
       monster.atk = monster.atk + Math.round(extra * 0.65);
-      monster.dmgBonus = monster.dmgBonus + Math.floor(extra * 0.35);
-      monster.xp = Math.round(monster.xp + extra * 600);
+      monster.dmgBonus = monster.dmgBonus + Math.floor(extra * 0.4);
+      monster.xp = Math.round(monster.xp + extra * 1200);
     }
 
     if (isPack) {

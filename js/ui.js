@@ -1095,6 +1095,98 @@
       `;
     }
 
+    // Aberrações (Olho Tirano / Devorador de Mentes)
+    if (type === 'aberracao') {
+      if (id === 'olho_tirano') {
+        return `
+          <path d="M-24 -22 Q-42 -42 -36 -50 M-10 -28 Q-14 -48 -6 -54 M10 -28 Q14 -48 6 -54 M24 -22 Q42 -42 36 -50" fill="none" stroke="#6b3a7d" stroke-width="4" stroke-linecap="round" />
+          <circle cx="-36" cy="-50" r="4" fill="#ffdf5d" /><circle cx="-6" cy="-54" r="4" fill="#ff5e5e" />
+          <circle cx="6" cy="-54" r="4" fill="#7dff8a" /><circle cx="36" cy="-50" r="4" fill="#6fd6ff" />
+          <circle cx="0" cy="-2" r="28" fill="#4f2961" stroke="#261030" stroke-width="2" />
+          <circle cx="0" cy="-6" r="12" fill="#f7eed8" stroke="#261030" stroke-width="1.5" />
+          <circle cx="0" cy="-6" r="6" fill="#d93829" /><circle cx="0" cy="-6" r="2.5" fill="#12080a" />
+          <path d="M-14 14 Q0 24 14 14" fill="none" stroke="#f5ecd8" stroke-width="2.5" />
+        `;
+      }
+      return `
+        <path d="M-26 42 L-18 -8 L18 -8 L26 42 Z" fill="#2b1b3d" stroke="#5d3f82" stroke-width="1.8" />
+        <ellipse cx="0" cy="-24" rx="15" ry="16" fill="#70518a" stroke="#2a1938" stroke-width="1.8" />
+        <circle cx="-6" cy="-26" r="2.8" fill="#e6f7ff" /><circle cx="6" cy="-26" r="2.8" fill="#e6f7ff" />
+        <path d="M-8 -12 Q-14 4 -10 14 M-2 -10 Q-4 8 0 18 M4 -10 Q8 8 4 16 M9 -12 Q16 4 12 14" fill="none" stroke="#70518a" stroke-width="3.2" stroke-linecap="round" />
+      `;
+    }
+
+    // Limo (Cubo Gelatinoso)
+    if (type === 'limo') {
+      return `
+        <rect x="-34" y="-26" width="68" height="68" rx="8" fill="rgba(72, 184, 152, 0.45)" stroke="#8ef2d4" stroke-width="2.2" />
+        <circle cx="-12" cy="-6" r="6" fill="rgba(220, 255, 240, 0.35)" />
+        <circle cx="14" cy="10" r="8" fill="rgba(220, 255, 240, 0.25)" />
+        <ellipse cx="0" cy="14" rx="10" ry="8" fill="#e4dcc8" opacity="0.7" />
+      `;
+    }
+
+    // Elementais (Fogo / Tempestade)
+    if (type === 'elemental') {
+      const isFire = id === 'elemental_fogo';
+      const c1 = isFire ? '#ff6a1a' : '#2b7bb9';
+      const c2 = isFire ? '#ffd24d' : '#9ee6ff';
+      return `
+        <path d="M-28 42 C-34 10 -18 -26 0 -46 C18 -26 34 10 28 42 Z" fill="${c1}" stroke="${c2}" stroke-width="2" />
+        <path d="M-16 36 C-18 14 -10 -10 0 -28 C10 -10 18 14 16 36 Z" fill="${c2}" opacity="0.65" />
+        <circle cx="-7" cy="-12" r="3" fill="#fffdf5" /><circle cx="7" cy="-12" r="3" fill="#fffdf5" />
+      `;
+    }
+
+    // Construtos (Golens / Mímico / Titã)
+    if (type === 'construto') {
+      if (id === 'mimico') {
+        return `
+          <rect x="-32" y="-12" width="64" height="46" rx="5" fill="#5e3a1f" stroke="#d4a653" stroke-width="2.2" />
+          <path d="M-32 -12 L0 -32 L32 -12 Z" fill="#4a2c16" stroke="#d4a653" stroke-width="2" />
+          <polygon points="-24,-10 -18,2 -12,-10 -6,2 0,-10 6,2 12,-10 18,2 24,-10" fill="#f7eed8" />
+          <path d="M-6 4 Q12 24 28 10" fill="none" stroke="#b83b5e" stroke-width="5" stroke-linecap="round" />
+        `;
+      }
+      return `
+        <path d="M-34 44 L-30 -16 L30 -16 L34 44 Z" fill="#484e57" stroke="#9aa3b0" stroke-width="2" />
+        <rect x="-14" y="-36" width="28" height="22" rx="4" fill="#3a4048" stroke="#9aa3b0" stroke-width="1.8" />
+        <rect x="-9" y="-28" width="18" height="4" rx="2" fill="#63d8ff" />
+      `;
+    }
+
+    // Demônios (Senhor do Abismo / Demônio das Sombras)
+    if (type === 'demonio') {
+      return `
+        <path d="M-8 -8 C-36 -46 -68 -36 -74 -4 C-50 -8 -34 6 -16 18 Z" fill="#3d0f12" stroke="#c94028" stroke-width="1.8" />
+        <path d="M8 -8 C36 -46 68 -36 74 -4 C50 -8 34 6 16 18 Z" fill="#3d0f12" stroke="#c94028" stroke-width="1.8" />
+        <path d="M-26 44 L-20 -12 L20 -12 L26 44 Z" fill="#5c1616" stroke="#ff6a2b" stroke-width="1.8" />
+        <path d="M-12 -28 Q-28 -44 -20 -52 M12 -28 Q28 -44 20 -52" fill="none" stroke="#1f1414" stroke-width="5" stroke-linecap="round" />
+        <ellipse cx="0" cy="-22" rx="14" ry="14" fill="#6b1a1a" stroke="#290808" stroke-width="1.8" />
+        <circle cx="-5" cy="-24" r="2.8" fill="#ffd94a" /><circle cx="5" cy="-24" r="2.8" fill="#ffd94a" />
+      `;
+    }
+
+    // Marinhos (Kraken / Sahuagin)
+    if (type === 'marinho') {
+      return `
+        <path d="M-38 36 Q-48 4 -24 -10 M38 36 Q48 4 24 -10 M-22 42 Q-30 16 -12 4 M22 42 Q30 16 12 4" fill="none" stroke="#2b6e68" stroke-width="6" stroke-linecap="round" />
+        <ellipse cx="0" cy="-14" rx="22" ry="26" fill="#235752" stroke="#78d4c8" stroke-width="1.8" />
+        <circle cx="-8" cy="-12" r="3.4" fill="#ffe156" /><circle cx="8" cy="-12" r="3.4" fill="#ffe156" />
+      `;
+    }
+
+    // Insetos (Aranha / Escorpião)
+    if (type === 'inseto') {
+      return `
+        <path d="M-24 0 L-46 -14 M-26 10 L-48 14 M-22 20 L-42 34 M24 0 L46 -14 M26 10 L48 14 M22 20 L42 34" stroke="#2e241d" stroke-width="3.5" stroke-linecap="round" />
+        <ellipse cx="0" cy="14" rx="24" ry="18" fill="#3a2a20" stroke="#a67c52" stroke-width="1.8" />
+        <circle cx="0" cy="-12" r="14" fill="#2b1f18" stroke="#a67c52" stroke-width="1.6" />
+        <circle cx="-5" cy="-15" r="2.3" fill="#ff5436" /><circle cx="5" cy="-15" r="2.3" fill="#ff5436" />
+        <circle cx="-1" cy="-18" r="1.6" fill="#ff5436" /><circle cx="2" cy="-18" r="1.6" fill="#ff5436" />
+      `;
+    }
+
     // Humanoides (Goblin, Kobold, Orc, Bugbear, Gnoll, Saqueador)
     const isSmall = id === 'goblin' || id === 'goblin_covarde' || id === 'kobold';
     const skinCol = id === 'kobold' ? '#8c3b2b' : (id === 'ladrao_ferido' ? '#8a6852' : '#4a6b3e');
@@ -2675,7 +2767,7 @@
     }
   }
 
-  const APP_VERSION = 'fb50';
+  const APP_VERSION = 'fb51';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
