@@ -2323,7 +2323,7 @@
     }
   }
 
-  const APP_VERSION = 'fb46';
+  const APP_VERSION = 'fb47';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

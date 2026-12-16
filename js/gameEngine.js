@@ -487,6 +487,10 @@
     return Math.min(15, 5 + Math.floor(lvl / 2));
   }
 
+  function getMaxSupplies(char) {
+    return 10 + ((char && char.level) || 0);
+  }
+
   function getVillageWorkGoldCap(char) {
     return 80 + (((char && char.level) || 0) * 40);
   }
@@ -622,10 +626,16 @@
       {
         id: 'shop_buy_kit',
         kind: 'gold',
-        tag: `Mercado • 12 PO (Você tem ${char.gold} PO)`,
-        title: 'Comprar Kit de Viagem',
-        desc: 'Compra +2 Rações de Viagem e +2 Tochas para enfrentar biomas longos, florestas à noite e cavernas.',
-        disabled: char.gold < 12,
+        tag: ((char.rations || 0) >= getMaxSupplies(char) && (char.torches || 0) >= getMaxSupplies(char))
+          ? `Mochila cheia (${getMaxSupplies(char)}/${getMaxSupplies(char)} no Nv ${char.level})`
+          : `Mercado • 12 PO (Rações ${char.rations || 0}/${getMaxSupplies(char)} • Tochas ${char.torches || 0}/${getMaxSupplies(char)})`,
+        title: ((char.rations || 0) >= getMaxSupplies(char) && (char.torches || 0) >= getMaxSupplies(char))
+          ? `Kit de Viagem no Limite (${getMaxSupplies(char)}/${getMaxSupplies(char)})`
+          : 'Comprar Kit de Viagem',
+        desc: ((char.rations || 0) >= getMaxSupplies(char) && (char.torches || 0) >= getMaxSupplies(char))
+          ? `No Nível ${char.level}, sua mochila comporta até ${getMaxSupplies(char)} Rações e ${getMaxSupplies(char)} Tochas (10 + nível).`
+          : `Compra +2 Rações de Viagem e +2 Tochas (máx ${getMaxSupplies(char)} de cada no Nv ${char.level}) para enfrentar biomas longos, florestas à noite e cavernas.`,
+        disabled: char.gold < 12 || ((char.rations || 0) >= getMaxSupplies(char) && (char.torches || 0) >= getMaxSupplies(char)),
         action: { type: 'village_activity', activity: 'buy_kit' }
       },
       {
@@ -723,13 +733,16 @@
     }
 
     if (activity === 'buy_kit') {
-      if (char.gold < 12) return;
+      const supCap = getMaxSupplies(char);
+      const curR = char.rations || 0;
+      const curT = char.torches || 0;
+      if (char.gold < 12 || (curR >= supCap && curT >= supCap)) return;
       char.gold -= 12;
-      char.rations = (char.rations || 0) + 2;
-      char.torches = (char.torches || 0) + 2;
-      addLog('🛒 Comprou Kit de Viagem na Vila (+2 Rações e +2 Tochas por 12 PO).', 'success');
+      char.rations = Math.min(supCap, curR + 2);
+      char.torches = Math.min(supCap, curT + 2);
+      addLog(`🛒 Comprou Kit de Viagem na Vila (Rações ${char.rations}/${supCap} • Tochas ${char.torches}/${supCap} por 12 PO).`, 'success');
       global.LineageSystem.upsertMember(state.lineage, char);
-      openVillageShop('Você abastece sua mochila no mercado da vila com +2 Rações e +2 Tochas (-12 PO).');
+      openVillageShop(`Você abastece sua mochila no mercado da vila (Rações ${char.rations}/${supCap} e Tochas ${char.torches}/${supCap} • -12 PO).`);
       return;
     }
 
