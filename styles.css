@@ -2671,6 +2671,21 @@ html, body {
   text-decoration: line-through;
 }
 
+.monster-sprite-group.is-alive .monster-breathe {
+  animation: monsterBreathe 2.6s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.monster-sprite-group.is-dead {
+  opacity: 0.36;
+  filter: grayscale(0.85);
+}
+
+@keyframes monsterBreathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-2.5px) scaleY(1.025); }
+}
+
 /* ==================== MODO MANUTENÇÃO ==================== */
 
 .maintenance-overlay {

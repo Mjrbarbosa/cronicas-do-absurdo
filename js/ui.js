@@ -924,11 +924,276 @@
     }, 55);
   }
 
+  function getMonsterSpriteSvg(monster) {
+    const id = (monster && monster.id) || '';
+    const type = (monster && monster.type) || '';
+
+    // Dragão Negro Jovem
+    if (id === 'dragao_jovem' || type === 'dragao') {
+      return `
+        <!-- Asas abertas -->
+        <path d="M0 -8 C-28 -44 -68 -42 -84 -10 C-62 -14 -46 -4 -34 12 C-22 -2 -10 2 0 4 Z" fill="#181c22" stroke="#536859" stroke-width="1.8" />
+        <path d="M0 -8 C28 -44 68 -42 84 -10 C62 -14 46 -4 34 12 C22 -2 10 2 0 4 Z" fill="#181c22" stroke="#536859" stroke-width="1.8" />
+        <!-- Pescoço e corpo -->
+        <path d="M-20 42 C-16 14 -12 -6 0 -22 C12 -6 16 14 20 42 Z" fill="#1f252c" stroke="#62786a" stroke-width="1.6" />
+        <!-- Cabeça e chifres -->
+        <path d="M-12 -24 L-26 -46 L-6 -32 L0 -36 L6 -32 L26 -46 L12 -24 L16 -8 L0 4 L-16 -8 Z" fill="#171b21" stroke="#7da387" stroke-width="1.6" />
+        <!-- Olhos ácidos brilhantes -->
+        <polygon points="-9,-20 -3,-17 -7,-14" fill="#7dff6b" />
+        <polygon points="9,-20 3,-17 7,-14" fill="#7dff6b" />
+        <!-- Baforada ácida -->
+        <path d="M-6 2 Q0 14 6 2" fill="none" stroke="#8dff7a" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+      `;
+    }
+
+    // Cavaleiro da Cinza
+    if (id === 'cavaleiro_morte') {
+      return `
+        <!-- Capa sombria -->
+        <path d="M-38 44 L-26 -16 L26 -16 L38 44 Z" fill="#1c181d" stroke="#524654" stroke-width="1.5" />
+        <!-- Ombreiras e peitoral -->
+        <path d="M-32 -8 Q-24 -26 -8 -18 L8 -18 Q24 -26 32 -8 L24 38 L-24 38 Z" fill="#2c2d34" stroke="#9aa0ad" stroke-width="1.8" />
+        <!-- Elmo com chifres -->
+        <path d="M-13 -16 L-13 -34 L0 -42 L13 -34 L13 -16 Z" fill="#23252c" stroke="#b5bcc9" stroke-width="1.6" />
+        <path d="M-13 -30 L-26 -44 L-10 -34 M13 -30 L26 -44 L10 -34" fill="#3a3c45" stroke="#c7ccd6" stroke-width="1.4" />
+        <!-- Visor em brasa -->
+        <rect x="-8" y="-29" width="16" height="3.5" rx="1.5" fill="#ff6a2b" />
+        <!-- Espada flamejante -->
+        <path d="M32 34 L46 -32 L50 -26 L38 34 Z" fill="#cfd6e0" stroke="#ff7a33" stroke-width="1.5" />
+        <rect x="26" y="20" width="22" height="4" rx="1" fill="#a8742a" transform="rotate(-12 37 22)" />
+      `;
+    }
+
+    // Sombra Faminta
+    if (id === 'sombra') {
+      return `
+        <path d="M-32 44 C-28 12 -24 -28 0 -42 C24 -28 28 12 32 44 C20 34 10 44 0 36 C-10 44 -20 34 -32 44 Z" fill="#14111f" stroke="#7b5cb8" stroke-width="1.8" opacity="0.92" />
+        <path d="M-18 -14 C-14 -30 14 -30 18 -14 C10 -6 -10 -6 -18 -14 Z" fill="#090710" />
+        <circle cx="-6" cy="-18" r="3" fill="#d5a6ff" />
+        <circle cx="6" cy="-18" r="3" fill="#d5a6ff" />
+        <path d="M-38 8 Q-48 -6 -34 -18 M38 8 Q48 -6 34 -18" fill="none" stroke="#9e7ce0" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+      `;
+    }
+
+    // Esqueleto Guerreiro / Carniçal (Ghoul)
+    if (id === 'esqueleto' || id === 'ghoul' || type === 'morto-vivo') {
+      const eyeCol = id === 'ghoul' ? '#90f25c' : '#7ae7ff';
+      const boneCol = id === 'ghoul' ? '#7a8a6e' : '#e4dcc8';
+      return `
+        <!-- Costelas / Torso -->
+        <path d="M-20 40 L-16 -8 L16 -8 L20 40 Z" fill="#2b2622" stroke="${boneCol}" stroke-width="1.5" />
+        <line x1="-12" y1="4" x2="12" y2="4" stroke="${boneCol}" stroke-width="2.2" />
+        <line x1="-13" y1="13" x2="13" y2="13" stroke="${boneCol}" stroke-width="2.2" />
+        <line x1="-11" y1="22" x2="11" y2="22" stroke="${boneCol}" stroke-width="2.2" />
+        <!-- Crânio -->
+        <ellipse cx="0" cy="-24" rx="14" ry="15" fill="${boneCol}" stroke="#4a4035" stroke-width="1.6" />
+        <rect x="-8" y="-12" width="16" height="7" rx="2" fill="${boneCol}" stroke="#4a4035" stroke-width="1.2" />
+        <circle cx="-5.5" cy="-24" r="3.4" fill="#1a1614" />
+        <circle cx="5.5" cy="-24" r="3.4" fill="#1a1614" />
+        <circle cx="-5.5" cy="-24" r="1.7" fill="${eyeCol}" />
+        <circle cx="5.5" cy="-24" r="1.7" fill="${eyeCol}" />
+        <!-- Cimitarra -->
+        <path d="M24 28 Q42 0 34 -30 Q30 -4 18 24 Z" fill="#b8c0c8" stroke="#474d54" stroke-width="1.3" />
+      `;
+    }
+
+    // Minotauro do Labirinto
+    if (id === 'minotauro') {
+      return `
+        <!-- Corpo musculoso -->
+        <path d="M-34 42 L-28 -12 L28 -12 L34 42 Z" fill="#4f2d1f" stroke="#29140c" stroke-width="1.8" />
+        <!-- Chifres largos -->
+        <path d="M-14 -26 Q-42 -30 -44 -50 Q-32 -38 -12 -34 Z" fill="#e8dcc0" stroke="#5c4c36" stroke-width="1.4" />
+        <path d="M14 -26 Q42 -30 44 -50 Q32 -38 12 -34 Z" fill="#e8dcc0" stroke="#5c4c36" stroke-width="1.4" />
+        <!-- Cabeça taurina -->
+        <path d="M-16 -34 L16 -34 L12 -8 L-12 -8 Z" fill="#5e3423" stroke="#29140c" stroke-width="1.6" />
+        <circle cx="-6" cy="-23" r="2.4" fill="#ff5a36" />
+        <circle cx="6" cy="-23" r="2.4" fill="#ff5a36" />
+        <circle cx="0" cy="-10" r="4.5" fill="none" stroke="#e5be73" stroke-width="2" />
+        <!-- Machado duplo -->
+        <line x1="34" y1="40" x2="34" y2="-32" stroke="#5e3b22" stroke-width="3.5" />
+        <path d="M34 -28 C50 -36 52 -12 34 -18 C18 -12 18 -36 34 -28 Z" fill="#adb5bd" stroke="#3b4046" stroke-width="1.4" />
+      `;
+    }
+
+    // Gárgula de Pedra
+    if (id === 'gargula') {
+      return `
+        <!-- Asas de granito -->
+        <path d="M-6 -6 L-56 -36 L-44 8 L-16 14 Z" fill="#595e63" stroke="#2b2e33" stroke-width="1.8" />
+        <path d="M6 -6 L56 -36 L44 8 L16 14 Z" fill="#595e63" stroke="#2b2e33" stroke-width="1.8" />
+        <!-- Corpo de pedra -->
+        <path d="M-20 40 L-16 -12 L16 -12 L20 40 Z" fill="#6d737a" stroke="#2b2e33" stroke-width="1.8" />
+        <!-- Cabeça com chifres -->
+        <path d="M-12 -14 L-16 -32 L-6 -28 L0 -35 L6 -28 L16 -32 L12 -14 Z" fill="#7c828a" stroke="#2b2e33" stroke-width="1.6" />
+        <circle cx="-5" cy="-22" r="2.5" fill="#ffc145" />
+        <circle cx="5" cy="-22" r="2.5" fill="#ffc145" />
+      `;
+    }
+
+    // Mantícora
+    if (id === 'manticora') {
+      return `
+        <!-- Asas de morcego -->
+        <path d="M-8 -8 C-34 -40 -62 -32 -66 -4 C-46 -8 -30 4 -14 14 Z" fill="#4f2222" stroke="#291010" stroke-width="1.6" />
+        <path d="M8 -8 C34 -40 62 -32 66 -4 C46 -8 30 4 14 14 Z" fill="#4f2222" stroke="#291010" stroke-width="1.6" />
+        <!-- Cauda de escorpião -->
+        <path d="M20 26 Q52 14 48 -18 Q44 -34 32 -30" fill="none" stroke="#8a3822" stroke-width="5" stroke-linecap="round" />
+        <polygon points="30,-30 22,-36 26,-24" fill="#d4ff5e" />
+        <!-- Juba e rosto leonino -->
+        <circle cx="0" cy="-16" r="20" fill="#7a3e1a" stroke="#361909" stroke-width="1.8" />
+        <circle cx="0" cy="-16" r="13" fill="#c27a34" stroke="#4f2b0f" stroke-width="1.4" />
+        <circle cx="-5" cy="-19" r="2.3" fill="#ffdf4d" />
+        <circle cx="5" cy="-19" r="2.3" fill="#ffdf4d" />
+        <path d="M-18 40 L-14 2 L14 2 L18 40 Z" fill="#b36d2d" stroke="#4f2b0f" stroke-width="1.6" />
+      `;
+    }
+
+    // Ogro / Troll (Gigantes)
+    if (id === 'ogro' || id === 'troll' || type === 'gigante') {
+      const skin = id === 'troll' ? '#3f6e49' : '#826952';
+      return `
+        <!-- Corpo maciço -->
+        <path d="M-36 44 C-36 4 -28 -16 0 -16 C28 -16 36 4 36 44 Z" fill="${skin}" stroke="#261f19" stroke-width="2" />
+        <!-- Cabeça brutal -->
+        <ellipse cx="0" cy="-24" rx="16" ry="15" fill="${skin}" stroke="#261f19" stroke-width="1.8" />
+        <circle cx="-6" cy="-26" r="2.5" fill="#ff5436" />
+        <circle cx="6" cy="-26" r="2.5" fill="#ff5436" />
+        <!-- Presas -->
+        <polygon points="-7,-14 -4,-20 -2,-14" fill="#f5ecd8" />
+        <polygon points="7,-14 4,-20 2,-14" fill="#f5ecd8" />
+        <!-- Clava pesada -->
+        <path d="M30 34 L46 -28 L56 -22 L40 36 Z" fill="#593a22" stroke="#26160b" stroke-width="1.6" />
+      `;
+    }
+
+    // Feras (Lobo Atroz, Urso-Coruja, Ratos, Besouro-de-Fogo)
+    if (type === 'fera') {
+      if (id === 'besouro_fogo') {
+        return `
+          <ellipse cx="0" cy="8" rx="28" ry="22" fill="#3b1d14" stroke="#ff7726" stroke-width="2" />
+          <line x1="0" y1="-14" x2="0" y2="30" stroke="#ff9838" stroke-width="2" />
+          <circle cx="-10" cy="4" r="5" fill="#ff8f26" opacity="0.85" />
+          <circle cx="10" cy="4" r="5" fill="#ff8f26" opacity="0.85" />
+          <ellipse cx="0" cy="-16" rx="14" ry="10" fill="#29120c" stroke="#ff7726" stroke-width="1.5" />
+          <path d="M-8 -24 L-16 -36 M8 -24 L16 -36" stroke="#ff9838" stroke-width="2.2" stroke-linecap="round" />
+        `;
+      }
+      const fur = id === 'urso_coruja' ? '#634832' : (id === 'lobo_atroz' ? '#4a525c' : '#574a42');
+      return `
+        <!-- Corpo ferino -->
+        <ellipse cx="0" cy="14" rx="30" ry="22" fill="${fur}" stroke="#1f1a17" stroke-width="1.8" />
+        <!-- Orelhas pontudas / penachos -->
+        <polygon points="-16,-24 -22,-42 -6,-30" fill="${fur}" stroke="#1f1a17" stroke-width="1.5" />
+        <polygon points="16,-24 22,-42 6,-30" fill="${fur}" stroke="#1f1a17" stroke-width="1.5" />
+        <!-- Cabeça -->
+        <ellipse cx="0" cy="-16" rx="18" ry="15" fill="${fur}" stroke="#1f1a17" stroke-width="1.8" />
+        <circle cx="-6" cy="-19" r="2.8" fill="#ffd447" />
+        <circle cx="6" cy="-19" r="2.8" fill="#ffd447" />
+        <!-- Presas / Bico -->
+        <polygon points="-5,-8 0,-1 5,-8" fill="#f5ecd8" />
+      `;
+    }
+
+    // Humanoides (Goblin, Kobold, Orc, Bugbear, Gnoll, Saqueador)
+    const isSmall = id === 'goblin' || id === 'goblin_covarde' || id === 'kobold';
+    const skinCol = id === 'kobold' ? '#8c3b2b' : (id === 'ladrao_ferido' ? '#8a6852' : '#4a6b3e');
+    const scale = isSmall ? 'scale(0.86) translate(0, 6)' : '';
+    return `
+      <g transform="${scale}">
+        <!-- Orelhas pontudas -->
+        <polygon points="-12,-24 -32,-30 -14,-16" fill="${skinCol}" stroke="#1f261b" stroke-width="1.5" />
+        <polygon points="12,-24 32,-30 14,-16" fill="${skinCol}" stroke="#1f261b" stroke-width="1.5" />
+        <!-- Corpo / Armadura rústica -->
+        <path d="M-24 42 L-18 -8 L18 -8 L24 42 Z" fill="#4a3525" stroke="#241810" stroke-width="1.8" />
+        <!-- Cabeça -->
+        <ellipse cx="0" cy="-22" rx="14" ry="13" fill="${skinCol}" stroke="#1f261b" stroke-width="1.8" />
+        <circle cx="-5" cy="-24" r="2.6" fill="#ffdf4d" />
+        <circle cx="5" cy="-24" r="2.6" fill="#ffdf4d" />
+        <path d="M-6 -15 Q0 -11 6 -15" fill="none" stroke="#f5ecd8" stroke-width="1.6" />
+        <!-- Arma -->
+        <path d="M24 30 L38 -24 L42 -20 L28 32 Z" fill="#b8c0c8" stroke="#3c4248" stroke-width="1.4" />
+      </g>
+    `;
+  }
+
+  function renderCombatMonsterScene(combat, theme) {
+    const enemies = (combat.enemies && combat.enemies.length) ? combat.enemies : (combat.monster ? [combat.monster] : []);
+    const targetIdx = combat.targetEnemyIndex || 0;
+    const biome = (theme && theme.biome) || 'caverna';
+    const bgMap = {
+      floresta: ['#132418', '#0a140d'],
+      estrada: ['#222b38', '#151921'],
+      pantano: ['#15241e', '#0b1411'],
+      navio: ['#112238', '#0a1321'],
+      deserto: ['#4a2d18', '#241409'],
+      cemiterio: ['#1d1829', '#0e0b16'],
+      torre: ['#261838', '#120b1c'],
+      forte: ['#29221d', '#14100d'],
+      caverna: ['#241712', '#110a08']
+    };
+    const [topCol, botCol] = combat.isBoss ? ['#471414', '#160707'] : (bgMap[biome] || ['#241712', '#110a08']);
+    const auraCol = combat.isBoss ? 'rgba(255, 110, 60, 0.34)' : 'rgba(229, 190, 115, 0.22)';
+
+    const positions = enemies.length > 1 ? [130, 290] : [210];
+    const spritesHtml = enemies.map((em, idx) => {
+      const cx = positions[idx] || 210;
+      const dead = em.hp <= 0;
+      const isTarget = !dead && idx === targetIdx;
+      const sprite = getMonsterSpriteSvg(em);
+      return `
+        <g class="monster-sprite-group ${dead ? 'is-dead' : 'is-alive'}" transform="translate(${cx}, 92)">
+          <!-- Sombra no chão -->
+          <ellipse cx="0" cy="44" rx="${enemies.length > 1 ? 38 : 48}" ry="9" fill="rgba(0,0,0,0.52)" />
+          ${isTarget && enemies.length > 1 ? '<ellipse cx="0" cy="44" rx="44" ry="12" fill="none" stroke="#f2c96b" stroke-width="2" stroke-dasharray="5 3" />' : ''}
+          <g class="monster-breathe">${sprite}</g>
+          ${dead ? '<line x1="-34" y1="-34" x2="34" y2="34" stroke="#d9534f" stroke-width="4" opacity="0.85" /><line x1="34" y1="-34" x2="-34" y2="34" stroke="#d9534f" stroke-width="4" opacity="0.85" />' : ''}
+        </g>
+        <text x="${cx}" y="148" text-anchor="middle" fill="${dead ? '#9c8b78' : '#f7e5c0'}" font-size="10.5" font-weight="700" font-family="Georgia, serif">
+          ${escapeHtml(em.name)}${isTarget && enemies.length > 1 ? ' 🎯' : (dead ? ' (Abatido)' : '')}
+        </text>
+      `;
+    }).join('');
+
+    els.roomSketch.classList.remove('hidden');
+    els.roomSketch.innerHTML = `
+      <svg viewBox="0 0 420 155" xmlns="http://www.w3.org/2000/svg" class="combat-stage-svg">
+        <defs>
+          <linearGradient id="combatBgGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${topCol}" />
+            <stop offset="100%" stop-color="${botCol}" />
+          </linearGradient>
+          <radialGradient id="combatAura" cx="50%" cy="55%" r="48%">
+            <stop offset="0%" stop-color="${auraCol}" />
+            <stop offset="100%" stop-color="rgba(0,0,0,0)" />
+          </radialGradient>
+        </defs>
+        <rect width="420" height="155" fill="url(#combatBgGrad)" />
+        <ellipse cx="210" cy="136" rx="220" ry="34" fill="rgba(0,0,0,0.38)" />
+        <rect width="420" height="155" fill="url(#combatAura)" />
+        <!-- Rótulo superior de combate -->
+        <text x="12" y="18" fill="#f0cd80" font-size="10" font-weight="700" font-family="Georgia, serif">
+          ${combat.isBoss ? '🔥 GUARDIÃO DO ANDAR' : (enemies.length > 1 ? '⚔ DUPLA EM COMBATE' : '⚔ EM BATALHA')}
+        </text>
+        <text x="408" y="18" text-anchor="end" fill="#cbb79a" font-size="9.5" font-family="Georgia, serif">
+          ND ${combat.encounterCr || (combat.monster ? combat.monster.cr : 0)} • Rodada ${combat.round || 1}
+        </text>
+        ${spritesHtml}
+      </svg>
+    `;
+  }
+
   function renderRoomSketch() {
     const st = global.GameEngine.state;
     if (!els.roomSketch) return;
     if (st.mode === 'ordinary' || st.mode === 'death' || st.mode === 'victory') {
       els.roomSketch.classList.add('hidden');
+      return;
+    }
+
+    // Em combate, substitui o mapa da sala pela ilustração dramática do(s) monstro(s)!
+    if (st.mode === 'combat' && st.combat) {
+      renderCombatMonsterScene(st.combat, st.theme);
       return;
     }
 
@@ -2338,7 +2603,7 @@
     }
   }
 
-  const APP_VERSION = 'fb48';
+  const APP_VERSION = 'fb49';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
