@@ -2628,6 +2628,62 @@ html, body {
   }
 }
 
+/* ==================== MODO MANUTENÇÃO ==================== */
+
+.maintenance-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at top, #2d2118 0%, #17100b 100%);
+}
+
+.maintenance-overlay.hidden {
+  display: none;
+}
+
+.maintenance-card {
+  width: min(460px, 94vw);
+  padding: 28px 24px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 2px solid var(--brass);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.maintenance-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #8f2929 0%, #4e1515 100%);
+  border: 2px solid #e2b969;
+  color: #fff3d6;
+  font-size: 1.9rem;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+.maintenance-card h2 {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  color: var(--ink);
+}
+
+.maintenance-msg {
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
 /* ==================== SOBREPOSIÇÃO IMERSIVA DE ROLAGEM DE DADOS ==================== */
 
 .dice-overlay {

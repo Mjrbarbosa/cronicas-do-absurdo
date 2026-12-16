@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#221912" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb40" />
+  <link rel="stylesheet" href="styles.css?v=fb41" />
 </head>
 <body>
   <div class="app-shell">
@@ -488,6 +488,20 @@
     </div>
   </div>
 
+  <!-- Tela de Modo Manutenção (controlada via version.json) -->
+  <div id="maintenanceOverlay" class="maintenance-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="maintenanceTitle">
+    <div class="maintenance-card">
+      <div class="maintenance-icon">⚒</div>
+      <span class="pill pill-lineage">Modo Manutenção</span>
+      <h2 id="maintenanceTitle">Taverna Fechada para Manutenção</h2>
+      <p id="maintenanceMessage" class="maintenance-msg">
+        A Taverna de Pedralva está fechada temporariamente para ajustes e melhorias nas Crônicas do Absurdo. Voltamos em instantes!
+      </p>
+      <p class="muted small">Esta página verifica automaticamente a cada 20 segundos e voltará sozinha assim que o jogo reabrir.</p>
+      <button type="button" class="btn btn-primary" id="btnCheckMaintenance">🔄 Verificar agora</button>
+    </div>
+  </div>
+
   <!-- Sobreposição Imersiva de Rolagem de Dados (d20 na Mesa) -->
   <div id="diceOverlay" class="dice-overlay hidden" role="status" aria-live="assertive">
     <div class="dice-stage-card" id="diceStageCard">
@@ -547,14 +561,14 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb40"></script>
-  <script defer src="js/dnd35.js?v=fb40"></script>
-  <script defer src="js/mapEngine.js?v=fb40"></script>
-  <script defer src="js/storyData.js?v=fb40"></script>
-  <script defer src="js/lineage.js?v=fb40"></script>
-  <script defer src="js/multiplayer.js?v=fb40"></script>
-  <script defer src="js/gameEngine.js?v=fb40"></script>
-  <script defer src="js/musicEngine.js?v=fb40"></script>
-  <script defer src="js/ui.js?v=fb40"></script>
+  <script defer src="js/firebaseClient.js?v=fb41"></script>
+  <script defer src="js/dnd35.js?v=fb41"></script>
+  <script defer src="js/mapEngine.js?v=fb41"></script>
+  <script defer src="js/storyData.js?v=fb41"></script>
+  <script defer src="js/lineage.js?v=fb41"></script>
+  <script defer src="js/multiplayer.js?v=fb41"></script>
+  <script defer src="js/gameEngine.js?v=fb41"></script>
+  <script defer src="js/musicEngine.js?v=fb41"></script>
+  <script defer src="js/ui.js?v=fb41"></script>
 </body>
 </html>

@@ -44,7 +44,8 @@
       'treeModal', 'treeBackdrop', 'btnCloseTree', 'btnResetLineage',
       'treeFamilySubtitle', 'treeContainer',
       'rankingModal', 'rankingBackdrop', 'btnCloseRanking', 'rankDeathsList', 'rankOrdinaryList',
-      'statOnlineNow', 'statUniquePlayers', 'statGamesStarted'
+      'statOnlineNow', 'statUniquePlayers', 'statGamesStarted',
+      'maintenanceOverlay', 'maintenanceMessage', 'btnCheckMaintenance'
     ];
     ids.forEach(id => {
       els[id] = document.getElementById(id);
@@ -2277,26 +2278,60 @@
     }
   }
 
-  const APP_VERSION = 'fb40';
+  const APP_VERSION = 'fb41';
   let versionCheckTimer = null;
+  let inMaintenanceMode = false;
 
-  function startAutoVersionWatcher() {
-    if (versionCheckTimer || (global.location && global.location.protocol === 'file:')) return;
-    versionCheckTimer = setInterval(async () => {
-      try {
-        const resp = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!resp.ok) return;
-        const data = await resp.json();
-        if (data && data.version && data.version !== APP_VERSION) {
+  function applyMaintenanceState(isMaint, msg) {
+    inMaintenanceMode = !!isMaint;
+    if (!els.maintenanceOverlay) return;
+    if (inMaintenanceMode) {
+      if (msg && els.maintenanceMessage) els.maintenanceMessage.textContent = msg;
+      els.maintenanceOverlay.classList.remove('hidden');
+      stopNarration();
+      if (global.MusicEngine && global.MusicEngine.setDucked) global.MusicEngine.setDucked(true);
+    } else {
+      els.maintenanceOverlay.classList.add('hidden');
+    }
+  }
+
+  async function checkServerVersionOnce() {
+    if (global.location && global.location.protocol === 'file:') return;
+    try {
+      const resp = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (!data) return;
+
+      if (data.maintenance) {
+        if (global.GameEngine && global.GameEngine.saveActiveRun) {
+          global.GameEngine.saveActiveRun();
+        }
+        applyMaintenanceState(true, data.maintenanceMessage);
+        return;
+      }
+
+      // Saiu da manutenção ou saiu versão nova -> recarrega automaticamente!
+      if (inMaintenanceMode || (data.version && data.version !== APP_VERSION)) {
+        if (versionCheckTimer) {
           clearInterval(versionCheckTimer);
           versionCheckTimer = null;
-          if (global.GameEngine && global.GameEngine.saveActiveRun) {
-            global.GameEngine.saveActiveRun();
-          }
-          global.location.reload();
         }
-      } catch (e) { /* offline ou rede indisponível */ }
-    }, 45000);
+        if (global.GameEngine && global.GameEngine.saveActiveRun) {
+          global.GameEngine.saveActiveRun();
+        }
+        global.location.reload();
+      }
+    } catch (e) { /* offline ou rede indisponível */ }
+  }
+
+  function startAutoVersionWatcher() {
+    if (els.btnCheckMaintenance) {
+      els.btnCheckMaintenance.addEventListener('click', () => checkServerVersionOnce());
+    }
+    checkServerVersionOnce();
+    if (versionCheckTimer || (global.location && global.location.protocol === 'file:')) return;
+    versionCheckTimer = setInterval(checkServerVersionOnce, 20000);
   }
 
   document.addEventListener('DOMContentLoaded', boot);

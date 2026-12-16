@@ -1,4 +1,6 @@
 {
-  "version": "fb40",
-  "updatedAt": "2026-12-16T13:07:00-03:00"
+  "version": "fb41",
+  "maintenance": true,
+  "maintenanceMessage": "A Taverna de Pedralva está fechada temporariamente para ajustes e melhorias nas Crônicas do Absurdo. Voltamos em instantes!",
+  "updatedAt": "2026-12-16T13:09:00-03:00"
 }
