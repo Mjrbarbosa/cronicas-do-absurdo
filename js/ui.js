@@ -1658,13 +1658,23 @@
     const hungerVal = char.hunger ?? 85;
     const energyVal = char.energy ?? 90;
 
+    const totalPots = global.GameEngine.getTotalPotions ? global.GameEngine.getTotalPotions(char) : (char.potions || 0);
+    const maxPots = global.GameEngine.getMaxPotions ? global.GameEngine.getMaxPotions(char) : 10;
+    const potParts = [];
+    if ((char.potions || 0) > 0) potParts.push(`${char.potions} Leve`);
+    const pPlus = (char.stats && char.stats.potionsPlus) || {};
+    if ((pPlus.moderada || 0) > 0) potParts.push(`${pPlus.moderada} Moderada`);
+    if ((pPlus.grave || 0) > 0) potParts.push(`${pPlus.grave} Grave`);
+    if ((pPlus.critica || 0) > 0) potParts.push(`${pPlus.critica} Crítica`);
+    const potLabel = potParts.length ? `${totalPots}/${maxPots} (${potParts.join(', ')})` : `0/${maxPots}`;
+
     els.resourcesBox.innerHTML = `
       <div>⏳ Idade: <strong>${char.age || 18} / ${char.maxAge || 75} anos</strong></div>
       <div>🍖 Saciedade: <strong style="color:${hungerVal <= 20 ? '#8f2a2a' : 'inherit'}">${hungerVal}%</strong> • Rações: <strong>${char.rations || 0}</strong></div>
       <div>⛺ Descanso: <strong style="color:${energyVal <= 20 ? '#8f2a2a' : 'inherit'}">${energyVal}%</strong></div>
       <div>🔥 Tochas: <strong>${char.torches || 0}</strong>${char.torchLit && char.torchTurns > 0 ? ` <span style="color:#a85c14;">(Acesa: ${char.torchTurns}t)</span>` : ''}</div>
       ${char.disease ? `<div style="color:#8f2a2a;">☣ Doença: <strong>${char.disease.name}</strong></div>` : ''}
-      <div>🧪 Poções de Cura: <strong>${char.potions}</strong></div>
+      <div>🧪 Poções: <strong>${potLabel}</strong></div>
       ${isCaster
         ? `<div>📖 Magias (${prepNames.length}/${d.maxSpellSlots}): <strong>${prepNames.length ? prepNames.join(', ') : 'Nenhuma (descanse)'}</strong></div>`
         : `<div>✦ ${d.cls.specialName}: <strong>${char.specialUses}/${char.maxSpecialUses}</strong></div>`
@@ -2795,7 +2805,7 @@
     }
   }
 
-  const APP_VERSION = 'fb54';
+  const APP_VERSION = 'fb55';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

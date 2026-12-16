@@ -401,9 +401,10 @@
     const huntLimitReached = huntCount >= 10;
     const huntDisabled = huntLocked || huntLimitReached;
 
-    let huntTag = `Floresta Próxima • ${huntCount}/10 neste cap.`;
+    const huntDc = 10 + Math.floor(((char && char.level) || 0) * 0.65);
+    let huntTag = `Floresta Próxima • CD ${huntDc} • ${huntCount}/10 neste cap.`;
     let huntTitle = 'Caçar & Coletar Ervas';
-    let huntDesc = `Teste de Sobrevivência para conseguir +2 Rações, chance de Poção (máx ${getMaxPotions(char)} no Nv ${char.level}) e +1 Sobrevivência (1× por nível). Se falhar, fecha até o próximo capítulo!`;
+    let huntDesc = `Teste de Sobrevivência (CD ${huntDc}) para conseguir +2 Rações, chance de Poção (máx ${getMaxPotions(char)} no Nv ${char.level}) e +1 Sobrevivência (1× por nível). Se falhar, fecha até o próximo capítulo!`;
     if (huntLocked) {
       huntTag = 'Indisponível até o próximo capítulo';
       huntTitle = 'Caçar & Coletar Ervas (Indisponível)';
@@ -482,9 +483,70 @@
     }
   }
 
+  const POTION_TIERS = {
+    leve:     { id: 'leve',     name: 'Poção de Cura Leve',    shortName: 'Leve',     minLevel: 0,  cost: 20,  dice: 1, base: 3,  lvlMult: 1, curesDisease: false },
+    moderada: { id: 'moderada', name: 'Poção de Cura Moderada', shortName: 'Moderada', minLevel: 4,  cost: 45,  dice: 2, base: 6,  lvlMult: 2, curesDisease: false },
+    grave:    { id: 'grave',    name: 'Poção de Cura Grave',    shortName: 'Grave',    minLevel: 9,  cost: 85,  dice: 3, base: 12, lvlMult: 2, curesDisease: false },
+    critica:  { id: 'critica',  name: 'Elixir de Cura Crítica', shortName: 'Crítica',  minLevel: 14, cost: 140, dice: 4, base: 20, lvlMult: 3, curesDisease: true }
+  };
+
   function getMaxPotions(char) {
     const lvl = (char && char.level) || 0;
     return Math.min(15, 5 + Math.floor(lvl / 2));
+  }
+
+  function ensurePotionsPlus(char) {
+    if (!char.stats) char.stats = { roomsExplored: 1, monstersDefeated: 0, themesVisited: [], notableFoes: [] };
+    if (!char.stats.potionsPlus) {
+      char.stats.potionsPlus = { moderada: 0, grave: 0, critica: 0 };
+    }
+    return char.stats.potionsPlus;
+  }
+
+  function getPotionCount(char, tierId) {
+    if (!char) return 0;
+    if (!tierId || tierId === 'leve') return char.potions || 0;
+    const plus = (char.stats && char.stats.potionsPlus) || {};
+    return plus[tierId] || 0;
+  }
+
+  function getTotalPotions(char) {
+    if (!char) return 0;
+    const plus = (char.stats && char.stats.potionsPlus) || {};
+    return (char.potions || 0) + (plus.moderada || 0) + (plus.grave || 0) + (plus.critica || 0);
+  }
+
+  function addPotionTier(char, tierId, delta) {
+    const tId = tierId || 'leve';
+    if (delta > 0) {
+      const space = Math.max(0, getMaxPotions(char) - getTotalPotions(char));
+      const actual = Math.min(space, delta);
+      if (actual <= 0) return 0;
+      if (tId === 'leve') char.potions = (char.potions || 0) + actual;
+      else {
+        const plus = ensurePotionsPlus(char);
+        plus[tId] = (plus[tId] || 0) + actual;
+      }
+      return actual;
+    } else if (delta < 0) {
+      const cur = getPotionCount(char, tId);
+      const spend = Math.min(cur, Math.abs(delta));
+      if (tId === 'leve') char.potions = Math.max(0, cur - spend);
+      else {
+        const plus = ensurePotionsPlus(char);
+        plus[tId] = Math.max(0, cur - spend);
+      }
+      return -spend;
+    }
+    return 0;
+  }
+
+  function rollPotionHeal(char, tierId) {
+    const tier = POTION_TIERS[tierId] || POTION_TIERS.leve;
+    const lvl = (char && char.level) || 0;
+    const rolled = global.DnD35.rollDice(tier.dice, 8).total;
+    const bonus = tier.base + (lvl * tier.lvlMult);
+    return { tier, rolled, bonus, total: rolled + bonus };
   }
 
   function getMaxSupplies(char) {
@@ -496,11 +558,7 @@
   }
 
   function addPotions(char, delta) {
-    const cap = getMaxPotions(char);
-    const cur = char.potions || 0;
-    const next = Math.max(0, Math.min(cap, cur + delta));
-    char.potions = next;
-    return next - cur;
+    return addPotionTier(char, 'leve', delta);
   }
 
   function formatUpgradedItemName(baseName, levelNum) {
@@ -591,6 +649,30 @@
     const wSpec = getWeaponUpgradeSpec(char);
     const aSpec = getArmorUpgradeSpec(char);
 
+    const totalPots = getTotalPotions(char);
+    const potCap = getMaxPotions(char);
+    const potFull = totalPots >= potCap;
+
+    const potionShopCards = ['leve', 'moderada', 'grave', 'critica']
+      .map(id => POTION_TIERS[id])
+      .filter(t => (char.level || 0) >= t.minLevel)
+      .map(t => {
+        const bonusVal = t.base + ((char.level || 0) * t.lvlMult);
+        return {
+          id: `shop_buy_potion_${t.id}`,
+          kind: 'heal',
+          tag: potFull
+            ? `Mochila cheia (${totalPots}/${potCap} poções no Nv ${char.level})`
+            : `Boticário • ${t.cost} PO (${totalPots}/${potCap} na mochila)`,
+          title: potFull ? `${t.name} (Limite ${potCap}/${potCap})` : `Comprar ${t.name}`,
+          desc: potFull
+            ? `No Nível ${char.level}, sua mochila suporta até ${potCap} poções no total.`
+            : `Restaura ${t.dice}d8 + ${bonusVal} PV${t.curesDisease ? ' e cura doenças' : ''} em combate ou exploração.`,
+          disabled: char.gold < t.cost || potFull,
+          action: { type: 'village_activity', activity: `buy_potion_${t.id}` }
+        };
+      });
+
     const cards = [
       {
         id: 'shop_upgrade_weapon',
@@ -610,19 +692,7 @@
         disabled: aSpec.maxed || char.gold < aSpec.cost,
         action: { type: 'village_activity', activity: 'upgrade_armor' }
       },
-      {
-        id: 'shop_buy_potion',
-        kind: 'heal',
-        tag: (char.potions || 0) >= getMaxPotions(char)
-          ? `Mochila cheia (${char.potions}/${getMaxPotions(char)} poções no Nv ${char.level})`
-          : `Boticário • 20 PO (${char.potions || 0}/${getMaxPotions(char)} na mochila)`,
-        title: (char.potions || 0) >= getMaxPotions(char) ? `Poções no Limite (${getMaxPotions(char)}/${getMaxPotions(char)})` : 'Comprar Poção de Cura',
-        desc: (char.potions || 0) >= getMaxPotions(char)
-          ? `No Nível ${char.level}, sua mochila suporta até ${getMaxPotions(char)} Poções de Cura (aumenta +1 a cada 2 níveis até 15 no Nível 20).`
-          : `Restaura 1d8 + ${3 + (char.level || 0) * 2} PV (escala com seu nível) em combate ou na exploração.`,
-        disabled: char.gold < 20 || (char.potions || 0) >= getMaxPotions(char),
-        action: { type: 'village_activity', activity: 'buy_potion' }
-      },
+      ...potionShopCards,
       {
         id: 'shop_buy_kit',
         kind: 'gold',
@@ -721,14 +791,16 @@
       return;
     }
 
-    if (activity === 'buy_potion') {
+    if (activity === 'buy_potion' || (typeof activity === 'string' && activity.startsWith('buy_potion_'))) {
+      const tierId = activity === 'buy_potion' ? 'leve' : activity.replace('buy_potion_', '');
+      const tier = POTION_TIERS[tierId] || POTION_TIERS.leve;
       const potCap = getMaxPotions(char);
-      if (char.gold < 20 || (char.potions || 0) >= potCap) return;
-      char.gold -= 20;
-      addPotions(char, 1);
-      addLog(`🧪 Comprou Poção de Cura no Boticário da Vila (-20 PO • ${char.potions}/${potCap}).`, 'success');
+      if ((char.level || 0) < tier.minLevel || char.gold < tier.cost || getTotalPotions(char) >= potCap) return;
+      char.gold -= tier.cost;
+      addPotionTier(char, tier.id, 1);
+      addLog(`🧪 Comprou ${tier.name} no Boticário da Vila (-${tier.cost} PO • ${getTotalPotions(char)}/${potCap}).`, 'success');
       global.LineageSystem.upsertMember(state.lineage, char);
-      openVillageShop(`Você guarda +1 Poção de Cura fresca na mochila (${char.potions}/${potCap} • -20 PO).`);
+      openVillageShop(`Você guarda +1 **${tier.name}** na mochila (${getTotalPotions(char)}/${potCap} • -${tier.cost} PO).`);
       return;
     }
 
@@ -787,7 +859,8 @@
       }
 
       char.energy = Math.max(20, (char.energy ?? 100) - 8);
-      const roll = global.DnD35.rollCheck(derived.skills.sobrevivencia || 0, 10, 'Caçar & Coletar (Sobrevivência)');
+      const huntDc = 10 + Math.floor((char.level || 0) * 0.65);
+      const roll = global.DnD35.rollCheck(derived.skills.sobrevivencia || 0, huntDc, `Caçar & Coletar (Sobrevivência CD ${huntDc})`);
       logRoll(roll);
       char.stats.villageHuntCount = curHuntCount + 1;
 
@@ -813,9 +886,11 @@
         : ` (Sobrevivência já treinada no Nível ${char.level} — sobe novamente no próximo nível)`;
 
       char.rations = (char.rations || 0) + 2;
-      const foundPot = Math.random() < 0.45 ? addPotions(char, 1) : 0;
+      const herbTier = (char.level || 0) >= 12 ? 'grave' : ((char.level || 0) >= 6 ? 'moderada' : 'leve');
+      const foundPot = Math.random() < 0.45 ? addPotionTier(char, herbTier, 1) : 0;
+      const foundPotName = foundPot ? POTION_TIERS[herbTier].name : '';
       const lvlMsg = grantXp(65);
-      const note = `Sua caçada na borda da mata foi um sucesso (${char.stats.villageHuntCount}/10)! Você voltou com +2 Rações${foundPot ? `, +1 Poção de ervas (${char.potions}/${getMaxPotions(char)})` : ''}, +65 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
+      const note = `Sua caçada na borda da mata foi um sucesso (CD ${huntDc} • ${char.stats.villageHuntCount}/10)! Você voltou com +2 Rações${foundPot ? `, +1 ${foundPotName} (${getTotalPotions(char)}/${getMaxPotions(char)})` : ''}, +65 XP${skillText}.${lvlMsg ? ' ★ ' + lvlMsg : ''}`;
       recordStoryBeat(`Cumpriu uma jornada de caça nos arredores da Vila de Pedralva.`);
       global.LineageSystem.upsertMember(state.lineage, char);
       if (state.pendingAwakening) {
@@ -1867,17 +1942,20 @@
       action: { type: 'combat_action', move: 'defend' }
     });
 
-    if (char.potions > 0) {
-      const potBonus = 3 + (char.level * 2);
+    ['leve', 'moderada', 'grave', 'critica'].forEach(tId => {
+      const qty = getPotionCount(char, tId);
+      if (qty <= 0) return;
+      const t = POTION_TIERS[tId];
+      const potBonus = t.base + ((char.level || 0) * t.lvlMult);
       cards.push({
-        id: 'combat_potion',
+        id: `combat_potion_${tId}`,
         kind: 'heal',
-        tag: `Poção • ${char.potions} restante(s)`,
-        title: 'Beber Poção de Cura',
-        desc: `Recupera 1d8 + ${potBonus} PV rapidamente durante o combate.`,
-        action: { type: 'combat_action', move: 'potion' }
+        tag: `${t.shortName} • ${qty} restante(s)`,
+        title: `Beber ${t.name}`,
+        desc: `Recupera ${t.dice}d8 + ${potBonus} PV${t.curesDisease ? ' e cura doenças' : ''} rapidamente durante o combate.`,
+        action: { type: 'combat_action', move: 'potion', spellId: tId }
       });
-    }
+    });
 
     if (state.prevPos && !c.isBoss) {
       cards.push({
@@ -2123,15 +2201,19 @@
       logDirectDamageRoll({ label: 'Contra-Golpe Defensivo', count: 1, die: 4, rolled: rawChip, bonus: chipBonus, total: chip });
       lines.push(`Você ergue sua guarda (+4 CA neste turno) e desfere um contra-golpe rápido (${chip} de dano).`);
     } else if (move === 'potion') {
-      if (char.potions <= 0) return;
-      char.potions -= 1;
-      const rawPot = global.DnD35.rollDie(8);
-      const potBonus = 3 + (char.level * 2);
-      const heal = rawPot + potBonus;
-      char.hp = Math.min(char.maxHp, char.hp + heal);
-      logDirectDamageRoll({ label: 'Poção de Cura', count: 1, die: 8, rolled: rawPot, bonus: potBonus, total: heal, isHeal: true });
-      addLog(`Bebeu Poção de Cura: +${heal} PV.`, 'success');
-      lines.push(`Você bebe uma Poção de Cura no calor da batalha (+${heal} PV).`);
+      const tierId = (spellId && POTION_TIERS[spellId]) ? spellId : 'leve';
+      if (getPotionCount(char, tierId) <= 0) return;
+      addPotionTier(char, tierId, -1);
+      const res = rollPotionHeal(char, tierId);
+      char.hp = Math.min(char.maxHp, char.hp + res.total);
+      let curedNote = '';
+      if (res.tier.curesDisease && char.disease) {
+        curedNote = ` e curou ${char.disease.name}`;
+        char.disease = null;
+      }
+      logDirectDamageRoll({ label: res.tier.name, count: res.tier.dice, die: 8, rolled: res.rolled, bonus: res.bonus, total: res.total, isHeal: true });
+      addLog(`Bebeu ${res.tier.name}: +${res.total} PV${curedNote}.`, 'success');
+      lines.push(`Você bebe uma ${res.tier.name} no calor da batalha (+${res.total} PV${curedNote}).`);
     } else if (move === 'flee') {
       const roll = global.DnD35.rollCheck(derived.ref, 11, 'Recuo Tático (Reflexos)');
       logRoll(roll);
@@ -2774,20 +2856,31 @@
     return levelMsg;
   }
 
-  function usePotionExplore() {
+  function usePotionExplore(tierId) {
     const char = state.character;
-    if (char.potions <= 0 || state.mode !== 'playing') return;
-    char.potions -= 1;
-    const heal = global.DnD35.rollDie(8) + 3 + (char.level * 2);
-    char.hp = Math.min(char.maxHp, char.hp + heal);
-    addLog(`Bebeu Poção de Cura fora de combate (+${heal} PV).`, 'success');
+    if (!char || state.mode !== 'playing') return;
+    let chosenTier = tierId;
+    if (!chosenTier || getPotionCount(char, chosenTier) <= 0) {
+      chosenTier = ['critica', 'grave', 'moderada', 'leve'].find(t => getPotionCount(char, t) > 0);
+    }
+    if (!chosenTier) return;
+    addPotionTier(char, chosenTier, -1);
+    const res = rollPotionHeal(char, chosenTier);
+    char.hp = Math.min(char.maxHp, char.hp + res.total);
+    let curedNote = '';
+    if (res.tier.curesDisease && char.disease) {
+      curedNote = ` e curou ${char.disease.name}`;
+      char.disease = null;
+    }
+    logDirectDamageRoll({ label: res.tier.name, count: res.tier.dice, die: 8, rolled: res.rolled, bonus: res.bonus, total: res.total, isHeal: true });
+    addLog(`Bebeu ${res.tier.name} fora de combate (+${res.total} PV${curedNote}).`, 'success');
     const cell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
     state.currentScene = {
       badge: 'Recuperação',
       badgeType: 'safe',
       title: cell.roomTitle,
-      narrative: `Você bebe uma Poção de Cura e sente suas feridas fecharem (+${heal} PV). Agora está com ${char.hp}/${char.maxHp} PV.`,
-      hint: 'Escolha sua próxima direção no mapa 5x5.',
+      narrative: `Você bebe uma **${res.tier.name}** e sente suas feridas fecharem (+${res.total} PV${curedNote}). Agora está com ${char.hp}/${char.maxHp} PV.`,
+      hint: 'Escolha sua próxima direção no mapa.',
       locked: false,
       cards: buildNavigationCards()
     };
@@ -3650,6 +3743,10 @@
     prepareSpellSlot,
     finishSpellPrep,
     usePotionExplore,
+    getTotalPotions,
+    getMaxPotions,
+    getPotionCount,
+    POTION_TIERS,
     startOrdinaryLife,
     resumeRetiredCharacter,
     resolveOrdinaryChoice,
