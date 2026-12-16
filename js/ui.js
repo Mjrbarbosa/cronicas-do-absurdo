@@ -35,7 +35,8 @@
       'diceTray', 'diceBoxFelt', 'diceBoxPlaceholder', 'diceVisual', 'diceNumber',
       'diceDmgVisual', 'diceDmgType', 'diceDmgNumber', 'diceDmgMath',
       'diceLabel', 'diceMath', 'diceVerdict',
-      'btnToggleDiceOverlay', 'diceOverlay', 'diceStageCard', 'diceStageLabel', 'diceStageDie',
+      'btnToggleDiceOverlay', 'btnToggleMusic', 'rangeMusicVolume', 'musicTrackNow',
+      'diceOverlay', 'diceStageCard', 'diceStageLabel', 'diceStageDie',
       'diceStageNumber', 'diceStageBreakdown', 'diceStageVerdict',
       'diceStageDmgDie', 'diceStageDmgType', 'diceStageDmgNumber', 'diceStageDmgBreakdown',
       'mapTitle', 'mapViewport', 'mapGrid', 'gameLog',
@@ -240,6 +241,7 @@
   function stopNarration() {
     narratorRunToken += 1;
     activeUtterance = null;
+    if (global.MusicEngine) global.MusicEngine.setDucked(false);
     if (narratorPauseTimer) {
       clearTimeout(narratorPauseTimer);
       narratorPauseTimer = null;
@@ -280,6 +282,7 @@
       .map(cleanNarrationChunk)
       .filter(Boolean);
     if (!chunks.length) return;
+    if (global.MusicEngine) global.MusicEngine.setDucked(true);
 
     let voice = pickPortugueseVoice(false);
     let idx = 0;
@@ -305,6 +308,7 @@
             narratorPauseTimer = setTimeout(speakNext, 280);
           } else {
             activeUtterance = null;
+            if (global.MusicEngine) global.MusicEngine.setDucked(false);
           }
         };
 
@@ -384,6 +388,10 @@
     renderDiceTray();
     renderMap();
     renderLog();
+    if (global.MusicEngine) {
+      global.MusicEngine.syncWithGameState(global.GameEngine.state);
+      updateMusicControlsUI();
+    }
     if (global.GameEngine.saveActiveRun) {
       global.GameEngine.saveActiveRun();
     }
@@ -587,6 +595,22 @@
       playDiceClack(0.00, 540, 0.07);
     } else {
       playDiceClack(0.00, 240, 0.07);
+    }
+  }
+
+  function updateMusicControlsUI() {
+    if (!global.MusicEngine) return;
+    const st = global.MusicEngine.getStatus();
+    if (els.btnToggleMusic) {
+      els.btnToggleMusic.textContent = st.enabled ? '🎵 Música Ambiente & Batalha: LIGADA' : '🔇 Música Ambiente & Batalha: DESLIGADA';
+      els.btnToggleMusic.classList.toggle('btn-primary', st.enabled);
+      els.btnToggleMusic.classList.toggle('btn-secondary', !st.enabled);
+    }
+    if (els.rangeMusicVolume) {
+      els.rangeMusicVolume.value = String(Math.round(st.volume * 100));
+    }
+    if (els.musicTrackNow) {
+      els.musicTrackNow.textContent = st.enabled ? `(${st.trackName})` : '(Desligada)';
     }
   }
 
@@ -2060,6 +2084,21 @@
         els.chatInput.value = '';
       }
     });
+
+    if (els.btnToggleMusic && global.MusicEngine) {
+      els.btnToggleMusic.addEventListener('click', () => {
+        const cur = global.MusicEngine.getStatus().enabled;
+        global.MusicEngine.setEnabled(!cur);
+        updateMusicControlsUI();
+      });
+    }
+    if (els.rangeMusicVolume && global.MusicEngine) {
+      els.rangeMusicVolume.addEventListener('input', () => {
+        global.MusicEngine.setVolume(Number(els.rangeMusicVolume.value) / 100);
+        updateMusicControlsUI();
+      });
+    }
+    updateMusicControlsUI();
 
     if (els.btnToggleDiceOverlay) {
       els.btnToggleDiceOverlay.addEventListener('click', toggleDiceOverlayPref);

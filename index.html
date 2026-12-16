@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#221912" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb28" />
+  <link rel="stylesheet" href="styles.css?v=fb29" />
 </head>
 <body>
   <div class="app-shell">
@@ -330,8 +330,13 @@
 
       <div class="settings-sections">
         <section class="settings-box">
-          <h3>🔊 Narrador, Voz &amp; Dados</h3>
+          <h3>🔊 Trilha Sonora, Narrador &amp; Dados</h3>
           <div class="settings-narrator-grid">
+            <button type="button" class="btn btn-primary" id="btnToggleMusic">🎵 Música: ON</button>
+            <label class="settings-field settings-full">
+              <span>Volume da Música <em id="musicTrackNow" class="muted"></em></span>
+              <input type="range" id="rangeMusicVolume" min="0" max="100" value="35" />
+            </label>
             <button type="button" class="btn btn-primary" id="btnToggleNarrator">🔇 Narrador: OFF</button>
             <button type="button" class="btn btn-secondary" id="btnToggleDiceOverlay">🎲 Popup de Dados: OFF</button>
             <label class="settings-field">
@@ -526,13 +531,14 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb28"></script>
-  <script defer src="js/dnd35.js?v=fb28"></script>
-  <script defer src="js/mapEngine.js?v=fb28"></script>
-  <script defer src="js/storyData.js?v=fb28"></script>
-  <script defer src="js/lineage.js?v=fb28"></script>
-  <script defer src="js/multiplayer.js?v=fb28"></script>
-  <script defer src="js/gameEngine.js?v=fb28"></script>
-  <script defer src="js/ui.js?v=fb28"></script>
+  <script defer src="js/firebaseClient.js?v=fb29"></script>
+  <script defer src="js/dnd35.js?v=fb29"></script>
+  <script defer src="js/mapEngine.js?v=fb29"></script>
+  <script defer src="js/storyData.js?v=fb29"></script>
+  <script defer src="js/lineage.js?v=fb29"></script>
+  <script defer src="js/multiplayer.js?v=fb29"></script>
+  <script defer src="js/gameEngine.js?v=fb29"></script>
+  <script defer src="js/musicEngine.js?v=fb29"></script>
+  <script defer src="js/ui.js?v=fb29"></script>
 </body>
 </html>

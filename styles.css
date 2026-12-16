@@ -1653,8 +1653,16 @@ body {
 }
 
 .settings-narrator-grid #btnToggleNarrator,
-.settings-narrator-grid #btnToggleDiceOverlay {
+.settings-narrator-grid #btnToggleDiceOverlay,
+.settings-narrator-grid #btnToggleMusic,
+.settings-narrator-grid .settings-full {
   grid-column: 1 / -1;
+}
+
+.settings-field input[type="range"] {
+  width: 100%;
+  accent-color: var(--wax-red);
+  cursor: pointer;
 }
 
 .settings-field {
