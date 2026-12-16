@@ -2628,6 +2628,49 @@ html, body {
   }
 }
 
+/* ==================== MÚLTIPLOS INIMIGOS (DUPLAS) & PRENDEDOR ABATIDO ==================== */
+
+.enemies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+}
+
+.enemy-target-card {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 248, 235, 0.72);
+  border: 1.5px solid var(--paper-border-strong);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease;
+}
+
+.enemy-target-card:hover:not(:disabled) {
+  border-color: var(--wax-red);
+  transform: translateY(-1px);
+}
+
+.enemy-target-card.is-target {
+  border-color: var(--wax-red);
+  background: rgba(154, 47, 47, 0.1);
+  box-shadow: 0 0 0 2px rgba(154, 47, 47, 0.18);
+}
+
+.enemy-target-card.is-dead {
+  opacity: 0.48;
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.clothespin.dead {
+  opacity: 0.42;
+  filter: grayscale(0.7);
+  text-decoration: line-through;
+}
+
 /* ==================== MODO MANUTENÇÃO ==================== */
 
 .maintenance-overlay {

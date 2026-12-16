@@ -590,16 +590,42 @@
 
     if (isPack) {
       const packCr = monster.cr;
-      monster.name = `Dupla de ${monster.name} (2× ND ${packCr})`;
-      monster.hp = Math.round(monster.hp * 1.55);
-      monster.maxHp = monster.hp;
-      monster.atk = monster.atk + 1; // flanqueio da dupla
-      monster.dmgBonus = (monster.dmgBonus || 0) + 1;
-      monster.xp = Math.round(monster.xp * 1.6);
+      const baseName = monster.name;
+      const eachHp = Math.max(8, Math.round(monster.hp * 0.82));
+      const initMod = Math.max(0, Math.floor((monster.atk || 1) / 2));
+      const m1 = Object.assign({}, monster, {
+        eid: 'enemy_1',
+        name: `${baseName} #1`,
+        shortName: `${baseName.split(' ')[0]} #1`,
+        cr: packCr,
+        hp: eachHp,
+        maxHp: eachHp,
+        initMod,
+        xp: Math.round(monster.xp * 0.8),
+        isBoss: false,
+        isPack: true
+      });
+      const m2 = Object.assign({}, monster, {
+        eid: 'enemy_2',
+        name: `${baseName} #2`,
+        shortName: `${baseName.split(' ')[0]} #2`,
+        cr: packCr,
+        hp: eachHp,
+        maxHp: eachHp,
+        initMod,
+        xp: Math.round(monster.xp * 0.8),
+        isBoss: false,
+        isPack: true
+      });
+      monster.name = `Dupla de ${baseName} (2× ND ${packCr})`;
+      monster.hp = eachHp * 2;
+      monster.maxHp = eachHp * 2;
+      monster.xp = m1.xp + m2.xp;
       monster.cr = level;
-      monster.desc = `Dois inimigos avançam juntos para tentar cercar você! ${monster.desc}`;
+      monster.desc = `Dois inimigos (${baseName}) avançam juntos — cada um age na própria iniciativa! ${monster.desc}`;
       monster.isBoss = false;
       monster.isPack = true;
+      monster.packMembers = [m1, m2];
       return monster;
     }
 

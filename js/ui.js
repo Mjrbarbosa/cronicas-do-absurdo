@@ -1292,12 +1292,50 @@
       els.sceneCoords.textContent = 'Crônica Livre';
     }
 
-    if (sc.monster) {
+    const enemiesList = (sc.enemies && sc.enemies.length) ? sc.enemies : (sc.monster ? [sc.monster] : []);
+    if (enemiesList.length > 1) {
       els.monsterBox.classList.remove('hidden');
-      els.monsterName.textContent = `${sc.monster.name} (ND ${sc.monster.cr})`;
-      els.monsterStats.textContent = `PV ${Math.max(0, sc.monster.hp)}/${sc.monster.maxHp} • CA ${sc.monster.ac}`;
-      const pct = Math.max(0, Math.min(100, (sc.monster.hp / sc.monster.maxHp) * 100));
-      els.monsterHpBar.style.width = `${pct}%`;
+      const targetIdx = sc.targetEnemyIndex || 0;
+      els.monsterBox.innerHTML = `
+        <div class="enemies-grid">
+          ${enemiesList.map((em, idx) => {
+            const dead = em.hp <= 0;
+            const isTarget = !dead && idx === targetIdx;
+            const pct = Math.max(0, Math.min(100, (em.hp / Math.max(1, em.maxHp)) * 100));
+            return `
+              <button type="button" class="enemy-target-card ${isTarget ? 'is-target' : ''} ${dead ? 'is-dead' : ''}" data-enemy-idx="${idx}" ${dead ? 'disabled' : ''}>
+                <div class="monster-top">
+                  <strong>${escapeHtml(em.name)} ${isTarget ? '🎯' : (dead ? '☠' : '')}</strong>
+                  <span>${dead ? 'Abatido' : `PV ${Math.max(0, em.hp)}/${em.maxHp} • CA ${em.ac}`}</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-danger" style="width:${pct}%"></div></div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+      els.monsterBox.querySelectorAll('.enemy-target-card:not(:disabled)').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-enemy-idx'), 10);
+          if (global.Multiplayer && global.Multiplayer.state.active) {
+            global.Multiplayer.sendAction({ type: 'select_combat_target', enemyIndex: idx });
+          } else if (global.GameEngine.selectCombatTarget) {
+            global.GameEngine.selectCombatTarget(idx);
+            renderAll();
+          }
+        });
+      });
+    } else if (enemiesList.length === 1) {
+      const m = enemiesList[0];
+      els.monsterBox.classList.remove('hidden');
+      const pct = Math.max(0, Math.min(100, (m.hp / Math.max(1, m.maxHp)) * 100));
+      els.monsterBox.innerHTML = `
+        <div class="monster-top">
+          <strong id="monsterName">${escapeHtml(m.name)} (ND ${m.cr})</strong>
+          <span id="monsterStats">PV ${Math.max(0, m.hp)}/${m.maxHp} • CA ${m.ac}</span>
+        </div>
+        <div class="bar-track"><div id="monsterHpBar" class="bar-fill bar-danger" style="width:${pct}%"></div></div>
+      `;
     } else {
       els.monsterBox.classList.add('hidden');
     }
@@ -1321,55 +1359,61 @@
     const isMyCombatTurn = Boolean(isGroupCombat && st.combat.activeTurnPeerId === mp.myPeerId);
     const waitingCombatTurn = Boolean(isGroupCombat && !isMyCombatTurn);
 
-    // Atualiza o Banner de Turno + Ordem de Iniciativa + Título da Aba + Sino
+    // Atualiza a Régua de Prendedores de Roupa (Iniciativa Real) em TODOS os combates (Solo e Grupo!)
+    const inCombatWithInit = Boolean(st.mode === 'combat' && st.combat && st.combat.initiativeQueue && st.combat.initiativeQueue.length);
     if (els.combatTurnBanner) {
-      if (isGroupCombat) {
-        const activeMember = mp.party.find(p => p.peerId === st.combat.activeTurnPeerId);
-        const activeName = activeMember ? activeMember.character.name : 'Aliado';
-        const orderIds = (st.combat.turnOrder && st.combat.turnOrder.length)
-          ? st.combat.turnOrder
-          : mp.party.filter(p => p.online && p.character.status === 'alive').map(p => p.peerId);
+      if (inCombatWithInit) {
+        const c = st.combat;
+        const activeEntry = c.initiativeQueue[c.initCursor || 0];
+        let activeName = st.character ? st.character.name : 'Você';
+        if (isGroupCombat) {
+          const activeMember = mp.party.find(p => p.peerId === c.activeTurnPeerId);
+          if (activeMember) activeName = activeMember.character.name;
+        } else if (activeEntry && activeEntry.name) {
+          activeName = activeEntry.name;
+        }
 
-        const queueHtml = orderIds.map(pid => {
-          const m = mp.party.find(p => p.peerId === pid);
-          const nm = m ? m.character.name : '?';
-          const isNow = pid === st.combat.activeTurnPeerId;
-          const isMe = pid === mp.myPeerId;
-          const initVal = st.combat.turnInits && st.combat.turnInits[pid] !== undefined ? `Init ${st.combat.turnInits[pid]}` : (isMe ? 'Você' : 'Aliado');
+        const queueHtml = c.initiativeQueue.map((entry, idx) => {
+          const isEnemy = entry.kind === 'enemy';
+          const enemyObj = isEnemy && c.enemies ? c.enemies[entry.enemyIndex] : null;
+          const isDead = isEnemy && enemyObj && enemyObj.hp <= 0;
+          const isNow = isGroupCombat
+            ? (!isEnemy && entry.id === c.activeTurnPeerId)
+            : (idx === (c.initCursor || 0));
+          const initTxt = `Init ${entry.initVal}`;
+          const roleTxt = isDead ? 'Abatido' : (isNow ? `VEZ • ${initTxt}` : initTxt);
+          const prefixIcon = isDead ? '✖ ' : (isEnemy ? '☠ ' : (isNow ? '⚔ ' : ''));
           return `
-            <div class="clothespin ${isNow ? 'now' : ''}" title="${isNow ? 'Turno atual' : 'Na fila de iniciativa'}">
+            <div class="clothespin ${isEnemy ? 'enemy' : ''} ${isNow ? 'now' : ''} ${isDead ? 'dead' : ''}" title="${isDead ? 'Inimigo abatido' : (isNow ? 'Turno atual' : 'Ordem de iniciativa')}">
               <span class="pin-spring" aria-hidden="true"></span>
-              <span class="pin-name">${isNow ? '⚔ ' : ''}${nm}</span>
-              <span class="pin-role">${isNow ? `VEZ • ${initVal}` : initVal}</span>
+              <span class="pin-name">${prefixIcon}${escapeHtml(entry.name)}</span>
+              <span class="pin-role">${roleTxt}</span>
             </div>
           `;
-        }).join('') + `
-          <div class="clothespin enemy" title="Age ao fim da rodada">
-            <span class="pin-spring" aria-hidden="true"></span>
-            <span class="pin-name">☠ ${st.combat.monster ? st.combat.monster.name.split(' ')[0] : 'Inimigo'}</span>
-            <span class="pin-role">Inimigo</span>
-          </div>
-        `;
+        }).join('');
 
+        const myTurnNow = !isGroupCombat || isMyCombatTurn;
         els.combatTurnBanner.classList.remove('hidden', 'is-my-turn', 'is-other-turn');
-        els.combatTurnBanner.classList.add(isMyCombatTurn ? 'is-my-turn' : 'is-other-turn');
+        els.combatTurnBanner.classList.add(myTurnNow ? 'is-my-turn' : 'is-other-turn');
         els.combatTurnBanner.innerHTML = `
           <div class="turn-headline">
-            <span>${isMyCombatTurn ? `⚔ É A SUA VEZ, ${activeName.toUpperCase()}!` : `⏳ Turno de ${activeName}`}</span>
-            <span class="small">Rodada ${st.combat.round || 1}</span>
+            <span>${myTurnNow ? `⚔ É A SUA VEZ, ${escapeHtml(activeName.toUpperCase())}!` : `⏳ Turno de ${escapeHtml(activeName)}`}</span>
+            <span class="small">Rodada ${c.round || 1}</span>
           </div>
           <div class="turn-queue">${queueHtml}</div>
         `;
 
-        if (isMyCombatTurn) {
-          document.title = '⚔ SUA VEZ! — Crônicas do Absurdo';
-          const turnKey = `${st.combat.round}_${st.combat.activeTurnPeerId}_${st.combat.monster ? st.combat.monster.hp : 0}`;
-          if (turnKey !== lastTurnNotifiedKey) {
-            lastTurnNotifiedKey = turnKey;
-            playTurnChime();
+        if (isGroupCombat) {
+          if (isMyCombatTurn) {
+            document.title = '⚔ SUA VEZ! — Crônicas do Absurdo';
+            const turnKey = `${c.round}_${c.activeTurnPeerId}_${c.monster ? c.monster.hp : 0}`;
+            if (turnKey !== lastTurnNotifiedKey) {
+              lastTurnNotifiedKey = turnKey;
+              playTurnChime();
+            }
+          } else {
+            document.title = `⏳ Vez de ${activeName} — Crônicas do Absurdo`;
           }
-        } else {
-          document.title = `⏳ Vez de ${activeName} — Crônicas do Absurdo`;
         }
       } else {
         els.combatTurnBanner.classList.add('hidden');
@@ -2279,7 +2323,7 @@
     }
   }
 
-  const APP_VERSION = 'fb45';
+  const APP_VERSION = 'fb46';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

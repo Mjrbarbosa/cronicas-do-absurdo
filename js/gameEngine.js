@@ -1575,55 +1575,209 @@
 
   // ==================== COMBATE POR CARTAS D&D 3.5 ====================
 
+  function executeEnemyTurn(enemy, lines) {
+    const c = state.combat;
+    if (!c || !enemy || enemy.hp <= 0) return false;
+    const mpActive = Boolean(global.Multiplayer && global.Multiplayer.state.active);
+    const isGroup = mpActive && global.Multiplayer.getAliveOnlineParty().length > 1;
+    let targetChar = state.character;
+    let targetDerived = global.DnD35.getDerivedStats(targetChar);
+
+    if (isGroup) {
+      const aliveList = global.Multiplayer.getAliveOnlineParty();
+      if (aliveList.length > 0) {
+        const picked = global.StoryData.pickRandom(aliveList);
+        targetChar = picked.character;
+        targetDerived = global.DnD35.getDerivedStats(targetChar);
+      }
+    }
+
+    const isDefendingTarget = (targetChar === state.character && c.defending);
+    const isMageArmorTarget = (targetChar === state.character && c.mageArmor);
+    const targetAc = targetDerived.ac + (isDefendingTarget ? 4 : 0) + (isMageArmorTarget ? 4 : 0);
+    const mRoll = global.DnD35.rollCheck(enemy.atk, targetAc, `${enemy.name} ataca ${targetChar.name}`);
+
+    if (mRoll.success) {
+      let mDmg = Math.max(1, global.DnD35.rollDie(enemy.dmgDie) + (enemy.dmgBonus || 0));
+      if (mRoll.isCrit) mDmg = Math.round(mDmg * 1.5);
+      targetChar.hp -= mDmg;
+      addLog(`${enemy.name} acertou ${targetChar.name} (${mRoll.total} vs CA ${targetAc}) causando -${mDmg} PV!`, 'danger');
+      lines.push(`${enemy.name} ataca ${targetChar.name} (${mRoll.total} vs CA ${targetAc}) e causa ${mDmg} de dano!`);
+
+      if ((enemy.type === 'fera' || enemy.type === 'morto-vivo') && !targetChar.disease && Math.random() < 0.18) {
+        const prevChar = state.character;
+        state.character = targetChar;
+        if (tryInfectCharacter()) {
+          lines.push(`☣ A ferida infeccionou: ${targetChar.name} contraiu ${targetChar.disease.name}!`);
+        }
+        state.character = prevChar;
+      }
+    } else {
+      addLog(`${enemy.name} errou o golpe em ${targetChar.name} (${mRoll.total} vs CA ${targetAc}).`, 'info');
+      lines.push(`${enemy.name} avança contra ${targetChar.name} (${mRoll.total} vs CA ${targetAc}), mas o golpe é bloqueado!`);
+    }
+
+    if (targetChar.hp <= 0) {
+      const prevChar = state.character;
+      state.character = targetChar;
+      triggerDeath(enemy.name);
+      state.character = prevChar;
+      if (state.mode === 'death') return true;
+    }
+    return false;
+  }
+
+  function advanceInitiativeToNextPlayer(lines) {
+    const c = state.combat;
+    if (!c || !c.initiativeQueue || !c.initiativeQueue.length) return false;
+    const mpActive = Boolean(global.Multiplayer && global.Multiplayer.state.active);
+    const maxSteps = c.initiativeQueue.length * 3;
+    let steps = 0;
+
+    while (steps < maxSteps) {
+      steps += 1;
+      const entry = c.initiativeQueue[c.initCursor];
+      if (!entry) {
+        c.initCursor = 0;
+        continue;
+      }
+
+      if (entry.kind === 'enemy') {
+        const enemy = c.enemies[entry.enemyIndex];
+        if (enemy && enemy.hp > 0) {
+          const died = executeEnemyTurn(enemy, lines);
+          if (died) return true;
+        }
+        c.initCursor += 1;
+        if (c.initCursor >= c.initiativeQueue.length) {
+          c.initCursor = 0;
+          c.round += 1;
+        }
+        continue;
+      }
+
+      // É um jogador: verifica se está vivo e online
+      let isAlivePlayer = true;
+      if (mpActive) {
+        const member = global.Multiplayer.state.party.find(p => p.peerId === entry.id);
+        isAlivePlayer = Boolean(member && member.online && member.character && member.character.status === 'alive');
+      } else {
+        isAlivePlayer = Boolean(state.character && state.character.status === 'alive');
+      }
+
+      if (isAlivePlayer) {
+        c.activeTurnPeerId = entry.id;
+        return false;
+      }
+
+      c.initCursor += 1;
+      if (c.initCursor >= c.initiativeQueue.length) {
+        c.initCursor = 0;
+        c.round += 1;
+      }
+    }
+    return false;
+  }
+
+  function selectCombatTarget(enemyIdx) {
+    const c = state.combat;
+    if (!c || !c.enemies || !c.enemies[enemyIdx]) return;
+    if (c.enemies[enemyIdx].hp <= 0) return;
+    c.targetEnemyIndex = enemyIdx;
+    c.monster = c.enemies[enemyIdx];
+    refreshCombatScene();
+  }
+
   function startCombatEncounter(cell, isBoss, introText) {
-    const monster = global.DnD35.pickMonsterForLevel(state.character.level, isBoss);
+    const picked = global.DnD35.pickMonsterForLevel(state.character.level, isBoss);
     const mpActive = global.Multiplayer && global.Multiplayer.state.active;
     const aliveParty = mpActive ? global.Multiplayer.getAliveOnlineParty() : [];
     const partySize = aliveParty.length || 1;
 
-    // Escalona PV do monstro para grupos de 2 a 5 jogadores
-    if (partySize > 1) {
-      monster.hp = Math.round(monster.hp * (1 + (partySize - 1) * 0.55));
-      monster.maxHp = monster.hp;
-      monster.xp = Math.round(monster.xp * (1 + (partySize - 1) * 0.25));
+    // Monta lista de inimigos individuais (1 monstro ou 2 monstros em Dupla!)
+    let enemies;
+    if (picked.packMembers && picked.packMembers.length) {
+      enemies = picked.packMembers.map(em => Object.assign({}, em));
+    } else {
+      enemies = [Object.assign({}, picked, {
+        eid: 'enemy_1',
+        shortName: picked.name.split(' ')[0],
+        initMod: Math.max(0, Math.floor((picked.atk || 1) / 2))
+      })];
     }
 
-    // Em grupo, cada jogador rola Iniciativa (1d20 + DES) para ordenar os prendedores de turno!
-    let turnOrder = [];
-    const turnInits = {};
+    // Escalona PV dos monstros para grupos de 2 a 5 jogadores
     if (partySize > 1) {
-      const rolled = aliveParty.map(p => {
+      enemies.forEach(em => {
+        em.hp = Math.round(em.hp * (1 + (partySize - 1) * 0.55));
+        em.maxHp = em.hp;
+        em.xp = Math.round(em.xp * (1 + (partySize - 1) * 0.25));
+      });
+    }
+
+    // Rola Iniciativa (1d20 + modificador) para TODOS os participantes: jogadores + cada monstro!
+    const initiativeQueue = [];
+    const turnInits = {};
+    if (mpActive && aliveParty.length > 0) {
+      aliveParty.forEach(p => {
         const d = global.DnD35.getDerivedStats(p.character);
         const initVal = global.DnD35.rollDie(20) + d.initiative;
         turnInits[p.peerId] = initVal;
-        return { peerId: p.peerId, name: p.character.name, initVal };
-      }).sort((a, b) => b.initVal - a.initVal);
-
-      turnOrder = rolled.map(r => r.peerId);
-      const orderStr = rolled.map(r => `${r.name} (${r.initVal})`).join(' → ');
-      addLog(`🎲 Iniciativa do grupo: ${orderStr}`, 'roll');
+        initiativeQueue.push({ kind: 'player', id: p.peerId, name: p.character.name, initVal });
+      });
+    } else {
+      const d = global.DnD35.getDerivedStats(state.character);
+      const initVal = global.DnD35.rollDie(20) + d.initiative;
+      turnInits.solo = initVal;
+      initiativeQueue.push({ kind: 'player', id: 'solo', name: state.character.name, initVal });
     }
 
+    enemies.forEach((em, idx) => {
+      const initVal = global.DnD35.rollDie(20) + (em.initMod || 0);
+      initiativeQueue.push({ kind: 'enemy', id: em.eid, name: em.shortName || em.name, enemyIndex: idx, initVal });
+    });
+
+    initiativeQueue.sort((a, b) => (b.initVal - a.initVal) || (a.kind === 'player' ? -1 : 1));
+    const turnOrder = initiativeQueue.filter(e => e.kind === 'player').map(e => e.id);
+    const orderStr = initiativeQueue.map(e => `${e.name} (${e.initVal})`).join(' → ');
+    addLog(`🎲 Iniciativa: ${orderStr}`, 'roll');
+
     state.mode = 'combat';
+    const openingLines = [introText || picked.desc];
     state.combat = {
       cell,
-      monster,
+      monster: enemies[0],
+      enemies,
+      targetEnemyIndex: 0,
+      encounterTitle: picked.name,
+      encounterCr: picked.cr,
       isBoss,
       round: 1,
       defending: false,
       inspired: false,
+      initiativeQueue,
+      initCursor: 0,
       turnOrder,
       turnInits,
       turnCursor: 0,
-      activeTurnPeerId: turnOrder.length ? turnOrder[0] : null,
-      lastExchange: introText || `${monster.desc}`
+      activeTurnPeerId: turnOrder.length ? turnOrder[0] : 'solo',
+      lastExchange: ''
     };
 
     if (mpActive) {
       global.Multiplayer.state.votes = {};
     }
 
-    addLog(`Combate iniciado contra ${monster.name} (ND ${monster.cr} • PV ${monster.hp} • CA ${monster.ac})!`, 'combat');
+    const foeSummary = enemies.length > 1
+      ? `${picked.name} (${enemies.map(e => `${e.name}: PV ${e.hp}`).join(' | ')})`
+      : `${enemies[0].name} (ND ${enemies[0].cr} • PV ${enemies[0].hp} • CA ${enemies[0].ac})`;
+    addLog(`Combate iniciado contra ${foeSummary}!`, 'combat');
+
+    // Se algum monstro ganhou na iniciativa antes do 1º jogador, ele age agora!
+    const diedOnOpen = advanceInitiativeToNextPlayer(openingLines);
+    if (diedOnOpen) return;
+
+    state.combat.lastExchange = openingLines.join('\n');
     refreshCombatScene();
   }
 
@@ -1729,14 +1883,18 @@
     }
 
     state.currentScene = {
-      badge: c.isBoss ? `DESAFIO FINAL • ND ${m.cr}` : `Combate • Rodada ${c.round} • ND ${m.cr}`,
+      badge: c.isBoss ? `DESAFIO FINAL • ND ${c.encounterCr || m.cr}` : `Combate • Rodada ${c.round} • ND ${c.encounterCr || m.cr}`,
       badgeType: 'danger',
-      title: `${m.name}`,
+      title: c.encounterTitle || m.name,
       monster: m,
-      narrative: `${m.desc}\n\n${c.lastExchange}`,
+      enemies: c.enemies || [m],
+      targetEnemyIndex: c.targetEnemyIndex || 0,
+      narrative: `${c.lastExchange}`,
       hint: activeTurnName
         ? `⚔ Turno de ${activeTurnName} — aguarde ou jogue sua carta na sua vez.`
-        : 'Jogue uma Carta Tática de Combate para resolver esta rodada.',
+        : (c.enemies && c.enemies.length > 1
+          ? 'Clique em um inimigo acima para trocar o alvo ou jogue sua Carta Tática de Combate.'
+          : 'Jogue uma Carta Tática de Combate para resolver esta rodada.'),
       locked: true,
       cards
     };
@@ -1786,10 +1944,11 @@
         }
       } else if (spellId === 'bola_de_fogo') {
         const dmg = global.DnD35.rollDice(6, 6).total;
-        m.hp -= dmg;
+        const targets = (c.enemies || [m]).filter(em => em.hp > 0);
+        targets.forEach(em => { em.hp -= dmg; });
         logDirectDamageRoll({ label: 'Bola de Fogo', count: 6, die: 6, rolled: dmg, bonus: 0, total: dmg });
-        addLog(`🔥 Bola de Fogo: ${dmg} de dano flamejante!`, 'combat');
-        lines.push(`BOLA DE FOGO! Uma esfera incandescente explode sobre ${m.name} causando ${dmg} de dano!`);
+        addLog(`🔥 Bola de Fogo: ${dmg} de dano flamejante em ${targets.length > 1 ? 'TODOS os inimigos' : m.name}!`, 'combat');
+        lines.push(`BOLA DE FOGO! Uma esfera incandescente explode sobre ${targets.length > 1 ? 'todos os inimigos' : m.name} causando ${dmg} de dano!`);
       } else if (spellId === 'curar_ferimentos' || spellId === 'curar_bardo') {
         const statBonus = spellId === 'curar_bardo' ? derived.mods.cha : derived.mods.wis;
         const rawHeal = global.DnD35.rollDie(8);
@@ -1991,60 +2150,34 @@
       return;
     }
 
-    // Verifica se o monstro morreu
-    if (m.hp <= 0) {
+    // Verifica se o alvo atual caiu e se ainda restam inimigos vivos na dupla
+    const aliveEnemies = (c.enemies || [m]).filter(em => em.hp > 0);
+    if (aliveEnemies.length === 0) {
       handleCombatVictory();
       return;
     }
 
+    if (m.hp <= 0) {
+      lines.push(`☠ ${m.name} foi derrotado!`);
+      addLog(`☠ ${m.name} foi abatido!`, 'success');
+      const nextIdx = (c.enemies || []).findIndex(em => em.hp > 0);
+      if (nextIdx >= 0) {
+        c.targetEnemyIndex = nextIdx;
+        c.monster = c.enemies[nextIdx];
+      }
+    }
+
     const isGroupCombat = Boolean(c.turnOrder && c.turnOrder.length > 1 && global.Multiplayer && global.Multiplayer.state.active);
-    const isLastOfRound = !isGroupCombat || (c.turnCursor >= c.turnOrder.length - 1);
 
-    // Em combate de grupo, o monstro/Boss ataca 1 vez por rodada (ao fim do turno do último aliado)
-    if (isLastOfRound) {
-      let targetChar = char;
-      let targetDerived = derived;
-      if (isGroupCombat) {
-        const aliveList = global.Multiplayer.getAliveOnlineParty();
-        if (aliveList.length > 0) {
-          const picked = global.StoryData.pickRandom(aliveList);
-          targetChar = picked.character;
-          targetDerived = global.DnD35.getDerivedStats(targetChar);
-        }
-      }
-
-      const targetAc = targetDerived.ac + (targetChar === char && c.defending ? 4 : 0) + (targetChar === char && c.mageArmor ? 4 : 0);
-      const mRoll = global.DnD35.rollCheck(m.atk, targetAc, `${m.name} ataca ${targetChar.name}`);
-      if (mRoll.success) {
-        let mDmg = Math.max(1, global.DnD35.rollDie(m.dmgDie) + m.dmgBonus);
-        if (mRoll.isCrit) mDmg = Math.round(mDmg * 1.5);
-        targetChar.hp -= mDmg;
-        addLog(`${m.name} acertou ${targetChar.name} (${mRoll.total} vs CA ${targetAc}) causando -${mDmg} PV!`, 'danger');
-        lines.push(`${m.name} contra-ataca ${targetChar.name} (${mRoll.total} vs CA ${targetAc}) e causa ${mDmg} de dano!`);
-
-        if ((m.type === 'fera' || m.type === 'morto-vivo') && !targetChar.disease && Math.random() < 0.18) {
-          const prevChar = state.character;
-          state.character = targetChar;
-          if (tryInfectCharacter()) {
-            lines.push(`☣ A ferida infeccionou: ${targetChar.name} contraiu ${targetChar.disease.name}!`);
-          }
-          state.character = prevChar;
-        }
-      } else {
-        addLog(`${m.name} errou o golpe em ${targetChar.name} (${mRoll.total} vs CA ${targetAc}).`, 'info');
-        lines.push(`${m.name} avança contra ${targetChar.name} (${mRoll.total} vs CA ${targetAc}), mas o golpe é bloqueado!`);
-      }
-
-      if (targetChar.hp <= 0) {
-        const prevChar = state.character;
-        state.character = targetChar;
-        triggerDeath(m.name);
-        state.character = prevChar;
-        if (state.mode === 'death') return;
-      }
-
+    // Avança o cursor da régua de iniciativa para além do jogador atual e executa os monstros cuja vez chegou!
+    c.initCursor = (c.initCursor || 0) + 1;
+    if (c.initiativeQueue && c.initCursor >= c.initiativeQueue.length) {
+      c.initCursor = 0;
       c.round += 1;
     }
+
+    const diedOnEnemyTurn = advanceInitiativeToNextPlayer(lines);
+    if (diedOnEnemyTurn) return;
 
     const prefix = isGroupCombat ? `[${char.name}] ` : '';
     c.lastExchange = prefix + lines.join('\n');
@@ -2073,8 +2206,12 @@
       : [char];
     const partyCount = Math.max(1, recipients.length);
 
-    const goldLoot = 6 + global.DnD35.rollDice(Math.max(1, m.cr), 8).total;
-    const xpShare = Math.max(15, Math.round(m.xp / partyCount));
+    const totalXp = (c.enemies && c.enemies.length)
+      ? c.enemies.reduce((acc, em) => acc + (em.xp || 0), 0)
+      : (m.xp || 0);
+    const victoryName = c.encounterTitle || m.name;
+    const goldLoot = 6 + global.DnD35.rollDice(Math.max(1, c.encounterCr || m.cr), 8).total;
+    const xpShare = Math.max(15, Math.round(totalXp / partyCount));
     const goldShare = Math.max(2, Math.round(goldLoot / partyCount));
 
     const foundRation = Math.random() < 0.45 ? 1 : 0;
@@ -3327,7 +3464,12 @@
       return;
     }
 
-    // 3. Combate por turno individual de cada jogador!
+    // 3. Combate por turno individual de cada jogador (com iniciativa real unificada)!
+    if (action.type === 'select_combat_target' && state.mode === 'combat' && state.combat) {
+      selectCombatTarget(action.enemyIndex);
+      return;
+    }
+
     if (action.type === 'combat_action' && state.mode === 'combat' && state.combat) {
       const alive = global.Multiplayer.getAliveOnlineParty();
       const c = state.combat;
@@ -3343,17 +3485,13 @@
       if (beforeMode === 'combat' && state.mode !== 'combat' && state.mode !== 'death') {
         global.Multiplayer.pushChatLocal('Mesa', `Vitória do grupo! XP e saque divididos igualmente entre todos os sobreviventes.`, 'system');
       } else if (state.mode === 'combat' && state.combat) {
-        // Avança para o próximo jogador vivo na ordem de turno
+        // advanceInitiativeToNextPlayer já colocou activeTurnPeerId no próximo jogador vivo na ordem de iniciativa!
         const stillAlive = global.Multiplayer.getAliveOnlineParty();
-        if (stillAlive.length > 0) {
-          c.turnOrder = stillAlive.map(p => p.peerId);
-          c.turnCursor = (c.turnCursor + 1) % c.turnOrder.length;
-          c.activeTurnPeerId = c.turnOrder[c.turnCursor];
-          const nextMember = stillAlive[c.turnCursor];
-          if (nextMember) {
-            state.character = nextMember.character;
-            refreshCombatScene();
-          }
+        const nextMember = stillAlive.find(p => p.peerId === c.activeTurnPeerId) || stillAlive[0];
+        if (nextMember) {
+          c.activeTurnPeerId = nextMember.peerId;
+          state.character = nextMember.character;
+          refreshCombatScene();
         }
       }
 
@@ -3416,6 +3554,7 @@
     resolveEventChoice,
     leaveEvent,
     resolveCombatAction,
+    selectCombatTarget,
     confirmClassAwakening,
     toggleTorch,
     eatRation,
