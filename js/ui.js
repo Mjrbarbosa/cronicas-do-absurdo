@@ -1782,25 +1782,41 @@
       .filter(item => (item.ordinaryFamilySize || 0) > 0)
       .sort((a, b) => (b.ordinaryFamilySize - a.ordinaryFamilySize) || (b.totalMembers - a.totalMembers));
 
+    const podiumRank = idx => (idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`)));
+    const podiumClass = idx => (idx === 0 ? 'top-1' : (idx === 1 ? 'top-2' : (idx === 2 ? 'top-3' : '')));
+
     if (!byProgress.length) {
       els.rankDeathsList.innerHTML = '<li class="muted small">Nenhum aventureiro registrado no Hall ainda.</li>';
     } else {
       els.rankDeathsList.innerHTML = byProgress.slice(0, 10).map((item, idx) => {
         const heroName = escapeHtml(item.bestHeroName || `Casa ${item.familyName}`);
-        const heroClass = item.bestHeroClass ? ` • ${escapeHtml(item.bestHeroClass)}` : '';
-        const killerText = item.bestKiller
-          ? (item.bestKiller === 'Ainda vivo' ? '❤ Ainda vivo' : `☠ Morto por: ${escapeHtml(item.bestKiller)}`)
+        const heroClass = item.bestHeroClass ? escapeHtml(item.bestHeroClass) : 'Errante';
+        const rooms = item.bestRooms || 1;
+        const roomsLabel = `${rooms} ${rooms === 1 ? 'sala' : 'salas'}`;
+        const chaps = item.bestChapters || 0;
+        const chapBadge = chaps > 0 ? `<span class="rank-stat-pill">${chaps} cap.</span>` : '';
+        const isAlive = item.bestKiller === 'Ainda vivo';
+        const killerLabel = item.bestKiller
+          ? (isAlive ? '❤ Ainda vivo em jornada' : `☠ Morto por: ${escapeHtml(item.bestKiller)}`)
           : (item.lastDeathCause ? `☠ ${escapeHtml(item.lastDeathCause)}` : '');
-        const chapText = (item.bestChapters || 0) > 0 ? ` • ${item.bestChapters} cap.` : '';
         return `
-          <li class="ranking-item ${idx === 0 ? 'top-1' : ''}">
-            <span class="ranking-rank">#${idx + 1}</span>
-            <div class="ranking-main">
-              <strong>${heroName}</strong>
-              <span class="muted small">Linhagem ${escapeHtml(item.familyName)} (Ger. ${item.bestGeneration || item.maxGeneration || 1})${heroClass}</span>
-              ${killerText ? `<span class="muted small">${killerText}</span>` : ''}
+          <li class="ranking-item hero-card ${podiumClass(idx)}">
+            <div class="ranking-top-row">
+              <div class="ranking-hero-id">
+                <span class="ranking-rank">${podiumRank(idx)}</span>
+                <strong class="ranking-hero-name">${heroName}</strong>
+              </div>
+              <div class="ranking-badges">
+                <span class="rank-lvl-pill">Nv. ${item.bestLevel || 0}</span>
+                <span class="rank-stat-pill">${roomsLabel}</span>
+                ${chapBadge}
+              </div>
             </div>
-            <span class="ranking-score">Nv. ${item.bestLevel || 0} • ${item.bestRooms || 1} salas${chapText}</span>
+            <div class="ranking-meta-row">
+              <span>🌳 Linhagem <strong>${escapeHtml(item.familyName)}</strong> (Ger. ${item.bestGeneration || item.maxGeneration || 1})</span>
+              <span class="rank-class-tag">${heroClass}</span>
+            </div>
+            ${killerLabel ? `<div class="ranking-cause ${isAlive ? 'alive' : 'dead'}">${killerLabel}</div>` : ''}
           </li>
         `;
       }).join('');
@@ -1809,16 +1825,20 @@
     if (!byOrdinary.length) {
       els.rankOrdinaryList.innerHTML = '<li class="muted small">Nenhuma família nascida no modo Pessoa Normal ainda.</li>';
     } else {
-      els.rankOrdinaryList.innerHTML = byOrdinary.slice(0, 10).map((item, idx) => `
-        <li class="ranking-item ${idx === 0 ? 'top-1' : ''}">
-          <span class="ranking-rank">#${idx + 1}</span>
-          <div class="ranking-main">
-            <strong>Casa ${item.familyName}</strong>
-            <span class="muted small">Atualizado: ${item.updatedAt || 'agora'}</span>
-          </div>
-          <span class="ranking-score">${item.ordinaryFamilySize} pessoas</span>
-        </li>
-      `).join('');
+      els.rankOrdinaryList.innerHTML = byOrdinary.slice(0, 10).map((item, idx) => {
+        const count = item.ordinaryFamilySize || 0;
+        const peopleLabel = `${count} ${count === 1 ? 'pessoa' : 'pessoas'}`;
+        return `
+          <li class="ranking-item family-card ${podiumClass(idx)}">
+            <span class="ranking-rank">${podiumRank(idx)}</span>
+            <div class="ranking-main">
+              <strong>Casa ${escapeHtml(item.familyName)}</strong>
+              <span class="muted small">Atualizado: ${escapeHtml(item.updatedAt || 'agora')}</span>
+            </div>
+            <span class="rank-family-pill">${peopleLabel}</span>
+          </li>
+        `;
+      }).join('');
     }
   }
 
