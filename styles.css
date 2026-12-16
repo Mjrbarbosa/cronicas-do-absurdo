@@ -200,6 +200,18 @@ body {
   color: #fff6e5;
 }
 
+.modal .btn-ghost {
+  background: rgba(154, 47, 47, 0.08);
+  border-color: #b58468;
+  color: #7c241e;
+}
+
+.modal .btn-ghost:hover:not(:disabled) {
+  background: rgba(154, 47, 47, 0.16);
+  border-color: #8f2929;
+  color: #5c1612;
+}
+
 .btn-sm {
   padding: 6px 10px;
   font-size: 0.8rem;
