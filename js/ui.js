@@ -2227,6 +2227,7 @@
     }
     populateSelectors();
     bindEvents();
+    startAutoVersionWatcher();
 
     // 1. Se entrou por um link de convite (?sala=ABS-XXXX), prioriza entrar na sala
     let joinedByLink = false;
@@ -2252,6 +2253,28 @@
         openSetup({});
       }
     }
+  }
+
+  const APP_VERSION = 'fb34';
+  let versionCheckTimer = null;
+
+  function startAutoVersionWatcher() {
+    if (versionCheckTimer || (global.location && global.location.protocol === 'file:')) return;
+    versionCheckTimer = setInterval(async () => {
+      try {
+        const resp = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        if (data && data.version && data.version !== APP_VERSION) {
+          clearInterval(versionCheckTimer);
+          versionCheckTimer = null;
+          if (global.GameEngine && global.GameEngine.saveActiveRun) {
+            global.GameEngine.saveActiveRun();
+          }
+          global.location.reload();
+        }
+      } catch (e) { /* offline ou rede indisponível */ }
+    }, 45000);
   }
 
   document.addEventListener('DOMContentLoaded', boot);

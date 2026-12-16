@@ -140,6 +140,9 @@
 
       state.mode = snap.mode;
       state.character = snap.character;
+      if (state.character && typeof state.character.potions === 'number' && state.character.potions > MAX_POTIONS) {
+        state.character.potions = MAX_POTIONS;
+      }
       state.theme = snap.theme || null;
       state.map = snap.map || null;
       state.storyFlags = snap.storyFlags || {};
