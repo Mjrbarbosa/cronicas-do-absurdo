@@ -490,7 +490,10 @@
       const rank = char.skillRanks[sk.id] || 0;
       const raceExtra = (race.skillBonuses && race.skillBonuses[sk.id]) || 0;
       const humanExtra = (char.classId && race.extraSkillBonus && cls.classSkills.includes(sk.id)) ? race.extraSkillBonus : 0;
-      skills[sk.id] = rank + mods[sk.ability] + raceExtra + humanExtra + conditionPenalty;
+      const rawSkill = rank + mods[sk.ability] + raceExtra + humanExtra;
+      // Limitador universal de perícia: modificador do atributo + nível atual do personagem
+      const skillCap = mods[sk.ability] + (char.level || 0);
+      skills[sk.id] = Math.min(rawSkill, skillCap) + conditionPenalty;
     });
 
     return {

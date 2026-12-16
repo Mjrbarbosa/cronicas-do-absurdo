@@ -2277,7 +2277,7 @@
     }
   }
 
-  const APP_VERSION = 'fb38';
+  const APP_VERSION = 'fb39';
   let versionCheckTimer = null;
 
   function startAutoVersionWatcher() {
