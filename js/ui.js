@@ -1117,9 +1117,81 @@
     `;
   }
 
+  const MONSTER_ART_MAP = {
+    rato_esgoto: 'assets/monsters/rato.jpg',
+    rato_atroz: 'assets/monsters/rato.jpg',
+    goblin_covarde: 'assets/monsters/goblin.jpg',
+    goblin: 'assets/monsters/goblin.jpg',
+    besouro_fogo: 'assets/monsters/besouro_fogo.jpg',
+    esqueleto: 'assets/monsters/esqueleto.jpg',
+    orc: 'assets/monsters/orc.jpg',
+    ghoul: 'assets/monsters/ghoul.jpg',
+    lobo_atroz: 'assets/monsters/lobo_atroz.jpg',
+    gnoll: 'assets/monsters/gnoll.jpg',
+    bugbear: 'assets/monsters/bugbear.jpg',
+    ogro: 'assets/monsters/ogro.jpg',
+    sombra: 'assets/monsters/sombra.jpg',
+    minotauro: 'assets/monsters/minotauro.jpg',
+    manticora: 'assets/monsters/manticora.jpg',
+    troll: 'assets/monsters/troll.jpg'
+  };
+
   function renderCombatMonsterScene(combat, theme) {
     const enemies = (combat.enemies && combat.enemies.length) ? combat.enemies : (combat.monster ? [combat.monster] : []);
     const targetIdx = combat.targetEnemyIndex || 0;
+    const hasPaintedArt = enemies.length > 0 && enemies.every(em => em && MONSTER_ART_MAP[em.id]);
+
+    // Se temos a pintura dark-fantasy do(s) monstro(s), exibe a ilustração real na arena!
+    if (hasPaintedArt) {
+      els.roomSketch.classList.remove('hidden');
+      const stageHeader = `
+        <div class="combat-art-hud">
+          <span class="combat-art-badge ${combat.isBoss ? 'boss' : ''}">
+            ${combat.isBoss ? '🔥 GUARDIÃO DO ANDAR' : (enemies.length > 1 ? '⚔ DUPLA EM COMBATE' : '⚔ EM BATALHA')}
+          </span>
+          <span class="combat-art-meta">ND ${combat.encounterCr || (combat.monster ? combat.monster.cr : 0)} • Rodada ${combat.round || 1}</span>
+        </div>
+      `;
+      const cardsHtml = enemies.map((em, idx) => {
+        const dead = em.hp <= 0;
+        const isTarget = !dead && idx === targetIdx;
+        const src = MONSTER_ART_MAP[em.id];
+        return `
+          <div class="combat-art-slot ${isTarget && enemies.length > 1 ? 'is-target' : ''} ${dead ? 'is-dead' : ''} ${enemies.length > 1 ? 'is-clickable' : ''}" data-art-enemy-idx="${idx}">
+            <img src="${src}" alt="${escapeHtml(em.name)}" class="combat-art-img" loading="eager" />
+            <div class="combat-art-vignette"></div>
+            ${dead ? '<span class="combat-art-dead-stamp">☠ ABATIDO</span>' : ''}
+            <div class="combat-art-caption">
+              <strong>${escapeHtml(em.name)}</strong>
+              ${isTarget && enemies.length > 1 ? '<span class="combat-art-target-tag">🎯 Alvo</span>' : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      els.roomSketch.innerHTML = `
+        <div class="combat-art-stage ${combat.isBoss ? 'is-boss' : ''} ${enemies.length > 1 ? 'is-pack' : ''}">
+          ${stageHeader}
+          <div class="combat-art-grid">${cardsHtml}</div>
+        </div>
+      `;
+
+      if (enemies.length > 1) {
+        els.roomSketch.querySelectorAll('.combat-art-slot.is-clickable:not(.is-dead)').forEach(slot => {
+          slot.addEventListener('click', () => {
+            const idx = parseInt(slot.getAttribute('data-art-enemy-idx'), 10);
+            if (global.Multiplayer && global.Multiplayer.state.active) {
+              global.Multiplayer.sendAction({ type: 'select_combat_target', enemyIndex: idx });
+            } else if (global.GameEngine.selectCombatTarget) {
+              global.GameEngine.selectCombatTarget(idx);
+              renderAll();
+            }
+          });
+        });
+      }
+      return;
+    }
+
     const biome = (theme && theme.biome) || 'caverna';
     const bgMap = {
       floresta: ['#132418', '#0a140d'],
@@ -2603,7 +2675,7 @@
     }
   }
 
-  const APP_VERSION = 'fb49';
+  const APP_VERSION = 'fb50';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
