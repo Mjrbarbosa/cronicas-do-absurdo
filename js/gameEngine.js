@@ -448,7 +448,7 @@
 
   function getMaxPotions(char) {
     const lvl = (char && char.level) || 0;
-    return Math.min(10, 5 + Math.floor(lvl / 2));
+    return Math.min(10, 5 + Math.floor(lvl / 4));
   }
 
   function getVillageWorkGoldCap(char) {
@@ -578,7 +578,7 @@
           : `Boticário • 20 PO (${char.potions || 0}/${getMaxPotions(char)} na mochila)`,
         title: (char.potions || 0) >= getMaxPotions(char) ? `Poções no Limite (${getMaxPotions(char)}/${getMaxPotions(char)})` : 'Comprar Poção de Cura',
         desc: (char.potions || 0) >= getMaxPotions(char)
-          ? `No Nível ${char.level}, sua mochila suporta até ${getMaxPotions(char)} Poções de Cura (aumenta +1 a cada 2 níveis, até máx 10).`
+          ? `No Nível ${char.level}, sua mochila suporta até ${getMaxPotions(char)} Poções de Cura (aumenta +1 a cada 4 níveis até 10 no Nível 20).`
           : `Restaura 1d8 + ${3 + (char.level || 0) * 2} PV (escala com seu nível) em combate ou na exploração.`,
         disabled: char.gold < 20 || (char.potions || 0) >= getMaxPotions(char),
         action: { type: 'village_activity', activity: 'buy_potion' }
