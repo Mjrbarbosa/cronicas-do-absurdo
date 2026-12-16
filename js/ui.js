@@ -2255,7 +2255,7 @@
     }
   }
 
-  const APP_VERSION = 'fb36';
+  const APP_VERSION = 'fb37';
   let versionCheckTimer = null;
 
   function startAutoVersionWatcher() {
