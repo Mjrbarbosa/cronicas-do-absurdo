@@ -777,6 +777,31 @@
     return { newLevel: char.level, hpGain, abilityBoost };
   }
 
+  function scaleMonsterToCr(monster, targetCr) {
+    const diff = targetCr - (monster.cr || 0);
+    if (diff === 0) return monster;
+    monster.cr = targetCr;
+    if (diff > 0) {
+      if (targetCr >= 11 && diff >= 2) {
+        const prefix = targetCr >= 20 ? 'Lendário ' : (targetCr >= 15 ? 'Ancião ' : 'Veterano ');
+        if (!monster.name.startsWith(prefix)) monster.name = `${prefix}${monster.name}`;
+      }
+      monster.hp = Math.max(6, Math.round(monster.hp + diff * (targetCr > 10 ? 9 : 6)));
+      monster.ac = Math.max(10, monster.ac + Math.round(diff * 0.65));
+      monster.atk = Math.max(1, monster.atk + Math.round(diff * 0.9));
+      monster.dmgBonus = Math.max(0, (monster.dmgBonus || 0) + Math.round(diff * 0.6));
+      monster.xp = Math.max(100, Math.round(monster.xp + diff * (targetCr > 10 ? 1100 : 450)));
+    } else {
+      const absDiff = Math.abs(diff);
+      monster.hp = Math.max(6, Math.round(monster.hp - absDiff * 5));
+      monster.ac = Math.max(10, monster.ac - Math.round(absDiff * 0.5));
+      monster.atk = Math.max(1, monster.atk - Math.round(absDiff * 0.75));
+      monster.dmgBonus = Math.max(0, (monster.dmgBonus || 0) - Math.round(absDiff * 0.5));
+      monster.xp = Math.max(95, Math.round(monster.xp * Math.max(0.45, 1 - absDiff * 0.18)));
+    }
+    return monster;
+  }
+
   function pickMonsterForLevel(level, isBoss, biome) {
     let targetCr;
     let isPack = false;
@@ -795,28 +820,33 @@
     }
 
     const cappedCr = Math.min(20, targetCr);
-    let candidates = MONSTERS.filter(m => m.cr === cappedCr);
+
+    // Ecologia estrita por bioma: SEMPRE sorteia apenas criaturas nativas da região atual!
+    let pool = MONSTERS;
+    if (biome) {
+      const biomeNatives = MONSTERS.filter(m => Array.isArray(m.biomes) && m.biomes.includes(biome));
+      if (biomeNatives.length) {
+        pool = biomeNatives;
+      }
+    }
+
+    // Dentro do bioma, escolhe criaturas do ND exato ou, se não houver, as de ND mais próximo
+    let candidates = pool.filter(m => m.cr === cappedCr);
     if (!candidates.length) {
-      candidates = MONSTERS.filter(m => Math.abs(m.cr - cappedCr) <= 1);
+      let minDist = Infinity;
+      pool.forEach(m => {
+        const d = Math.abs(m.cr - cappedCr);
+        if (d < minDist) minDist = d;
+      });
+      candidates = pool.filter(m => Math.abs(m.cr - cappedCr) <= minDist + 1);
     }
-    // Prioriza monstros com afinidade pelo bioma atual (75% de chance quando houver nativos do bioma nesse ND)
-    if (biome && Math.random() < 0.75) {
-      const biomeMatches = candidates.filter(m => Array.isArray(m.biomes) && m.biomes.includes(biome));
-      if (biomeMatches.length) candidates = biomeMatches;
-    }
-    const base = candidates[Math.floor(Math.random() * candidates.length)] || MONSTERS[0];
+
+    const base = candidates[Math.floor(Math.random() * candidates.length)] || pool[0] || MONSTERS[0];
     const monster = Object.assign({}, base);
 
-    // Escala mítica apenas acima do ND 20 (para jornadas infinitas pós-Nível 20)
-    if (targetCr > 20) {
-      const extra = targetCr - 20;
-      monster.name = `Lendário ${monster.name}`;
-      monster.cr = targetCr;
-      monster.hp = Math.round(monster.hp + extra * 6);
-      monster.ac = monster.ac + Math.floor(extra * 0.4);
-      monster.atk = monster.atk + Math.round(extra * 0.65);
-      monster.dmgBonus = monster.dmgBonus + Math.floor(extra * 0.4);
-      monster.xp = Math.round(monster.xp + extra * 1200);
+    // Ajusta os atributos da criatura nativa do bioma exatamente para o targetCr da cena
+    if (monster.cr !== targetCr) {
+      scaleMonsterToCr(monster, targetCr);
     }
 
     if (isPack) {
