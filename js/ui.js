@@ -1215,17 +1215,41 @@
     goblin_covarde: 'assets/monsters/goblin.jpg',
     goblin: 'assets/monsters/goblin.jpg',
     besouro_fogo: 'assets/monsters/besouro_fogo.jpg',
+    ladrao_ferido: 'assets/monsters/ladrao_ferido.jpg',
+    kobold: 'assets/monsters/kobold.jpg',
     esqueleto: 'assets/monsters/esqueleto.jpg',
+    zumbi_lento: 'assets/monsters/ghoul.jpg',
     orc: 'assets/monsters/orc.jpg',
+    hobgoblin: 'assets/monsters/orc.jpg',
     ghoul: 'assets/monsters/ghoul.jpg',
     lobo_atroz: 'assets/monsters/lobo_atroz.jpg',
     gnoll: 'assets/monsters/gnoll.jpg',
     bugbear: 'assets/monsters/bugbear.jpg',
     ogro: 'assets/monsters/ogro.jpg',
+    gigante_colinas: 'assets/monsters/ogro.jpg',
+    gigante_gelo: 'assets/monsters/ogro.jpg',
     sombra: 'assets/monsters/sombra.jpg',
+    aparicao: 'assets/monsters/sombra.jpg',
+    cubo_gelatinoso: 'assets/monsters/cubo_gelatinoso.jpg',
+    gargula: 'assets/monsters/gargula.jpg',
+    urso_coruja: 'assets/monsters/urso_coruja.jpg',
     minotauro: 'assets/monsters/minotauro.jpg',
+    mimico: 'assets/monsters/mimico.jpg',
     manticora: 'assets/monsters/manticora.jpg',
-    troll: 'assets/monsters/troll.jpg'
+    troll: 'assets/monsters/troll.jpg',
+    cavaleiro_morte: 'assets/monsters/cavaleiro_morte.jpg',
+    cavaleiro_abismo: 'assets/monsters/cavaleiro_morte.jpg',
+    dragao_jovem: 'assets/monsters/dragao_jovem.jpg',
+    dragao_branco: 'assets/monsters/dragao_jovem.jpg',
+    dragao_azul: 'assets/monsters/dragao_jovem.jpg',
+    dragao_verde_anciao: 'assets/monsters/dragao_jovem.jpg',
+    dragao_vermelho: 'assets/monsters/dragao_jovem.jpg',
+    wyvern: 'assets/monsters/dragao_jovem.jpg',
+    olho_tirano: 'assets/monsters/olho_tirano.jpg',
+    lich_arcano: 'assets/monsters/lich_arcano.jpg',
+    arquilich: 'assets/monsters/lich_arcano.jpg',
+    kraken_jovem: 'assets/monsters/kraken_jovem.jpg',
+    tarrasque: 'assets/monsters/tarrasque.jpg'
   };
 
   function renderCombatMonsterScene(combat, theme) {
@@ -2809,7 +2833,7 @@
     }
   }
 
-  const APP_VERSION = 'fb56';
+  const APP_VERSION = 'fb57';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
