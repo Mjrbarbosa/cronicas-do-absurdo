@@ -165,6 +165,31 @@
       cell.type = typePattern[idx % typePattern.length];
     });
 
+    // Se o tema possui etapas narrativas sequenciais (ex: Estrada -> Floresta -> Cais -> Navio -> Ilha -> Retorno Calmo)
+    if (Array.isArray(theme.routeStages) && theme.routeStages.length > 0 && farthest.dist > 0) {
+      const stages = theme.routeStages;
+      const maxDist = Math.max(1, farthest.dist);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const cell = grid[y][x];
+          if ((x === startX && y === startY) || (x === farthest.x && y === farthest.y)) continue;
+          const ratio = Math.min(0.999, Math.max(0, cell.distanceFromStart / maxDist));
+          const stageIdx = Math.min(stages.length - 1, Math.floor(ratio * stages.length));
+          const stg = stages[stageIdx];
+          if (stg) {
+            cell.roomTitle = stg.title;
+            cell.roomFlavor = stg.flavor;
+            cell.stageBiome = stg.biome || theme.biome;
+            cell.noCombat = Boolean(stg.noCombat);
+            // Na etapa de retorno calmo ao navio, remove combates aleatórios (mantendo apenas o Boss final!)
+            if (cell.noCombat && cell.type === 'combat') {
+              cell.type = ((x + y) % 2 === 0) ? 'story' : 'shrine';
+            }
+          }
+        }
+      }
+    }
+
     const startCell = grid[startY][startX];
     startCell.type = 'start';
     startCell.visited = true;
@@ -173,11 +198,15 @@
     startCell.visitCount = 1;
     startCell.roomTitle = theme.startRoomTitle;
     startCell.roomFlavor = theme.startRoomFlavor;
+    if (Array.isArray(theme.routeStages) && theme.routeStages[0]) {
+      startCell.stageBiome = theme.routeStages[0].biome || theme.biome;
+    }
 
     const bossCell = grid[farthest.y][farthest.x];
     bossCell.type = 'boss';
     bossCell.roomTitle = theme.bossRoomTitle;
     bossCell.roomFlavor = theme.bossRoomFlavor;
+    bossCell.stageBiome = theme.biome;
 
     revealAdjacent(grid, startX, startY, size);
 
