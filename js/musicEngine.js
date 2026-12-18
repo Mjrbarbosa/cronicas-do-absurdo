@@ -221,10 +221,12 @@
       data[i] = prev * 0.9;
     }
 
-    // Loop de ressonância e amortecimento natural da corda
+    // Loop de ressonância e amortecimento natural da corda (evita índice -1 em i === period!)
     const decay = freq < 180 ? 0.9965 : 0.9938;
     for (let i = period; i < length; i++) {
-      data[i] = decay * 0.5 * (data[i - period] + data[i - period - 1]);
+      const a = data[i - period];
+      const b = i > period ? data[i - period - 1] : data[0];
+      data[i] = decay * 0.5 * (a + b);
     }
 
     // Fade-out suave nos últimos 80ms para zero estalo
