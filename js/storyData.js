@@ -19,6 +19,15 @@
       bossRoomTitle: 'Ponte dos Salteadores',
       bossRoomFlavor: 'Uma velha ponte de pedra cruza o ribeirão seco. Carroças tombadas formam uma barricada defendida pelo comandante do bando.',
       bossRelic: { name: 'Fivela do Mensageiro', type: 'armor', desc: '+1 na CA por agilidade nas estradas.' },
+      routeStages: [
+        { title: 'Portão da Vila & Marco Inicial', biome: 'estrada', flavor: 'A estrada de terra batida parte da vila sob o céu aberto, marcada por rastros recentes de rodas.' },
+        { title: 'Estrada Real da Fronteira', biome: 'estrada', flavor: 'Colinas douradas acompanham o caminho real enquanto o vento dobra o capim alto.' },
+        { title: 'Bosque à Beira da Estrada', biome: 'floresta', flavor: 'Árvores fechadas invadem as margens da estrada, criando esconderijos perfeitos para emboscadas.' },
+        { title: 'Estalagem Abandonada', biome: 'forte', flavor: 'Uma antiga estalagem de pedra com portões arrombados guarda vestígios de viajantes apressados.' },
+        { title: 'Colina das Carroças Queimadas', biome: 'estrada', flavor: 'Destroços fumegantes de uma caravana bloqueiam metade da subida poeirenta.' },
+        { title: 'Acampamento dos Batedores', biome: 'estrada', flavor: 'Fogueiras recém-apagadas e tendas improvisadas mostram que o bando está logo adiante.' },
+        { title: 'Trilha Silenciosa da Neblina', biome: 'estrada', noCombat: true, flavor: 'A neblina baixa traz um silêncio tenso antes da ponte — momento de recuperar o fôlego para o chefe.' }
+      ],
       roomPrefixes: ['Estrada', 'Encruzilhada', 'Colina', 'Acampamento', 'Ponte', 'Campina'],
       roomSuffixes: ['dos Carroceiros', 'do Vento Norte', 'das Pedras Brancas', 'do Riacho', 'dos Marcos Antigos', 'da Neblina Baixa'],
       atmospheres: [
@@ -40,6 +49,15 @@
       bossRoomTitle: 'Coração da Árvore-Sombra',
       bossRoomFlavor: 'Raízes colossais formam uma catedral natural sob a copa fechada. No centro, o guardião da mata ergue-se entre as brumas.',
       bossRelic: { name: 'Lâmina de Espinho-Prata', type: 'weapon', desc: '+1 em jogadas de ataque e dano.' },
+      routeStages: [
+        { title: 'Estrada de Terra até a Mata', biome: 'estrada', flavor: 'A estrada estreita termina diante da parede verde-escura da Floresta de Espinhonegro.' },
+        { title: 'Orla de Espinhonegro', biome: 'floresta', flavor: 'Monólitos cobertos de musgo marcam o limite onde o sol quase não atravessa as copas.' },
+        { title: 'Trilha das Raízes Retorcidas', biome: 'floresta', flavor: 'Raízes altas se entrelaçam pelo chão úmido sob o cheiro forte de resina e folhas molhadas.' },
+        { title: 'Riacho das Pedras Musgosas', biome: 'floresta', flavor: 'Água fria e turva corta a mata entre pedras escorregadias e troncos caídos.' },
+        { title: 'Ruínas do Velho Caçador', biome: 'ruinas', flavor: 'Muros de pedra cobertos de hera guardam antigos símbolos entalhados por patrulheiros esquecidos.' },
+        { title: 'Bosque da Névoa Espessa', biome: 'floresta', flavor: 'A bruma envolve os troncos enquanto corvos silenciosos observam dos galhos mais altos.' },
+        { title: 'Clareira das Lanternas de Vagalumes', biome: 'floresta', noCombat: true, flavor: 'Vagalumes azulados iluminam um refúgio calmo antes do coração da Árvore-Sombra — sem combates comuns.' }
+      ],
       roomPrefixes: ['Trilha', 'Clareira', 'Bosque', 'Ravina', 'Abrigo', 'Vereda'],
       roomSuffixes: ['das Raízes Retorcidas', 'do Orvalho Rubro', 'dos Corvos Calados', 'da Névoa Espessa', 'das Flores Pálidas', 'do Riacho Turvo'],
       atmospheres: [
@@ -61,6 +79,15 @@
       bossRoomTitle: 'Ilhota do Barco Afundado',
       bossRoomFlavor: 'O casco partido de uma antiga barcaça repousa no centro do brejo. Entre névoa sulfurosa, a criatura que envenena as águas emerge.',
       bossRelic: { name: 'Talismã do Brejo', type: 'armor', desc: '+1 na CA e proteção contra miasmas.' },
+      routeStages: [
+        { title: 'Margem da Floresta Úmida', biome: 'floresta', flavor: 'O solo firme dá lugar a raízes encharcadas e juncos altos à medida que o rio escurece.' },
+        { title: 'Cais das Tábuas Podres', biome: 'pantano', flavor: 'Passarelas estreitas de madeira rangem sobre águas paradas cobertas de limo verde.' },
+        { title: 'Passarelas do Mangue', biome: 'pantano', flavor: 'Salgueiros inclinados mergulham seus galhos no brejo enquanto bolhas lentas sobem à superfície.' },
+        { title: 'Aldeia Palafita Abandonada', biome: 'pantano', flavor: 'Cabanas erguidas sobre estacas apodrecidas balançam suavemente sob a névoa esverdeada.' },
+        { title: 'Canal da Névoa Verde', biome: 'pantano', flavor: 'O ar pesado tem cheiro de turfa molhada e ervas amargas ao longo do canal estreito.' },
+        { title: 'Cemitério de Barcos Encalhados', biome: 'navio', flavor: 'Cascos antigos meio submersos formam pontes improvisadas entre bancos de lama.' },
+        { title: 'Ilhota Seca das Fogueiras Frias', biome: 'pantano', noCombat: true, flavor: 'Um banco de terra firme e seco oferece trégua silenciosa antes do desafio do barco afundado.' }
+      ],
       roomPrefixes: ['Passarela', 'Ilhota', 'Brejo', 'Canal', 'Mangue', 'Atoleiro'],
       roomSuffixes: ['das Águas Paradas', 'dos Salgueiros', 'da Névoa Verde', 'dos Juncos Altos', 'das Raízes Submersas', 'do Lodo Frio'],
       atmospheres: [
@@ -114,6 +141,14 @@
       bossRoomTitle: 'Altar da Penumbra Perpétua',
       bossRoomFlavor: 'Um disco de obsidiana flutua sobre o altar no centro do oásis seco, absorvendo a luz do dia. O guardião solar desperta.',
       bossRelic: { name: 'Amuleto do Eclipse', type: 'armor', desc: '+1 na CA por proteção solar e lunar.' },
+      routeStages: [
+        { title: 'Praia da Costa Seca', biome: 'estrada', flavor: 'A maresia dá lugar ao vento quente e à areia clara assim que você deixa o litoral.' },
+        { title: 'Dunas de Sal Branco', biome: 'deserto', flavor: 'Cristais de sal refletem o sol escaldante criando miragens trêmulas no horizonte.' },
+        { title: 'Cânion dos Ventos Quentes', biome: 'deserto', flavor: 'Paredões alaranjados canalizam rajadas secas que carregam areia fina pelo caminho.' },
+        { title: 'Ruínas dos Relógios de Sol', biome: 'ruinas', flavor: 'Colunas partidas e afrescos dourados narram antigos reis que desafiaram os astros.' },
+        { title: 'Caravançarai Soterrado', biome: 'deserto', flavor: 'Arcos de pedra meio cobertos pela areia servem de abrigo a viajantes e saqueadores.' },
+        { title: 'Oásis das Palmeiras Brancas', biome: 'deserto', noCombat: true, flavor: 'Um espelho de água fresca cercado de tamareiras traz calma e fôlego antes do altar final.' }
+      ],
       roomPrefixes: ['Duna', 'Oásis', 'Colunata', 'Trilha', 'Cânion', 'Ruína'],
       roomSuffixes: ['do Sal Branco', 'da Sombra Dupla', 'dos Escribas', 'do Sol Pálido', 'das Ampulhetas', 'do Vento Quente'],
       atmospheres: [
@@ -135,6 +170,15 @@
       bossRoomTitle: 'Mausoléu do Guardião Pálido',
       bossRoomFlavor: 'Sob um arco de mármore rachado, o guardião do cemitério ergue sua lanterna azulada diante da escadaria que desce para o subsolo.',
       bossRelic: { name: 'Lanterna das Almas', type: 'armor', desc: '+1 na CA e proteção contra mortos-vivos.' },
+      routeStages: [
+        { title: 'Borda do Deserto Frio', biome: 'deserto', flavor: 'A areia esfria sob a lua cheia enevoada revelando os muros antigos do cemitério adiante.' },
+        { title: 'Portão de Ferro Enferrujado', biome: 'cemiterio', flavor: 'As grades negras rangem ao vento noturno abrindo passagem para as alamedas de pedra.' },
+        { title: 'Alameda dos Ciprestes', biome: 'cemiterio', flavor: 'Árvores esguias e lápides inclinadas mergulham o caminho em uma névoa fria e silenciosa.' },
+        { title: 'Capela dos Sinos Calados', biome: 'cemiterio', flavor: 'Vitrais partidos deixam o luar iluminar bancos empoeirados e velas meio derretidas.' },
+        { title: 'Jazigos das Famílias Antigas', biome: 'cemiterio', flavor: 'Brasões desgastados e estátuas de pedra vigiam os túmulos mais antigos da região.' },
+        { title: 'Claustro da Lua Pálida', biome: 'cemiterio', flavor: 'Arcos de mármore ecoam passos distantes entre flores secas e lanternas apagadas.' },
+        { title: 'Escadaria das Velas Serenas', biome: 'cemiterio', noCombat: true, flavor: 'Velas acesas em fileira afastam os mortos-vivos comuns antes do mausoléu do Guardião Pálido.' }
+      ],
       roomPrefixes: ['Alameda', 'Mausoléu', 'Jazigo', 'Capela', 'Claustro', 'Cova'],
       roomSuffixes: ['das Lápides Caídas', 'dos Ciprestes', 'da Lua Pálida', 'das Flores Secas', 'dos Sinos Calados', 'da Névoa Fria'],
       atmospheres: [
@@ -156,6 +200,15 @@
       bossRoomTitle: 'Trono da Coroa Partida',
       bossRoomFlavor: 'Um salão circular onde velas azuis ardem sem vento. No centro, diante de um sarcófago aberto, o senhor desta Era ergue sua arma.',
       bossRelic: { name: 'Coroa Estilhaçada', type: 'weapon', desc: '+1 em jogadas de ataque e dano.' },
+      routeStages: [
+        { title: 'Descida do Mausoléu', biome: 'cemiterio', flavor: 'Degraus frios mergulham sob o cemitério deixando o vento da superfície para trás.' },
+        { title: 'Pórtico das Cinzas', biome: 'caverna', flavor: 'Arcos de basalto abrem o caminho para o breu absoluto das catacumbas profundas.' },
+        { title: 'Galerias dos Sussurros', biome: 'caverna', flavor: 'Gotas lentas ecoam em poças escuras enquanto inscrições antigas acompanham as paredes.' },
+        { title: 'Ossário dos Antigos Heróis', biome: 'caverna', flavor: 'Nichos esculpidos na rocha guardam escudos partidos e a memória de gerações passadas.' },
+        { title: 'Câmara das Runas Quebradas', biome: 'torre', flavor: 'Selos arcanos rachados pulsam em azul pálido tentando conter a energia do eclipse.' },
+        { title: 'Salão das Estátuas Cegas', biome: 'caverna', flavor: 'Colossos de pedra ladeiam o corredor principal que conduz ao coração subterrâneo.' },
+        { title: 'Antecâmara da Coroa', biome: 'caverna', noCombat: true, flavor: 'Um salão silencioso de velas azuis concede o último instante de preparo antes do Trono Final.' }
+      ],
       roomPrefixes: ['Cripta', 'Galeria', 'Ossário', 'Caverna', 'Corredor', 'Câmara'],
       roomSuffixes: ['dos Sussurros', 'da Vigília', 'das Velas Fúnebres', 'do Juramento', 'das Estátuas Cegas', 'do Eclipse'],
       atmospheres: [
@@ -179,6 +232,12 @@
       bossRoomTitle: 'Trono da Coroa Partida',
       bossRoomFlavor: 'Um salão circular onde velas azuis ardem sem vento. No centro, diante de um sarcófago aberto, o guardião final ergue sua arma.',
       bossRelic: { name: 'Anel do Rei Cinzento', type: 'armor', desc: '+1 na CA por proteção espectral.' },
+      routeStages: [
+        { title: 'Pórtico das Cinzas', biome: 'caverna', flavor: 'Degraus gastos descem sob arcos de basalto rumo às criptas silenciosas.' },
+        { title: 'Galeria das Velas Fúnebres', biome: 'caverna', flavor: 'Chamas trêmulas iluminam afrescos antigos sobre a dinastia cinzenta.' },
+        { title: 'Ossário do Juramento', biome: 'caverna', flavor: 'Armaduras enferrujadas ladeiam o corredor de pedra fria.' },
+        { title: 'Capela da Vigília', biome: 'caverna', noCombat: true, flavor: 'Um pequeno altar preservado oferece respiro antes do trono.' }
+      ],
       roomPrefixes: ['Cripta', 'Galeria', 'Ossário', 'Capela', 'Corredor', 'Câmara'],
       roomSuffixes: ['dos Sussurros', 'da Vigília', 'das Velas Fúnebres', 'do Juramento', 'das Estátuas Cegas', 'do Pó Dourado'],
       atmospheres: [
@@ -199,6 +258,12 @@
       bossRoomTitle: 'Coração da Árvore-Sombra',
       bossRoomFlavor: 'Raízes colossais formam uma catedral natural. No centro, seiva negra pulsa sob a guarda do senhor deste território.',
       bossRelic: { name: 'Lâmina de Espinho-Prata', type: 'weapon', desc: '+1 em jogadas de ataque e dano.' },
+      routeStages: [
+        { title: 'Clareira dos Marcos', biome: 'floresta', flavor: 'Monólitos de musgo indicam a entrada das trilhas mutáveis.' },
+        { title: 'Bosque das Flores Pálidas', biome: 'floresta', flavor: 'Névoa baixa envolve troncos antigos e o riacho turvo.' },
+        { title: 'Ravina das Raízes', biome: 'floresta', flavor: 'Galhos entrelaçados formam túneis naturais sob a mata fechada.' },
+        { title: 'Abrigo dos Vagalumes', biome: 'floresta', noCombat: true, flavor: 'Luz suave de vagalumes acalma a mata antes da Árvore-Sombra.' }
+      ],
       roomPrefixes: ['Trilha', 'Clareira', 'Bosque', 'Pântano', 'Ravina', 'Abrigo'],
       roomSuffixes: ['das Raízes Retorcidas', 'do Orvalho Rubro', 'dos Corvos Calados', 'da Névoa Espessa', 'das Flores Pálidas', 'do Riacho Turvo'],
       atmospheres: [
@@ -219,6 +284,12 @@
       bossRoomTitle: 'Observatório do Eclipse',
       bossRoomFlavor: 'Um astrolábio gigante gira sem engrenagens sob uma cúpula ilusória de estrelas. O guardião da torre bloqueia o núcleo arcano.',
       bossRelic: { name: 'Manto de Vaelor', type: 'armor', desc: '+1 na CA por campo arcano sutil.' },
+      routeStages: [
+        { title: 'Vestíbulo dos Espelhos', biome: 'torre', flavor: 'Escadarias espirais descem para o abismo arcano sob runas prateadas.' },
+        { title: 'Biblioteca dos Relógios Parados', biome: 'torre', flavor: 'Pergaminhos soltos sussurram fórmulas enquanto poeira luminosa sobe ao teto.' },
+        { title: 'Laboratório do Éter Denso', biome: 'torre', flavor: 'Frascos quebrados e alambiques vibram com energia instável.' },
+        { title: 'Passarela do Espelho Opaco', biome: 'torre', noCombat: true, flavor: 'Um patamar estável permite recuperar o foco antes do Observatório.' }
+      ],
       roomPrefixes: ['Laboratório', 'Biblioteca', 'Salão', 'Passarela', 'Oficina', 'Câmara'],
       roomSuffixes: ['dos Relógios Parados', 'das Runas Vivas', 'do Éter Denso', 'dos Frascos Quebrados', 'das Sombras Geométricas', 'do Espelho Opaco'],
       atmospheres: [
@@ -239,6 +310,12 @@
       bossRoomTitle: 'Sala de Guerra do Comandante',
       bossRoomFlavor: 'Um mapa entalhado em carvalho ocupa o centro do salão, cravado de adagas. O último senhor do forte ergue-se para o duelo final.',
       bossRelic: { name: 'Aço do Capitão', type: 'weapon', desc: '+1 em jogadas de ataque e dano.' },
+      routeStages: [
+        { title: 'Portão da Ponte Levadiça', biome: 'forte', flavor: 'Correntes partidas balançam sobre o fosso seco diante da muralha.' },
+        { title: 'Pátio das Bandeiras Rasgadas', biome: 'forte', flavor: 'O vento assobia pelas seteiras sobre marcas recentes de lâminas.' },
+        { title: 'Quartel & Arsenal', biome: 'forte', flavor: 'Escudos partidos e brasas frias revelam batalhas recentes.' },
+        { title: 'Torreão do Sino Rachado', biome: 'forte', noCombat: true, flavor: 'O topo silencioso do torreão oferece trégua antes da Sala de Guerra.' }
+      ],
       roomPrefixes: ['Quartel', 'Pátio', 'Torreão', 'Arsenal', 'Muralha', 'Depósito'],
       roomSuffixes: ['das Bandeiras Rasgadas', 'do Sino Rachado', 'dos Escudos Partidos', 'da Vigília Morta', 'das Seteiras', 'do Ferro Velho'],
       atmospheres: [
@@ -259,6 +336,12 @@
       bossRoomTitle: 'Cofre do Leiloeiro Sombrio',
       bossRoomFlavor: 'Pilhas de moedas antigas e contratos selados em cera negra cercam o palco central. O mestre do cofre não aceita intrusos.',
       bossRelic: { name: 'Adaga de Khaz-Mur', type: 'weapon', desc: '+1 em jogadas de ataque e dano.' },
+      routeStages: [
+        { title: 'Túnel das Lanternas Verdes', biome: 'caverna', flavor: 'Cogumelos bioluminescentes pintam a rocha de turquesa pálido.' },
+        { title: 'Praça das Balanças de Latão', biome: 'caverna', flavor: 'Tendas vazias e cheiro de especiarias raras marcam a antiga feira.' },
+        { title: 'Armazém dos Contrabandistas', biome: 'caverna', flavor: 'Símbolos ladinos riscam os batentes perto de baús trancados.' },
+        { title: 'Ponte do Eco Metálico', biome: 'caverna', noCombat: true, flavor: 'Uma ponte silenciosa leva até as portas do Cofre do Leiloeiro.' }
+      ],
       roomPrefixes: ['Beco', 'Arcada', 'Caverna', 'Praça', 'Armazém', 'Ponte'],
       roomSuffixes: ['dos Fungos Azuis', 'das Balanças de Latão', 'dos Contrabandistas', 'da Névoa Quente', 'das Chaves Perdidas', 'do Eco Metálico'],
       atmospheres: [
@@ -279,6 +362,12 @@
       bossRoomTitle: 'Altar da Penumbra Perpétua',
       bossRoomFlavor: 'Um disco de obsidiana flutua sobre o altar central, absorvendo a luz das tochas. A entidade guardiã desperta.',
       bossRelic: { name: 'Amuleto do Eclipse', type: 'armor', desc: '+1 na CA por proteção solar e lunar.' },
+      routeStages: [
+        { title: 'Pátio dos Relógios de Sol', biome: 'ruinas', flavor: 'Colunas quebradas projetam sombras duplas sobre o sal branco.' },
+        { title: 'Colunata dos Escribas', biome: 'ruinas', flavor: 'Afrescos dourados narram reis que desafiaram o eclipse.' },
+        { title: 'Câmara das Ampulhetas', biome: 'ruinas', flavor: 'Areia fina escorre em filetes constantes pelas fendas do teto.' },
+        { title: 'Santuário do Silêncio', biome: 'ruinas', noCombat: true, flavor: 'Um recinto sombreado concede calma antes do Altar da Penumbra.' }
+      ],
       roomPrefixes: ['Santuário', 'Colunata', 'Câmara', 'Pátio', 'Passagem', 'Cripta'],
       roomSuffixes: ['do Sal Branco', 'da Sombra Dupla', 'dos Escribas', 'do Sol Pálido', 'das Ampulhetas', 'do Silêncio'],
       atmospheres: [
@@ -1173,6 +1262,53 @@
   const BIOME_EVENTS = {
     estrada: [
       {
+        id: 'emboscada_caravana_real',
+        signatureEncounter: true,
+        title: 'Emboscada da Caravana Real!',
+        tag: 'Encontro Aleatório • Estrada Real',
+        text: 'Na curva da estrada, uma diligência nobre está cercada por salteadores armados! O líder dos bandidos ri com a espada erguida: "Passem o cofre ou ninguém sai desta colina!"',
+        choices: [
+          {
+            id: 'enfrentar_salteadores',
+            title: 'Intervir e enfrentar o Líder dos Salteadores!',
+            type: 'combat_trigger',
+            forcedMonsterId: 'lider_salteadores',
+            combatIntro: 'Você salta à frente da diligência! O Líder dos Salteadores abandona o cocheiro e avança contra você!',
+            desc: 'Protege a caravana em combate direto para conquistar respeito e recompensa.'
+          },
+          {
+            id: 'negociar_salteadores',
+            title: 'Intimidar ou parlamentar com o bando',
+            type: 'skill',
+            skill: 'diplomacia',
+            dcOffset: 10,
+            desc: 'Convence os salteadores de que a escolta real está logo atrás.',
+            onSuccess: { text: 'Seu blefe funciona! Os salteadores recuam às pressas e o nobre recompensa você com +30 PO e pistas sobre o chefe da ponte!', gold: 30, flag: 'known_weakness', xp: 165, deed: 'Salvou a Caravana Real na Estrada' },
+            onFail: { text: 'O bando não cai no blefe e lança uma flecha antes de dispersar (-4 PV).', hpDelta: -4, xp: 85 }
+          },
+          {
+            id: 'atalho_caravana',
+            title: 'Guiar a diligência por um atalho seguro',
+            type: 'skill',
+            skill: 'perceber',
+            dcOffset: 10,
+            desc: 'Identifica uma trilha lateral firme para escapar da emboscada.',
+            onSuccess: { text: 'Você sinaliza a rota oculta; a caravana escapa ilesa e o cocheiro lhe joga +1 Poção e +2 Rações!', potions: 1, rations: 2, xp: 150 },
+            onFail: { text: 'Uma pedra solta atinge seu ombro durante a corrida (-4 PV), mas a caravana consegue passar.', hpDelta: -4, xp: 80 }
+          },
+          {
+            id: 'saquear_bandidos',
+            title: 'Esgueirar-se e saquear o baú dos salteadores',
+            type: 'skill',
+            skill: 'furtividade',
+            dcOffset: 11,
+            desc: 'Aproveita a distração do assalto para roubar o acampamento dos próprios bandidos.',
+            onSuccess: { text: 'Enquanto eles olham a diligência, você limpa o baú dos salteadores: equipamento, +40 PO e +1 Tocha!', grantLoot: true, gold: 40, torches: 1, xp: 185, deed: 'Saqueou os próprios salteadores na estrada' },
+            onFail: { text: 'Um vigia o nota entre os arbustos e desfere um golpe rápido (-5 PV)!', hpDelta: -5, xp: 85 }
+          }
+        ]
+      },
+      {
         id: 'caravana_quebrada',
         title: 'Caravana de Roda Quebrada',
         tag: 'Estrada Real',
@@ -1202,6 +1338,53 @@
       }
     ],
     floresta: [
+      {
+        id: 'cacada_selvagem',
+        signatureEncounter: true,
+        title: 'A Caçada Selvagem na Névoa!',
+        tag: 'Encontro Aleatório • Floresta',
+        text: 'Trompas de caça ecoam entre os troncos antigos! Um Caçador da Névoa surge sobre uma raiz alta com flecha armada: "Quem invade o território de Espinhonegro paga com sangue ou tributo!"',
+        choices: [
+          {
+            id: 'enfrentar_cacador',
+            title: 'Encarar o Caçador da Névoa em combate!',
+            type: 'combat_trigger',
+            forcedMonsterId: 'cacador_nevoa',
+            combatIntro: 'As folhas explodem com o salto do Caçador da Névoa — o duelo sob a copa fechada começa!',
+            desc: 'Enfrenta o caçador diretamente para abrir caminho pela mata.'
+          },
+          {
+            id: 'acalmar_feras',
+            title: 'Demonstrar respeito pela mata e acalmar os lobos',
+            type: 'skill',
+            skill: 'sobrevivencia',
+            dcOffset: 11,
+            desc: 'Usa gestos de patrulheiro para mostrar que não é presa nem inimigo da floresta.',
+            onSuccess: { text: 'O caçador abaixa o arco em respeito, entrega +1 Poção de ervas e revela o ponto fraco da Árvore-Sombra!', potions: 1, flag: 'known_weakness', xp: 170, deed: 'Conquistou o respeito da Caçada Selvagem' },
+            onFail: { text: 'Um lobo avança rosnando e rasga seu braço (-5 PV) antes do bando sumir na névoa.', hpDelta: -5, xp: 85 }
+          },
+          {
+            id: 'negociar_druida',
+            title: 'Oferecer pacto de paz pela passagem',
+            type: 'skill',
+            skill: 'diplomacia',
+            dcOffset: 10,
+            desc: 'Promete derrotar a corrupção no coração da floresta em troca de apoio.',
+            onSuccess: { text: 'Convencido da sua causa, o caçador lhe oferece +2 Rações frescas e bênção das folhas (+155 XP).', rations: 2, flag: 'blessed', xp: 155 },
+            onFail: { text: 'Ele desconfia de forasteiros e o obriga a recuar sob flechas de aviso (-4 PV).', hpDelta: -4, xp: 80 }
+          },
+          {
+            id: 'camuflar_raizes',
+            title: 'Camuflar-se nas raízes e recolher suprimentos',
+            type: 'skill',
+            skill: 'furtividade',
+            dcOffset: 11,
+            desc: 'Desaparece na bruma e vasculha o alforje abandonado junto às árvores.',
+            onSuccess: { text: 'A caçada passa sem vê-lo! Você recolhe equipamento intacto e +38 PO no esconderijo!', grantLoot: true, gold: 38, xp: 185 },
+            onFail: { text: 'Um galho seco estala sob sua bota; uma flecha o acerta de raspão (-5 PV)!', hpDelta: -5, xp: 85 }
+          }
+        ]
+      },
       {
         id: 'clareira_ervas',
         title: 'Clareira das Ervas Luminosas',
@@ -1233,6 +1416,53 @@
     ],
     pantano: [
       {
+        id: 'barcaca_contrabandistas',
+        signatureEncounter: true,
+        title: 'Barcaça de Contrabandistas no Brejo!',
+        tag: 'Encontro Aleatório • Pântano',
+        text: 'Uma balsa escura com lanternas cobertas desliza pelo canal transportando caixas seladas com cera negra. Um mercenário ergue o arpão da proa: "Você viu demais nas águas turvas!"',
+        choices: [
+          {
+            id: 'abordar_contrabandistas',
+            title: 'Saltar na balsa e enfrentar o Contrabandista!',
+            type: 'combat_trigger',
+            forcedMonsterId: 'contrabandista_brejo',
+            combatIntro: 'Você salta sobre as tábuas molhadas da balsa enquanto o Contrabandista do Brejo gira o arpão!',
+            desc: 'Combate direto pela carga contrabandeada e pela segurança do rio.'
+          },
+          {
+            id: 'negociar_brejo',
+            title: 'Negociar informações sobre a praga do rio',
+            type: 'skill',
+            skill: 'diplomacia',
+            dcOffset: 11,
+            desc: 'Finge ser comprador da capital para arrancar segredos da região.',
+            onSuccess: { text: 'O contrabandista confia no seu disfarce, paga +30 PO de "comissão" e revela a fraqueza da criatura do barco afundado!', gold: 30, flag: 'known_weakness', xp: 170, deed: 'Desmascarou contrabandistas no Pântano' },
+            onFail: { text: 'Ele percebe a farsa e arremessa um frasco tóxico ao recuar (-5 PV)!', hpDelta: -5, xp: 85 }
+          },
+          {
+            id: 'pescar_caixa_lodo',
+            title: 'Puxar uma caixa que caiu no lodo durante a manobra',
+            type: 'skill',
+            skill: 'atletismo',
+            dcOffset: 11,
+            desc: 'Usa força para resgatar um caixote antes que afunde no mangue.',
+            onSuccess: { text: 'Com um puxão firme, você resgata +1 Poção, +1 Tocha e +25 PO da água turva!', potions: 1, torches: 1, gold: 25, xp: 160 },
+            onFail: { text: 'Você escorrega na passarela (-4 PV) e a caixa desaparece no lodo.', hpDelta: -4, xp: 80 }
+          },
+          {
+            id: 'infiltrar_popa',
+            title: 'Subir pela popa em silêncio e saquear o baú',
+            type: 'skill',
+            skill: 'furtividade',
+            dcOffset: 12,
+            desc: 'Aproveita a névoa verde para pegar o saque sem alertar a tripulação.',
+            onSuccess: { text: 'Sem fazer marola, você abre o cofre da popa: equipamento valioso, +42 PO e +1 Poção!', grantLoot: true, gold: 42, potions: 1, xp: 190 },
+            onFail: { text: 'Um remo acerta seu ombro quando você mergulha de volta para a passarela (-5 PV)!', hpDelta: -5, xp: 85 }
+          }
+        ]
+      },
+      {
         id: 'barcaca_lodo',
         title: 'Barcaça Encalhada no Brejo',
         tag: 'Pântano',
@@ -1261,6 +1491,7 @@
     navio: [
       {
         id: 'navio_pirata',
+        signatureEncounter: true,
         title: 'Navio Pirata à Vista!',
         tag: 'Encontro Aleatório • Alto-Mar',
         text: 'Um galeão de velas negras rasga a neblina e lança ganchos de abordagem contra a amurada! O Capitão Corsário salta sobre a balaustrada brandindo seu sabre: "Metade do ouro e das rações, ou o convés vai tingir o mar!"',
@@ -1361,6 +1592,53 @@
     ],
     cemiterio: [
       {
+        id: 'procissao_espectral',
+        signatureEncounter: true,
+        title: 'Procissão Espectral das Lanternas Azuis!',
+        tag: 'Encontro Aleatório • Cemitério',
+        text: 'Uma fila silenciosa de figuras translúcidas com lanternas azuladas cruza a alameda sob o luar! À frente, o Espectro do Cortejo ergue o cajado quando percebe sua respiração entre as lápides.',
+        choices: [
+          {
+            id: 'enfrentar_cortejo',
+            title: 'Enfrentar o Espectro do Cortejo!',
+            type: 'combat_trigger',
+            forcedMonsterId: 'espectro_cortejo',
+            combatIntro: 'As lanternas azuis explodem em chamas frias quando o Espectro do Cortejo desliza em sua direção!',
+            desc: 'Encara o guardião da procissão para romper o cerco dos mortos.'
+          },
+          {
+            id: 'recitar_rito_funebre',
+            title: 'Recitar o antigo rito fúnebre em respeito',
+            type: 'skill',
+            skill: 'arcano',
+            dcOffset: 11,
+            desc: 'Usa conhecimento dos antigos selos para honrar o cortejo e ganhar proteção.',
+            onSuccess: { text: 'As figuras inclinam a cabeça em silêncio. Uma luz fria cura +8 PV, concede bênção e revela a fraqueza do Guardião Pálido!', hpDelta: 8, flag: 'known_weakness', xp: 175, deed: 'Honrou a Procissão Espectral das Névoas' },
+            onFail: { text: 'Uma palavra errada no rito provoca uma onda gélida (-5 PV) antes que a fila siga adiante.', hpDelta: -5, xp: 85 }
+          },
+          {
+            id: 'seguir_rastro_espectral',
+            title: 'Observar o nicho iluminado pelas lanternas',
+            type: 'skill',
+            skill: 'perceber',
+            dcOffset: 11,
+            desc: 'Nota um compartimento secreto revelado pela luz azulada do cortejo.',
+            onSuccess: { text: 'Após a passagem, você abre o nicho oculto e encontra +1 Poção, +1 Tocha e +32 PO!', potions: 1, torches: 1, gold: 32, xp: 165 },
+            onFail: { text: 'A névoa fecha rápido demais e o frio drena suas forças (-4 PV).', hpDelta: -4, xp: 80 }
+          },
+          {
+            id: 'ocultar_lapides',
+            title: 'Ocultar-se atrás dos mausoléus e recolher oferendas',
+            type: 'skill',
+            skill: 'furtividade',
+            dcOffset: 12,
+            desc: 'Permanece imóvel nas sombras e recupera relíquias deixadas para trás.',
+            onSuccess: { text: 'A procissão passa a centímetros de você sem notá-lo! Você recolhe equipamento raro e +45 PO!', grantLoot: true, gold: 45, xp: 195 },
+            onFail: { text: 'O toque gelado de um espectro atravessa seu manto (-6 PV)!', hpDelta: -6, xp: 90 }
+          }
+        ]
+      },
+      {
         id: 'mausoleu_entreaberto',
         title: 'O Mausoléu Entreaberto',
         tag: 'Cemitério',
@@ -1416,6 +1694,53 @@
     ],
     deserto: [
       {
+        id: 'tempestade_saqueadores_dunas',
+        signatureEncounter: true,
+        title: 'Tempestade de Areia & Saqueadores das Dunas!',
+        tag: 'Encontro Aleatório • Deserto',
+        text: 'Uma parede dourada de areia engole o sol enquanto cavaleiros mascarados emergem da miragem! O Saqueador das Dunas gira suas cimitarras: "Água e ouro são a lei do sal branco!"',
+        choices: [
+          {
+            id: 'enfrentar_saqueador_dunas',
+            title: 'Enfrentar o Saqueador das Dunas na ventania!',
+            type: 'combat_trigger',
+            forcedMonsterId: 'saqueador_dunas',
+            combatIntro: 'A areia chicoteia o ar enquanto o Saqueador das Dunas salta da montaria contra você!',
+            desc: 'Duelo direto sob a tempestade para defender seus suprimentos.'
+          },
+          {
+            id: 'abrigo_tempestade',
+            title: 'Encontrar abrigo rochoso e guiar um viajante perdido',
+            type: 'skill',
+            skill: 'sobrevivencia',
+            dcOffset: 11,
+            desc: 'Lê o vento do deserto para escapar dos saqueadores e achar refúgio.',
+            onSuccess: { text: 'Você encontra uma fenda protegida e resgata um mercador perdido que lhe entrega +1 Poção e +2 Rações!', potions: 1, rations: 2, xp: 165, deed: 'Sobreviveu à Grande Tempestade de Sal' },
+            onFail: { text: 'A areia cortante fere seu rosto (-5 PV) antes que o vento acalme.', hpDelta: -5, xp: 85 }
+          },
+          {
+            id: 'trocar_mapa_dunas',
+            title: 'Negociar passagem e mapa do templo com o líder',
+            type: 'skill',
+            skill: 'diplomacia',
+            dcOffset: 11,
+            desc: 'Propõe uma trégua útil para ambos atravessarem a tempestade.',
+            onSuccess: { text: 'Impressionado com sua calma, o líder troca +30 PO e revela o segredo do Altar da Penumbra!', gold: 30, flag: 'known_weakness', xp: 175 },
+            onFail: { text: 'Os saqueadores riem da proposta e disparam uma adaga de arremesso ao recuar (-5 PV).', hpDelta: -5, xp: 85 }
+          },
+          {
+            id: 'saquear_tenda_dunas',
+            title: 'Escapar pela cortina de areia e saquear a tenda deles',
+            type: 'skill',
+            skill: 'furtividade',
+            dcOffset: 12,
+            desc: 'Usa a visibilidade zero para invadir o acampamento dos saqueadores.',
+            onSuccess: { text: 'Coberto pela tempestade, você encontra equipamento de alto valor, +45 PO e +1 Poção!', grantLoot: true, gold: 45, potions: 1, xp: 195 },
+            onFail: { text: 'Um sentinela o acerta de raspão em meio à poeira (-6 PV)!', hpDelta: -6, xp: 90 }
+          }
+        ]
+      },
+      {
         id: 'oasis_escondido',
         title: 'Oásis das Palmeiras Brancas',
         tag: 'Deserto de Sal',
@@ -1437,6 +1762,55 @@
             desc: 'Pede informações sobre o guardião escondido nas ruínas.',
             onSuccess: { text: 'O nômade desenha na areia a brecha na guarda do guardião final e lhe oferece 1 Tocha!', torches: 1, flag: 'known_weakness', xp: 150 },
             onFail: { text: 'Ele apenas oferece água fresca em silêncio e segue seu rumo pelas dunas.', hungerDelta: 20, xp: 75 }
+          }
+        ]
+      }
+    ],
+    caverna: [
+      {
+        id: 'culto_do_eclipse',
+        signatureEncounter: true,
+        title: 'O Ritual do Culto do Eclipse!',
+        tag: 'Encontro Aleatório • Catacumbas',
+        text: 'Encapuzados com tochas negras entoam cânticos diante de um obelisco rachado! O Sumo-Cultista ergue um cálice sombrio ao notar sua luz na galeria: "O sacrifício final chegou por vontade própria!"',
+        choices: [
+          {
+            id: 'enfrentar_cultista',
+            title: 'Interromper o ritual e enfrentar o Sumo-Cultista!',
+            type: 'combat_trigger',
+            forcedMonsterId: 'cultista_eclipse',
+            combatIntro: 'O círculo rúnico se estilhaça quando você avança contra o Sumo-Cultista do Eclipse!',
+            desc: 'Combate direto para desmantelar o ritual das catacumbas.'
+          },
+          {
+            id: 'sabotar_circulo_runico',
+            title: 'Sabotar o círculo rúnico para drenar o poder do eclipse',
+            type: 'skill',
+            skill: 'arcano',
+            dcOffset: 12,
+            desc: 'Inverte uma runa-chave à distância para enfraquecer o chefe final.',
+            onSuccess: { text: 'As tochas negras se apagam num clarão azul! O culto foge em pânico e o poder do Trono Final enfraquece (+185 XP e fraqueza revelada)!', flag: 'known_weakness', torches: 1, xp: 185, deed: 'Sabotou o Ritual do Culto do Eclipse' },
+            onFail: { text: 'Uma descarga arcana escapa do obelisco queimando suas mãos (-6 PV)!', hpDelta: -6, xp: 90 }
+          },
+          {
+            id: 'infiltrar_encapuzados',
+            title: 'Fingir ser um iniciado e ouvir os segredos do Trono',
+            type: 'skill',
+            skill: 'diplomacia',
+            dcOffset: 11,
+            desc: 'Usa blefe e postura solene para se misturar ao ritual sem levantar suspeitas.',
+            onSuccess: { text: 'Você descobre a brecha na guarda do Senhor desta Era e ainda recolhe +35 PO em oferendas!', gold: 35, flag: 'known_weakness', xp: 175 },
+            onFail: { text: 'Um acólito desconfia do seu manto e golpeia seu flanco antes que você recue (-5 PV)!', hpDelta: -5, xp: 85 }
+          },
+          {
+            id: 'roubar_calice_ritual',
+            title: 'Esgueirar-se pelas colunas e roubar o cálice ritual',
+            type: 'skill',
+            skill: 'furtividade',
+            dcOffset: 12,
+            desc: 'Move-se no breu total para tomar o tesouro do altar sem ser visto.',
+            onSuccess: { text: 'Com precisão absoluta, você recolhe equipamento lendário, +50 PO e +1 Poção antes que notem!', grantLoot: true, gold: 50, potions: 1, xp: 200, deed: 'Saqueou o altar do Culto do Eclipse' },
+            onFail: { text: 'Sua sombra cruza a chama negra; um raio sombrio o acerta na saída (-6 PV)!', hpDelta: -6, xp: 90 }
           }
         ]
       }

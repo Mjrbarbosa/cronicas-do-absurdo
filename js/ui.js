@@ -1227,6 +1227,12 @@
     sahuagin: 'assets/monsters/sahuagin.jpg',
     corsario_pirata: 'assets/monsters/ladrao_ferido.jpg',
     capitao_pirata: 'assets/monsters/cavaleiro_morte.jpg',
+    lider_salteadores: 'assets/monsters/ladrao_ferido.jpg',
+    cacador_nevoa: 'assets/monsters/gnoll.jpg',
+    contrabandista_brejo: 'assets/monsters/ladrao_ferido.jpg',
+    saqueador_dunas: 'assets/monsters/escorpiao_gigante.jpg',
+    espectro_cortejo: 'assets/monsters/sombra.jpg',
+    cultista_eclipse: 'assets/monsters/lich_arcano.jpg',
     ghoul: 'assets/monsters/ghoul.jpg',
     lobo_atroz: 'assets/monsters/lobo_atroz.jpg',
     gnoll: 'assets/monsters/gnoll.jpg',
@@ -2859,7 +2865,7 @@
     }
   }
 
-  const APP_VERSION = 'fb61';
+  const APP_VERSION = 'fb62';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

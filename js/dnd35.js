@@ -273,6 +273,7 @@
     { id: 'goblin_covarde', name: 'Goblin Desgarrado', cr: 0, hp: 6, ac: 11, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 110, type: 'humanoide', biomes: ['floresta', 'caverna', 'estrada'], desc: 'Pequeno, assustado e armado apenas com um caco de metal.' },
     { id: 'besouro_fogo', name: 'Besouro-de-Fogo', cr: 0, hp: 6, ac: 10, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 105, type: 'fera', biomes: ['caverna', 'deserto', 'pantano'], desc: 'Inseto do tamanho de um gato cujas glândulas brilham em brasa.' },
     { id: 'ladrao_ferido', name: 'Saqueador Exausto', cr: 0, hp: 7, ac: 11, atk: 1, dmgDie: 4, dmgBonus: 0, xp: 120, type: 'humanoide', biomes: ['estrada', 'navio', 'forte'], desc: 'Um vagabundo desesperado tentando tomar qualquer coisa que você carregue.' },
+    { id: 'lider_salteadores', name: 'Líder dos Salteadores', cr: 2, hp: 20, ac: 15, atk: 4, dmgDie: 6, dmgBonus: 2, xp: 530, type: 'humanoide', biomes: ['estrada', 'forte'], desc: 'Bandoleiro veterano de capa rasgada e lâmina rápida que comanda emboscadas na Estrada Real.' },
     { id: 'morcego_gigante', name: 'Morcego Gigante', cr: 0, hp: 5, ac: 11, atk: 1, dmgDie: 3, dmgBonus: 0, xp: 100, type: 'fera', biomes: ['caverna', 'cemiterio', 'torre'], desc: 'Mergulha das sombras com guinchos agudos e presas finas.' },
 
     // ==================== ND 1 ====================
@@ -291,6 +292,8 @@
     { id: 'hobgoblin', name: 'Soldado Hobgoblin', cr: 2, hp: 19, ac: 16, atk: 4, dmgDie: 8, dmgBonus: 2, xp: 520, type: 'humanoide', biomes: ['forte', 'estrada'], desc: 'Disciplinado e encouraçado em malha escura, marcha com escudo e espada longa.' },
     { id: 'homem_lagarto', name: 'Guerreiro Homem-Lagarto', cr: 2, hp: 21, ac: 15, atk: 4, dmgDie: 6, dmgBonus: 2, xp: 530, type: 'humanoide', biomes: ['pantano', 'navio'], desc: 'Escamas esverdeadas e lança de osso, mortal em águas turvas e lamaçais.' },
     { id: 'sahuagin', name: 'Incursor Sahuagin', cr: 2, hp: 20, ac: 15, atk: 5, dmgDie: 6, dmgBonus: 2, xp: 540, type: 'marinho', biomes: ['navio', 'pantano'], desc: 'Demônio marinho de barbatanas serrilhadas e tridente de coral afiado.' },
+    { id: 'cacador_nevoa', name: 'Caçador da Névoa', cr: 3, hp: 26, ac: 16, atk: 6, dmgDie: 8, dmgBonus: 3, xp: 840, type: 'humanoide', biomes: ['floresta'], desc: 'Rastreador sombrio vestido com peles de lobo e arco de espinho-negro.' },
+    { id: 'contrabandista_brejo', name: 'Contrabandista do Brejo', cr: 3, hp: 25, ac: 15, atk: 5, dmgDie: 6, dmgBonus: 3, xp: 810, type: 'humanoide', biomes: ['pantano'], desc: 'Mercenário das águas turvas armado com arpão enferrujado e frascos de veneno.' },
     { id: 'corsario_pirata', name: 'Corsário Pirata', cr: 2, hp: 19, ac: 15, atk: 4, dmgDie: 6, dmgBonus: 2, xp: 520, type: 'humanoide', biomes: ['navio'], desc: 'Marujo saqueador de sabre curvo e bandoleira que salta de cordas sobre o convés.' },
 
     // ==================== ND 3 ====================
@@ -316,6 +319,9 @@
     { id: 'elemental_fogo', name: 'Elemental do Fogo', cr: 5, hp: 40, ac: 17, atk: 9, dmgDie: 8, dmgBonus: 4, xp: 1780, type: 'elemental', biomes: ['torre', 'deserto', 'caverna'], desc: 'Coluna viva de chamas crepitantes invocada de planos incandescentes.' },
     { id: 'aparicao', name: 'Aparição (Wraith)', cr: 5, hp: 39, ac: 17, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1820, type: 'morto-vivo', biomes: ['cemiterio', 'torre', 'navio'], desc: 'Espectro encapuzado de olhos rubros cujo toque gela a alma.' },
     { id: 'capitao_pirata', name: 'Capitão Pirata', cr: 5, hp: 42, ac: 17, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1850, type: 'humanoide', biomes: ['navio'], desc: 'Líder corsário de casaco surrado, sabre afiado e olhar impiedoso no comando do galeão negro.' },
+    { id: 'saqueador_dunas', name: 'Saqueador das Dunas', cr: 5, hp: 40, ac: 17, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1820, type: 'humanoide', biomes: ['deserto'], desc: 'Cavaleiro mascarado do deserto de sal que ataca em meio às tempestades de areia com cimitarras gêmeas.' },
+    { id: 'espectro_cortejo', name: 'Espectro do Cortejo', cr: 6, hp: 48, ac: 18, atk: 9, dmgDie: 8, dmgBonus: 5, xp: 2420, type: 'morto-vivo', biomes: ['cemiterio'], desc: 'Guardião espectral de lanterna azulada que pune quem interrompe a procissão dos mortos.' },
+    { id: 'cultista_eclipse', name: 'Sumo-Cultista do Eclipse', cr: 7, hp: 56, ac: 18, atk: 11, dmgDie: 10, dmgBonus: 5, xp: 3150, type: 'humanoide', biomes: ['caverna', 'ruinas', 'torre'], desc: 'Sacerdote encapuzado que canaliza sombras arcanas de obeliscos antigos.' },
 
     // ==================== ND 6 ====================
     { id: 'cavaleiro_morte', name: 'Cavaleiro da Cinza', cr: 6, hp: 50, ac: 19, atk: 11, dmgDie: 10, dmgBonus: 5, xp: 2400, type: 'morto-vivo', biomes: ['cemiterio', 'forte', 'torre'], desc: 'Armadura negra vazia por dentro, onde ardem brasas de juramentos quebrados.' },

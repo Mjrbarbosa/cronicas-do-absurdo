@@ -1314,13 +1314,15 @@
 
     const activeBiome = (cell && cell.stageBiome) || (state.theme && state.theme.biome);
 
-    // Encontro Aleatório de Navio Pirata durante a travessia marítima (exceto no Mar Calmo sem batalha ou sala do Chefe)
-    if (activeBiome === 'navio' && !cell.noCombat && cell.type !== 'boss' && cell.type !== 'start' && !state.usedEventIds.has('navio_pirata') && Math.random() < 0.28) {
-      const pirateEv = ((global.StoryData.BIOME_EVENTS && global.StoryData.BIOME_EVENTS.navio) || []).find(e => e.id === 'navio_pirata');
-      if (pirateEv) {
-        state.usedEventIds.add('navio_pirata');
-        addLog('☠ Alerta no horizonte: um Navio Pirata se aproxima na neblina!', 'danger');
-        presentEventScene(cell, pirateEv, pirateEv.tag || 'Encontro Aleatório • Alto-Mar', 'danger');
+    // Encontro Aleatório Marcante do bioma atual (ex: Navio Pirata, Emboscada Real, Caçada Selvagem, Culto do Eclipse...)
+    // Nunca dispara no trecho calmo sem batalha (noCombat), na sala inicial ou na sala do Chefe.
+    if (activeBiome && !cell.noCombat && cell.type !== 'boss' && cell.type !== 'start') {
+      const biomeEvents = (global.StoryData.BIOME_EVENTS && global.StoryData.BIOME_EVENTS[activeBiome]) || [];
+      const sigEv = biomeEvents.find(e => e.signatureEncounter && !state.usedEventIds.has(e.id));
+      if (sigEv && Math.random() < 0.28) {
+        state.usedEventIds.add(sigEv.id);
+        addLog(`⚠ Encontro Aleatório: ${sigEv.title}`, 'danger');
+        presentEventScene(cell, sigEv, sigEv.tag || 'Encontro Aleatório', 'danger');
         return;
       }
     }
@@ -1362,7 +1364,7 @@
 
     // Sala de História (prioriza eventos específicos do bioma/etapa atual!)
     const biomePool = (activeBiome && global.StoryData.BIOME_EVENTS && global.StoryData.BIOME_EVENTS[activeBiome]) || [];
-    const availBiome = biomePool.filter(ev => !state.usedEventIds.has(ev.id) && !(cell.noCombat && ev.id === 'navio_pirata'));
+    const availBiome = biomePool.filter(ev => !state.usedEventIds.has(ev.id) && !(cell.noCombat && ev.signatureEncounter));
     let ev;
     if (availBiome.length && Math.random() < 0.65) {
       ev = global.StoryData.pickRandom(availBiome);
