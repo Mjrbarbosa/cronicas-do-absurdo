@@ -1031,6 +1031,7 @@
       badge: state.character.level === 0 ? 'Início • Nível 0 (Sem Classe)' : 'Início do One-Shot',
       badgeType: 'story',
       title: cell.roomTitle,
+      narrationId: state.theme ? `story_${state.theme.id}` : null,
       narrative: `${state.theme.hook}\n\n${cell.roomFlavor}${lineageHook}${zeroHook}${darkHook}`,
       hint: 'Escolha uma direção no Mapa (ou use as setas / WASD) para explorar. Você pode voltar por salas já visitadas sempre que precisar.',
       cards: buildNavigationCards()
@@ -1500,6 +1501,7 @@
       badge,
       badgeType,
       title: `${cell.roomTitle} — ${ev.title}`,
+      narrationId: ev && ev.id ? `ev_${ev.id}` : null,
       narrative: `${cell.roomFlavor}\n\n${ev.text}${extraContext}`,
       hint: 'Escolha uma Carta de Decisão para moldar a história desta sala.',
       locked: true,
@@ -3349,6 +3351,7 @@
       badge: `${chapter.subtitle || 'Vida Comum'}${ageTag}`,
       badgeType: 'safe',
       title: chapter.title,
+      narrationId: chapter && chapter.id ? `ord_${chapter.id}` : null,
       narrative: chapter.text,
       hint: 'Suas escolhas desenham a sua história — a vida continua ano após ano até o fim natural ou até você partir em aventura.',
       locked: true,

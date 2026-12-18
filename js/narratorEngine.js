@@ -1,9 +1,10 @@
 /* ==========================================================================
-   CRÔNICAS DO ABSURDO — Narrador de Estúdio (Áudios MP3 Pré-Gerados PT-BR)
-   Duas vozes neurais consistentes em todos os navegadores e celulares:
+   CRÔNICAS DO ABSURDO — Narrador de Estúdio (Leitura Exata da História)
+   Duas vozes neurais PT-BR em MP3 pré-gerado (102 faixas = 51 histórias x 2):
    - masculino: Mestre de RPG (Grave & Épico)
    - feminino:  Cronista Misteriosa (Envolvente)
-   100% gratuito, sem limite de jogadores e sem depender de speechSynthesis.
+   Lê APENAS o texto real da história/crônica — sem repetir frases genéricas
+   em combates, menus da vila ou corredores revisitados.
    ========================================================================== */
 
 (function (global) {
@@ -14,21 +15,34 @@
   const KEY_VOL = 'cronicas_studio_vol_v1';
 
   const VALID_CUES = new Set([
-    'village_hub', 'village_forge', 'ordinary_life',
-    'cap1_estrada', 'cap2_floresta', 'cap3_pantano', 'cap4_navio',
-    'cap5_deserto', 'cap6_cemiterio', 'cap7_catacumba',
-    'catacumbas_rei_cinzento', 'floresta_brumas', 'torre_invertida',
-    'forte_ecos', 'mercado_subterraneo', 'ruinas_eclipse',
-    'emboscada_caravana_real', 'cacada_selvagem', 'barcaca_contrabandistas',
-    'navio_pirata', 'tempestade_saqueadores_dunas', 'procissao_espectral',
-    'culto_do_eclipse',
-    'combat_start', 'boss_start', 'combat_victory', 'chapter_victory',
-    'level_up', 'prestige_choice', 'hero_death', 'trap_room', 'shrine_room'
+    // 7 Capítulos Lineares (gancho + abertura)
+    'story_cap1_estrada', 'story_cap2_floresta', 'story_cap3_pantano', 'story_cap4_navio',
+    'story_cap5_deserto', 'story_cap6_cemiterio', 'story_cap7_catacumba',
+    // 6 Contratos Secundários (gancho + abertura)
+    'story_catacumbas_rei_cinzento', 'story_floresta_brumas', 'story_torre_invertida',
+    'story_forte_ecos', 'story_mercado_subterraneo', 'story_ruinas_eclipse',
+    // 6 Eventos Gerais de História
+    'ev_destrocos_equipamento', 'ev_prisioneiro_correntes', 'ev_altar_pacto',
+    'ev_diario_explorador', 'ev_espirito_enigma', 'ev_bando_acampado',
+    // 15 Eventos Exclusivos de Bioma (incluindo os 7 Encontros Aleatórios Marcantes)
+    'ev_emboscada_caravana_real', 'ev_caravana_quebrada',
+    'ev_cacada_selvagem', 'ev_clareira_ervas',
+    'ev_barcaca_contrabandistas', 'ev_barcaca_lodo',
+    'ev_navio_pirata', 'ev_tempestade_conves', 'ev_navio_fantasma',
+    'ev_procissao_espectral', 'ev_mausoleu_entreaberto', 'ev_coveiro_silencioso',
+    'ev_tempestade_saqueadores_dunas', 'ev_oasis_escondido',
+    'ev_culto_do_eclipse',
+    // Armadilhas, Santuários & Mercadores
+    'ev_laminas_pendulo', 'ev_nevoa_esporos', 'ev_fonte_prata', 'ev_mercador_mascarado',
+    // 6 Capítulos + 7 Eventos de Vida Comum
+    'ord_despertar', 'ord_taverna_2', 'ord_forja_2', 'ord_biblioteca_2', 'ord_mercador_2', 'ord_taverna_chamado',
+    'ord_feira_encontro', 'ord_inverno_rigoroso', 'ord_aprendiz_oficio', 'ord_guarda_vila',
+    'ord_relojoeiro_mecanismos', 'ord_praga_estradas', 'ord_conselho_anciaos'
   ]);
 
   let currentVoice = 'masculino'; // 'masculino' | 'feminino'
   let currentRate = 1.0;
-  let currentVolume = 0.92;
+  let currentVolume = 0.94;
   let audioEl = null;
   let lastCueId = '';
   let lastCueKey = '';
@@ -122,7 +136,6 @@
     const p = el.play();
     if (p && typeof p.catch === 'function') {
       p.catch(() => {
-        // Autoplay bloqueado até o primeiro clique do usuário — libera ducking sem erro
         setMusicDuck(false);
         notifyChange();
       });
@@ -130,77 +143,13 @@
     return true;
   }
 
+  // Lê APENAS cenas de história com texto exato pré-gravado (sem repetir frases em combates/vila/corredores)
   function detectCueForState(state) {
     if (!state || !state.currentScene) return null;
-    const sc = state.currentScene;
-    const title = String(sc.title || '');
-    const badge = String(sc.badge || '');
-    const narrative = String(sc.narrative || '');
-    const cards = Array.isArray(sc.cards) ? sc.cards : [];
-
-    // 1. Morte do Herói
-    if (state.mode === 'death' || /tomba|caiu em combate|fim da jornada/i.test(badge)) {
-      return 'hero_death';
+    const nid = state.currentScene.narrationId;
+    if (nid && VALID_CUES.has(nid)) {
+      return nid;
     }
-
-    // 2. Escolha de Classe Expandida (Prestígio)
-    if (cards.some(c => c.action && c.action.type === 'confirm_prestige') || /classe expandida|prestígio/i.test(title)) {
-      return 'prestige_choice';
-    }
-
-    // 3. Vitória de Capítulo (Chefe derrotado)
-    if (cards.some(c => c.action && c.action.type === 'return_to_village_after_victory')) {
-      return 'chapter_victory';
-    }
-
-    // 4. Vida Comum
-    if (state.mode === 'ordinary') {
-      return 'ordinary_life';
-    }
-
-    // 5. Vila de Pedralva & Forja
-    if (state.mode === 'village') {
-      if (/forja|loja/i.test(title)) return 'village_forge';
-      return 'village_hub';
-    }
-
-    // 6. Combate (toca apenas na abertura da batalha — round 1)
-    if (state.mode === 'combat' && state.combat) {
-      if (state.combat.round <= 1) {
-        return state.combat.isBoss ? 'boss_start' : 'combat_start';
-      }
-      return null;
-    }
-
-    // 7. Subiu de Nível / Vitória em Combate
-    if (/SUBIU PARA O NÍVEL/i.test(narrative)) {
-      return 'level_up';
-    }
-    if (/vitória em combate/i.test(badge)) {
-      return 'combat_victory';
-    }
-
-    // 8. Os 7 Encontros Aleatórios Marcantes
-    if (/navio pirata/i.test(title)) return 'navio_pirata';
-    if (/caravana real/i.test(title)) return 'emboscada_caravana_real';
-    if (/caçada selvagem/i.test(title)) return 'cacada_selvagem';
-    if (/contrabandistas no brejo/i.test(title)) return 'barcaca_contrabandistas';
-    if (/saqueadores das dunas/i.test(title)) return 'tempestade_saqueadores_dunas';
-    if (/procissão espectral/i.test(title)) return 'procissao_espectral';
-    if (/culto do eclipse/i.test(title)) return 'culto_do_eclipse';
-
-    // 9. Armadilhas & Santuários
-    if (/armadilha/i.test(badge)) return 'trap_room';
-    if (/santuário|refúgio/i.test(badge)) return 'shrine_room';
-
-    // 10. Abertura de Capítulo ou Contrato Secundário (sala inicial)
-    if (state.theme && VALID_CUES.has(state.theme.id) && state.map && state.map.playerPos) {
-      const cell = state.map.grid && state.map.grid[state.map.playerPos.y] && state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
-      if (cell && cell.type === 'start' && (cell.visitCount || 1) <= 1) {
-        return state.theme.id;
-      }
-    }
-
     return null;
   }
 
@@ -234,7 +183,7 @@
 
   function previewVoice(voiceKey) {
     if (voiceKey) setVoice(voiceKey);
-    playCue('village_hub', { force: true, voice: currentVoice });
+    playCue('story_cap1_estrada', { force: true, voice: currentVoice });
   }
 
   function getLastCueId() { return lastCueId; }

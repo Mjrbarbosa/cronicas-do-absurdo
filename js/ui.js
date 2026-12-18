@@ -332,19 +332,15 @@
     const sc = st && st.currentScene;
     if (!sc || !global.NarratorEngine) return;
 
-    const sig = `${st.mode}|${sc.title}|${(sc.badge || '')}|${(sc.narrative || '').slice(0, 80)}`;
-    if (!force && (!narratorEnabled || sig === lastNarratedSignature)) return;
-
-    let cueId = global.NarratorEngine.detectCueForState(st);
-    if (!cueId && force) {
-      // Se o jogador clicou manualmente em "Ouvir", toca o tema do capítulo atual ou a Vila
-      if (st.theme && global.NarratorEngine.VALID_CUES.has(st.theme.id)) {
-        cueId = st.theme.id;
-      } else {
-        cueId = 'village_hub';
-      }
+    const cueId = global.NarratorEngine.detectCueForState(st);
+    if (!cueId) {
+      // Não é uma cena de história (ex: turno de combate, loja da vila ou corredor revisitado) — não repete frase!
+      if (!force) stopNarration();
+      return;
     }
-    if (!cueId) return;
+
+    const sig = `${cueId}|${sc.title}`;
+    if (!force && (!narratorEnabled || sig === lastNarratedSignature)) return;
 
     lastNarratedSignature = sig;
     global.NarratorEngine.playCue(cueId, { force: Boolean(force), sceneKey: sig });
@@ -2872,7 +2868,7 @@
     }
   }
 
-  const APP_VERSION = 'fb66';
+  const APP_VERSION = 'fb67';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
