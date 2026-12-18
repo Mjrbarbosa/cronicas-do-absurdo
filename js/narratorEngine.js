@@ -37,7 +37,9 @@
     // 6 Capítulos + 7 Eventos de Vida Comum
     'ord_despertar', 'ord_taverna_2', 'ord_forja_2', 'ord_biblioteca_2', 'ord_mercador_2', 'ord_taverna_chamado',
     'ord_feira_encontro', 'ord_inverno_rigoroso', 'ord_aprendiz_oficio', 'ord_guarda_vila',
-    'ord_relojoeiro_mecanismos', 'ord_praga_estradas', 'ord_conselho_anciaos'
+    'ord_relojoeiro_mecanismos', 'ord_praga_estradas', 'ord_conselho_anciaos',
+    // Abertura solene da Crônica de Morte
+    'death_chronicle_intro'
   ]);
 
   let currentVoice = 'masculino'; // 'masculino' | 'feminino'
@@ -48,6 +50,7 @@
   let lastCueKey = '';
   let lastCueTime = 0;
   let onStateChangeCb = null;
+  let pendingOnEnded = null;
 
   try {
     const savedV = localStorage.getItem(KEY_VOICE);
@@ -77,6 +80,11 @@
     audioEl.addEventListener('ended', () => {
       setMusicDuck(false);
       notifyChange();
+      if (typeof pendingOnEnded === 'function') {
+        const cb = pendingOnEnded;
+        pendingOnEnded = null;
+        try { cb(); } catch (e) { /* noop */ }
+      }
     });
     audioEl.addEventListener('pause', () => {
       setMusicDuck(false);
@@ -90,6 +98,7 @@
   }
 
   function stop() {
+    pendingOnEnded = null;
     if (audioEl) {
       try {
         audioEl.pause();
@@ -129,6 +138,7 @@
     el.src = getCueUrl(cueId, options.voice);
     el.volume = currentVolume;
     el.playbackRate = currentRate;
+    pendingOnEnded = typeof options.onEnded === 'function' ? options.onEnded : null;
 
     setMusicDuck(true);
     notifyChange();
@@ -138,6 +148,11 @@
       p.catch(() => {
         setMusicDuck(false);
         notifyChange();
+        if (typeof pendingOnEnded === 'function') {
+          const cb = pendingOnEnded;
+          pendingOnEnded = null;
+          try { cb(); } catch (e) { /* noop */ }
+        }
       });
     }
     return true;

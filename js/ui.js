@@ -249,14 +249,13 @@
   function pickPortugueseVoice(localOnly) {
     const ptVoices = getSortedPortugueseVoices();
     if (!ptVoices.length) return null;
-    if (localOnly) {
-      return ptVoices.find(v => v.localService) || ptVoices[ptVoices.length - 1];
-    }
-    if (narratorVoiceName) {
-      const chosen = ptVoices.find(v => v.name === narratorVoiceName);
-      if (chosen) return chosen;
-    }
-    return ptVoices[0];
+    const desiredGender = (global.NarratorEngine && global.NarratorEngine.getVoice()) || 'masculino';
+    const genderRegex = desiredGender === 'feminino'
+      ? /francisca|thalita|brenda|maria|luciana|raquel|elza|leticia|yara/i
+      : /antonio|humberto|julio|nicolau|fabio|donato|valerio|daniel|duarte/i;
+    const pool = localOnly ? ptVoices.filter(v => v.localService) : ptVoices;
+    const targetPool = pool.length ? pool : ptVoices;
+    return targetPool.find(v => genderRegex.test(v.name || '')) || targetPool[0];
   }
 
   function cleanNarrationChunk(str) {
@@ -331,6 +330,24 @@
     const st = global.GameEngine && global.GameEngine.state;
     const sc = st && st.currentScene;
     if (!sc || !global.NarratorEngine) return;
+
+    // Na tela de morte (Crônica de Vida personalizada do herói): toca a abertura de estúdio e lê a crônica inteira!
+    if (st.mode === 'death') {
+      const sig = `death|${sc.title}|${(sc.narrative || '').slice(0, 80)}`;
+      if (!force && (!narratorEnabled || sig === lastNarratedSignature)) return;
+      lastNarratedSignature = sig;
+      const fullChronicle = `${sc.title}\n\n${sc.narrative || ''}`;
+      global.NarratorEngine.playCue('death_chronicle_intro', {
+        force: Boolean(force),
+        sceneKey: sig,
+        onEnded: () => {
+          if (global.GameEngine.state.mode === 'death') {
+            speakText(fullChronicle);
+          }
+        }
+      });
+      return;
+    }
 
     const cueId = global.NarratorEngine.detectCueForState(st);
     if (!cueId) {
@@ -2744,7 +2761,9 @@
 
     if (els.btnReadScene) {
       els.btnReadScene.addEventListener('click', () => {
-        if (global.NarratorEngine && global.NarratorEngine.isPlaying()) {
+        const studioPlaying = Boolean(global.NarratorEngine && global.NarratorEngine.isPlaying());
+        const synthPlaying = Boolean(window.speechSynthesis && window.speechSynthesis.speaking);
+        if (studioPlaying || synthPlaying) {
           stopNarration();
         } else {
           narrateCurrentScene(true);
@@ -2991,7 +3010,7 @@
     }
   }
 
-  const APP_VERSION = 'fb69';
+  const APP_VERSION = 'fb70';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
