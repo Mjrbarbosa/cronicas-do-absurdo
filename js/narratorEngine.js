@@ -38,8 +38,9 @@
     'ord_despertar', 'ord_taverna_2', 'ord_forja_2', 'ord_biblioteca_2', 'ord_mercador_2', 'ord_taverna_chamado',
     'ord_feira_encontro', 'ord_inverno_rigoroso', 'ord_aprendiz_oficio', 'ord_guarda_vila',
     'ord_relojoeiro_mecanismos', 'ord_praga_estradas', 'ord_conselho_anciaos',
-    // Abertura solene da Crônica de Morte
-    'death_chronicle_intro'
+    // 6 Crônicas de Morte de Estúdio (mesma voz exata, sem troca para speechSynthesis!)
+    'death_ordinary_old_age', 'death_ordinary_disease', 'death_level0_novice',
+    'death_veteran_chapters', 'death_legend_high', 'death_battle_standard'
   ]);
 
   let currentVoice = 'masculino'; // 'masculino' | 'feminino'
@@ -158,9 +159,19 @@
     return true;
   }
 
-  // Lê APENAS cenas de história com texto exato pré-gravado (sem repetir frases em combates/vila/corredores)
+  // Lê APENAS cenas de história e a Crônica de Morte na mesma voz de estúdio (sem speechSynthesis!)
   function detectCueForState(state) {
     if (!state || !state.currentScene) return null;
+    if (state.mode === 'death') {
+      const char = state.character;
+      const cause = String((char && char.causeOfDeath) || '').toLowerCase();
+      if (/velhice/.test(cause)) return 'death_ordinary_old_age';
+      if (/febre|doença/.test(cause) && /vivia como/.test(cause)) return 'death_ordinary_disease';
+      if (char && (char.level || 0) >= 10) return 'death_legend_high';
+      if (char && (char.oneshotsCompleted || 0) >= 1) return 'death_veteran_chapters';
+      if (char && !char.classId) return 'death_level0_novice';
+      return 'death_battle_standard';
+    }
     const nid = state.currentScene.narrationId;
     if (nid && VALID_CUES.has(nid)) {
       return nid;

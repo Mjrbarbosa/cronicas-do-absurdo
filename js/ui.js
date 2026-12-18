@@ -331,27 +331,9 @@
     const sc = st && st.currentScene;
     if (!sc || !global.NarratorEngine) return;
 
-    // Na tela de morte (Crônica de Vida personalizada do herói): toca a abertura de estúdio e lê a crônica inteira!
-    if (st.mode === 'death') {
-      const sig = `death|${sc.title}|${(sc.narrative || '').slice(0, 80)}`;
-      if (!force && (!narratorEnabled || sig === lastNarratedSignature)) return;
-      lastNarratedSignature = sig;
-      const fullChronicle = `${sc.title}\n\n${sc.narrative || ''}`;
-      global.NarratorEngine.playCue('death_chronicle_intro', {
-        force: Boolean(force),
-        sceneKey: sig,
-        onEnded: () => {
-          if (global.GameEngine.state.mode === 'death') {
-            speakText(fullChronicle);
-          }
-        }
-      });
-      return;
-    }
-
     const cueId = global.NarratorEngine.detectCueForState(st);
     if (!cueId) {
-      // Não é uma cena de história (ex: turno de combate, loja da vila ou corredor revisitado) — não repete frase!
+      // Não é uma cena de história ou crônica de morte — não repete frase!
       if (!force) stopNarration();
       return;
     }
@@ -3010,7 +2992,7 @@
     }
   }
 
-  const APP_VERSION = 'fb70';
+  const APP_VERSION = 'fb71';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
