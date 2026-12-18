@@ -146,6 +146,24 @@
       ],
       inst: 'battle',
       drums: 'boss'
+    },
+    bard_ballad: {
+      name: '🎵 Balada do Bardo (Alaúde)',
+      stepMs: 380,
+      drone: [NOTE.D3, NOTE.A3],
+      droneVol: 0.04,
+      melody: [
+        NOTE.A4, NOTE.F4, NOTE.D4, NOTE.A4, NOTE.G4, NOTE.E4, NOTE.C4, NOTE.G4,
+        NOTE.F4, NOTE.D4, NOTE.Bb3, NOTE.F4, NOTE.E4, NOTE.A4, NOTE.G4, NOTE.E4,
+        NOTE.D4, NOTE.F4, NOTE.A4, NOTE.C5, NOTE.Bb4, NOTE.A4, NOTE.G4, NOTE.F4,
+        NOTE.E4, NOTE.G4, NOTE.F4, NOTE.E4, NOTE.D4, 0, NOTE.A3, 0
+      ],
+      bass: [
+        NOTE.D3, 0, 0, NOTE.A2, NOTE.C3, 0, 0, NOTE.G2,
+        NOTE.Bb2, 0, 0, NOTE.F2, NOTE.A2, 0, NOTE.E2, 0
+      ],
+      inst: 'lute',
+      drums: false
     }
   };
 
@@ -366,13 +384,25 @@
 
   function mapStateToMood(gameState) {
     if (!gameState) return 'vila';
+    if (gameState.mode === 'death') {
+      return 'bard_ballad';
+    }
+    const cards = (gameState.currentScene && Array.isArray(gameState.currentScene.cards)) ? gameState.currentScene.cards : [];
+    if (cards.some(c => c.action && c.action.type === 'return_to_village_after_victory')) {
+      return 'bard_ballad';
+    }
     if (gameState.mode === 'combat' && gameState.combat) {
-      return (gameState.combat.monster && gameState.combat.monster.isBoss) ? 'boss' : 'combat';
+      return (gameState.combat.isBoss || (gameState.combat.monster && gameState.combat.monster.isBoss)) ? 'boss' : 'combat';
     }
     if (gameState.mode === 'village' || gameState.mode === 'ordinary' || gameState.mode === 'setup') {
       return 'vila';
     }
-    const biome = (gameState.theme && gameState.theme.biome) || 'vila';
+    let stageBiome = null;
+    if (gameState.map && gameState.map.grid && gameState.map.playerPos) {
+      const c = gameState.map.grid[gameState.map.playerPos.y] && gameState.map.grid[gameState.map.playerPos.y][gameState.map.playerPos.x];
+      if (c && c.stageBiome) stageBiome = c.stageBiome;
+    }
+    const biome = stageBiome || (gameState.theme && gameState.theme.biome) || 'vila';
     if (biome === 'vila') return 'vila';
     if (biome === 'floresta' || biome === 'estrada') return 'floresta';
     if (biome === 'navio') return 'navio';

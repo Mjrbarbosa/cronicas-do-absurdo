@@ -38,9 +38,10 @@
     'ord_despertar', 'ord_taverna_2', 'ord_forja_2', 'ord_biblioteca_2', 'ord_mercador_2', 'ord_taverna_chamado',
     'ord_feira_encontro', 'ord_inverno_rigoroso', 'ord_aprendiz_oficio', 'ord_guarda_vila',
     'ord_relojoeiro_mecanismos', 'ord_praga_estradas', 'ord_conselho_anciaos',
-    // 6 Crônicas de Morte de Estúdio (mesma voz exata, sem troca para speechSynthesis!)
+    // 6 Baladas de Bardo na Morte + 1 Balada Triunfante de Vitória de Capítulo
     'death_ordinary_old_age', 'death_ordinary_disease', 'death_level0_novice',
-    'death_veteran_chapters', 'death_legend_high', 'death_battle_standard'
+    'death_veteran_chapters', 'death_legend_high', 'death_battle_standard',
+    'chapter_victory_ballad'
   ]);
 
   let currentVoice = 'masculino'; // 'masculino' | 'feminino'
@@ -171,6 +172,10 @@
       if (char && (char.oneshotsCompleted || 0) >= 1) return 'death_veteran_chapters';
       if (char && !char.classId) return 'death_level0_novice';
       return 'death_battle_standard';
+    }
+    const cards = Array.isArray(state.currentScene.cards) ? state.currentScene.cards : [];
+    if (cards.some(c => c.action && c.action.type === 'return_to_village_after_victory')) {
+      return 'chapter_victory_ballad';
     }
     const nid = state.currentScene.narrationId;
     if (nid && VALID_CUES.has(nid)) {

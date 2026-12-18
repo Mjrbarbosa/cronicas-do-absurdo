@@ -2992,7 +2992,7 @@
     }
   }
 
-  const APP_VERSION = 'fb71';
+  const APP_VERSION = 'fb72';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
