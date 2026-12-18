@@ -2865,7 +2865,7 @@
     }
   }
 
-  const APP_VERSION = 'fb62';
+  const APP_VERSION = 'fb63';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

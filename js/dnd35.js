@@ -800,12 +800,16 @@
       monster.dmgBonus = Math.max(0, (monster.dmgBonus || 0) + Math.round(diff * 0.6));
       monster.xp = Math.max(100, Math.round(monster.xp + diff * (targetCr > 10 ? 1100 : 450)));
     } else {
-      const absDiff = Math.abs(diff);
-      monster.hp = Math.max(6, Math.round(monster.hp - absDiff * 5));
-      monster.ac = Math.max(10, monster.ac - Math.round(absDiff * 0.5));
-      monster.atk = Math.max(1, monster.atk - Math.round(absDiff * 0.75));
-      monster.dmgBonus = Math.max(0, (monster.dmgBonus || 0) - Math.round(absDiff * 0.5));
-      monster.xp = Math.max(95, Math.round(monster.xp * Math.max(0.45, 1 - absDiff * 0.18)));
+      // Escalonamento para baixo (ex: criatura de ND alto adaptada a herói de nível baixo)
+      monster.hp = Math.min(monster.hp, Math.max(6, Math.round(8 + targetCr * 6.5)));
+      monster.ac = Math.min(monster.ac, Math.max(11, Math.round(11 + targetCr * 1.1)));
+      monster.atk = Math.min(monster.atk, Math.max(1, Math.round(1 + targetCr * 1.35)));
+      if (targetCr <= 0) monster.dmgDie = Math.min(monster.dmgDie || 6, 4);
+      else if (targetCr <= 2) monster.dmgDie = Math.min(monster.dmgDie || 6, 6);
+      else if (targetCr <= 5) monster.dmgDie = Math.min(monster.dmgDie || 8, 8);
+      else if (targetCr <= 9) monster.dmgDie = Math.min(monster.dmgDie || 10, 10);
+      monster.dmgBonus = Math.min(monster.dmgBonus || 0, Math.max(0, Math.round(targetCr * 0.8)));
+      monster.xp = Math.min(monster.xp, Math.max(110, Math.round(120 + targetCr * 220 + targetCr * targetCr * 35)));
     }
     return monster;
   }

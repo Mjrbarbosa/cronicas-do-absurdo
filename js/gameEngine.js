@@ -1369,8 +1369,14 @@
     if (availBiome.length && Math.random() < 0.65) {
       ev = global.StoryData.pickRandom(availBiome);
     } else {
-      const available = global.StoryData.STORY_EVENTS.filter(item => !state.usedEventIds.has(item.id));
-      const pool = available.length ? available : global.StoryData.STORY_EVENTS;
+      const available = global.StoryData.STORY_EVENTS.filter(item =>
+        !state.usedEventIds.has(item.id) &&
+        !(cell.noCombat && Array.isArray(item.choices) && item.choices.some(c => c.type === 'combat_trigger'))
+      );
+      const safeFallback = cell.noCombat
+        ? global.StoryData.STORY_EVENTS.filter(item => !(Array.isArray(item.choices) && item.choices.some(c => c.type === 'combat_trigger')))
+        : global.StoryData.STORY_EVENTS;
+      const pool = available.length ? available : (safeFallback.length ? safeFallback : global.StoryData.STORY_EVENTS);
       ev = global.StoryData.pickRandom(pool);
     }
     state.usedEventIds.add(ev.id);
