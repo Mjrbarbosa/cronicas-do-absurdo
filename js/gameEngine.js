@@ -2186,12 +2186,15 @@
         addLog(`Canalizar Cura: +${heal} PV.`, 'success');
       } else if (cls.id === 'bardo') {
         c.inspired = true;
-        const rawBardo = global.DnD35.rollDie(4);
-        const dmg = Math.max(2, rawBardo + derived.mods.cha);
+        const rawBardo = global.DnD35.rollDie(6);
+        const dmgBonusBardo = derived.mods.cha + Math.floor(char.level / 2);
+        const dmg = Math.max(3, rawBardo + dmgBonusBardo);
+        const healBardo = Math.max(2, 2 + Math.max(0, derived.mods.cha));
+        char.hp = Math.min(char.maxHp, char.hp + healBardo);
         m.hp -= dmg;
-        logDirectDamageRoll({ label: 'Melodia de Bardo', count: 1, die: 4, rolled: rawBardo, bonus: derived.mods.cha, total: dmg });
-        addLog('Inspiração de Bardo ativada (+2 ataque/dano)!', 'success');
-        lines.push(`Sua melodia ressoa pela câmara! Você ganha +2 em ataques e danos até o fim do combate e desconcerta ${m.name} (${dmg} de dano).`);
+        logDirectDamageRoll({ label: 'Melodia de Bardo', count: 1, die: 6, rolled: rawBardo, bonus: dmgBonusBardo, total: dmg });
+        addLog(`Inspiração de Bardo ativada (+2 ataque/dano, +${healBardo} PV)!`, 'success');
+        lines.push(`Sua melodia ressoa pela câmara! Você ganha +2 em ataques e danos, recupera +${healBardo} PV e desconcerta ${m.name} (${dmg} de dano).`);
       } else if (cls.id === 'ladino') {
         const roll = global.DnD35.rollCheck(derived.attackBonus + 2 + bonusInsp + bonusWeakness, m.ac, 'Ataque Furtivo');
         logRoll(roll);

@@ -154,7 +154,7 @@
     mago: {
       id: 'mago',
       name: 'Mago',
-      hitDie: 4,
+      hitDie: 6,
       babRate: 'low',
       goodSaves: ['will'],
       classSkills: ['arcano', 'perceber', 'diplomacia'],
@@ -239,7 +239,7 @@
     if (!isSpellcaster(char.classId) || char.level <= 0) return 0;
     const cls = CLASSES[char.classId];
     const mod = Math.max(0, getMod(char.abilities[cls.primaryAbility]));
-    return Math.min(8, 2 + Math.floor(char.level / 2) + Math.floor(mod / 2));
+    return Math.min(9, 3 + Math.floor(char.level / 2) + Math.floor(mod / 2));
   }
 
   function getAvailableSpells(char) {
@@ -707,7 +707,12 @@
     const ref = calcSave(cls.goodSaves.includes('ref'), char.level, mods.dex, race.saveBonus) + pSave;
     const will = calcSave(cls.goodSaves.includes('will'), char.level, mods.wis, race.saveBonus) + pSave;
 
-    const atkAbilityMod = mods[weapon.ability || 'str'];
+    const baseWeaponAbil = weapon.ability || 'str';
+    const atkAbilityMod = (char.classId === 'clerigo' && baseWeaponAbil === 'str')
+      ? Math.max(mods.str, mods.wis)
+      : (char.classId === 'bardo' && baseWeaponAbil === 'dex')
+        ? Math.max(mods.dex, mods.cha)
+        : mods[baseWeaponAbil];
     const hungerPenalty = (char.hunger !== undefined && char.hunger <= 15) ? -2 : 0;
     const fatiguePenalty = (char.energy !== undefined && char.energy <= 15) ? -2 : 0;
     const diseasePenalty = char.disease ? -1 : 0;
