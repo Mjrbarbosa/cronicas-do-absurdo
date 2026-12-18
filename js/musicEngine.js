@@ -148,19 +148,41 @@
       drums: 'boss'
     },
     bard_ballad: {
-      name: '🎵 Balada do Bardo (Alaúde)',
-      stepMs: 380,
-      drone: [NOTE.D3, NOTE.A3],
-      droneVol: 0.04,
+      name: '🎵 Balada do Bardo (Alaúde Acústico)',
+      stepMs: 420,
+      drone: [],
+      droneVol: 0,
+      // Progressão medieval autêntica em Ré Menor / Dórico (Dm -> C -> Bb -> A -> Dm -> F -> C -> Dm)
       melody: [
-        NOTE.A4, NOTE.F4, NOTE.D4, NOTE.A4, NOTE.G4, NOTE.E4, NOTE.C4, NOTE.G4,
-        NOTE.F4, NOTE.D4, NOTE.Bb3, NOTE.F4, NOTE.E4, NOTE.A4, NOTE.G4, NOTE.E4,
-        NOTE.D4, NOTE.F4, NOTE.A4, NOTE.C5, NOTE.Bb4, NOTE.A4, NOTE.G4, NOTE.F4,
-        NOTE.E4, NOTE.G4, NOTE.F4, NOTE.E4, NOTE.D4, 0, NOTE.A3, 0
+        NOTE.A4, NOTE.F4, NOTE.D4, NOTE.A4,
+        NOTE.G4, NOTE.E4, NOTE.C4, NOTE.G4,
+        NOTE.F4, NOTE.D4, NOTE.Bb3, NOTE.F4,
+        NOTE.E4, NOTE.G4, NOTE.A4, NOTE.E4,
+        NOTE.D4, NOTE.F4, NOTE.A4, NOTE.C5,
+        NOTE.Bb4, NOTE.A4, NOTE.G4, NOTE.F4,
+        NOTE.E4, NOTE.G4, NOTE.F4, NOTE.E4,
+        NOTE.D4, NOTE.A3, NOTE.D4, 0
       ],
       bass: [
-        NOTE.D3, 0, 0, NOTE.A2, NOTE.C3, 0, 0, NOTE.G2,
-        NOTE.Bb2, 0, 0, NOTE.F2, NOTE.A2, 0, NOTE.E2, 0
+        NOTE.D3, 0, NOTE.A2, 0,
+        NOTE.C3, 0, NOTE.G2, 0,
+        NOTE.Bb2, 0, NOTE.F2, 0,
+        NOTE.A2, 0, NOTE.E2, 0,
+        NOTE.D3, 0, NOTE.A2, 0,
+        NOTE.F2, 0, NOTE.C3, 0,
+        NOTE.C3, 0, NOTE.G2, 0,
+        NOTE.D3, 0, NOTE.A2, 0
+      ],
+      // Acordes dedilhados (strum suave de 3 cordas a cada compasso de 4 tempos)
+      chords: [
+        [NOTE.D3, NOTE.A3, NOTE.F4],
+        [NOTE.C3, NOTE.G3, NOTE.E4],
+        [NOTE.Bb2, NOTE.F3, NOTE.D4],
+        [NOTE.A2, NOTE.E3, NOTE.Cs4],
+        [NOTE.D3, NOTE.A3, NOTE.F4],
+        [NOTE.F3, NOTE.C4, NOTE.A4],
+        [NOTE.C3, NOTE.G3, NOTE.E4],
+        [NOTE.D3, NOTE.A3, NOTE.D4]
       ],
       inst: 'lute',
       drums: false
@@ -177,6 +199,82 @@
   let stepTimer = null;
   let stepIdx = 0;
   let unlocked = false;
+  const luteBufferCache = new Map();
+
+  // Síntese física Karplus-Strong: simula uma corda dedilhada real de alaúde/violão medieval em caixa de madeira!
+  function getAcousticLuteBuffer(freq, durationSec) {
+    if (!ctx || !freq) return null;
+    const key = `${Math.round(freq * 10)}_${Math.round((durationSec || 1.6) * 10)}`;
+    if (luteBufferCache.has(key)) return luteBufferCache.get(key);
+
+    const sr = ctx.sampleRate;
+    const length = Math.floor(sr * (durationSec || 1.6));
+    const buffer = ctx.createBuffer(1, length, sr);
+    const data = buffer.getChannelData(0);
+    const period = Math.max(2, Math.round(sr / freq));
+
+    // Excitação inicial macia (dedo na corda de tripa/nylon, filtrada para soar quente e sem chiado metálico)
+    let prev = 0;
+    for (let i = 0; i < period; i++) {
+      const white = Math.random() * 2 - 1;
+      prev = prev * 0.58 + white * 0.42;
+      data[i] = prev * 0.9;
+    }
+
+    // Loop de ressonância e amortecimento natural da corda
+    const decay = freq < 180 ? 0.9965 : 0.9938;
+    for (let i = period; i < length; i++) {
+      data[i] = decay * 0.5 * (data[i - period] + data[i - period - 1]);
+    }
+
+    // Fade-out suave nos últimos 80ms para zero estalo
+    const fadeSamples = Math.min(length, Math.floor(sr * 0.08));
+    for (let i = 0; i < fadeSamples; i++) {
+      data[length - 1 - i] *= (i / fadeSamples);
+    }
+
+    luteBufferCache.set(key, buffer);
+    return buffer;
+  }
+
+  function playLutePluck(freq, vol, delaySec, durationSec) {
+    if (!ctx || !masterGain || !freq || !enabled || document.hidden) return;
+    const buf = getAcousticLuteBuffer(freq, durationSec || 1.7);
+    if (!buf) return;
+    const startAt = ctx.currentTime + (delaySec || 0);
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      // Ressonância quente do corpo de madeira do alaúde (~320Hz) + corte suave de agudos
+      const bodyEq = ctx.createBiquadFilter();
+      bodyEq.type = 'peaking';
+      bodyEq.frequency.setValueAtTime(320, startAt);
+      bodyEq.Q.setValueAtTime(1.1, startAt);
+      bodyEq.gain.setValueAtTime(4.5, startAt);
+
+      const warmth = ctx.createBiquadFilter();
+      warmth.type = 'lowpass';
+      warmth.frequency.setValueAtTime(2400, startAt);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(vol || 0.24, startAt);
+
+      src.connect(bodyEq);
+      bodyEq.connect(warmth);
+      warmth.connect(gain);
+      gain.connect(masterGain);
+      src.start(startAt);
+    } catch (e) { /* noop */ }
+  }
+
+  function playLuteChordStrum(notes, vol) {
+    if (!Array.isArray(notes)) return;
+    notes.forEach((f, idx) => {
+      // Dedilhado rápido (38ms entre cordas) imitando a mão do bardo deslizando nas cordas!
+      playLutePluck(f, (vol || 0.16) * (idx === 0 ? 1.05 : 0.88), idx * 0.038, 1.9);
+    });
+  }
 
   function loadPrefs() {
     try {
@@ -266,6 +364,10 @@
 
   function playNote(freq, durationSec, instType, vol) {
     if (!ctx || !masterGain || !freq || !enabled || document.hidden) return;
+    if (instType === 'lute') {
+      playLutePluck(freq, (vol || 0.14) * 2.1, 0, Math.max(1.3, durationSec * 2.4));
+      return;
+    }
     const now = ctx.currentTime;
     try {
       const osc = ctx.createOscillator();
@@ -367,8 +469,19 @@
       const bNote = theme.bass[stepIdx % theme.bass.length];
       const dur = (theme.stepMs / 1000) * 1.15;
 
-      if (mNote) playNote(mNote, dur, theme.inst, currentMood === 'bard_ballad' ? 0.16 : 0.11);
-      if (bNote) playNote(bNote, dur * 1.25, 'bass', currentMood === 'bard_ballad' ? 0.12 : 0.09);
+      if (theme.chords && theme.chords.length && stepIdx % 4 === 0) {
+        const chordIdx = Math.floor(stepIdx / 4) % theme.chords.length;
+        playLuteChordStrum(theme.chords[chordIdx], 0.20);
+      }
+
+      if (mNote) playNote(mNote, dur, theme.inst, currentMood === 'bard_ballad' ? 0.15 : 0.11);
+      if (bNote) {
+        if (theme.inst === 'lute') {
+          playLutePluck(bNote, currentMood === 'bard_ballad' ? 0.22 : 0.16, 0, 1.8);
+        } else {
+          playNote(bNote, dur * 1.25, 'bass', 0.09);
+        }
+      }
 
       if (theme.drums === 'battle') {
         if (stepIdx % 4 === 0) playDrum(true);
