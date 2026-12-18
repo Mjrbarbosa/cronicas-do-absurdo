@@ -65,81 +65,103 @@
     // Todo início de jornada começa cravado no Centro-Sul, entrando rumo ao Norte
     const startX = Math.floor(size / 2);
     const startY = size - 1;
+    const hasRouteStages = Array.isArray(theme.routeStages) && theme.routeStages.length > 0;
+    const minNeededDist = hasRouteStages ? theme.routeStages.length : 1;
 
-    // DFS iterativo (suporta 25x25 = 625 células sem risco de estouro de pilha)
-    const visitedGen = new Set([`${startX},${startY}`]);
-    const stack = [{ x: startX, y: startY }];
-
-    // Garante abertura inicial para o Norte a partir da Entrada Sul
-    if (size > 1) {
-      grid[startY][startX].exits.N = true;
-      grid[startY - 1][startX].exits.S = true;
-      visitedGen.add(`${startX},${startY - 1}`);
-      stack.push({ x: startX, y: startY - 1 });
-    }
-
-    while (stack.length > 0) {
-      const cur = stack[stack.length - 1];
-      const neighbors = [];
-
-      for (const d of shuffle(DIRS)) {
-        const nx = cur.x + d.dx;
-        const ny = cur.y + d.dy;
-        if (inBounds(nx, ny, size) && !visitedGen.has(`${nx},${ny}`)) {
-          neighbors.push({ d, nx, ny });
+    function buildDfsTree() {
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          grid[y][x].exits = { N: false, S: false, L: false, O: false };
+          grid[y][x].distanceFromStart = 0;
         }
       }
+      const visitedGen = new Set([`${startX},${startY}`]);
+      const stack = [{ x: startX, y: startY }];
 
-      if (neighbors.length > 0) {
-        const chosen = neighbors[0];
-        grid[cur.y][cur.x].exits[chosen.d.key] = true;
-        grid[chosen.ny][chosen.nx].exits[chosen.d.opp] = true;
-        visitedGen.add(`${chosen.nx},${chosen.ny}`);
-        stack.push({ x: chosen.nx, y: chosen.ny });
-      } else {
-        stack.pop();
+      // Garante abertura inicial para o Norte a partir da Entrada Sul
+      if (size > 1) {
+        grid[startY][startX].exits.N = true;
+        grid[startY - 1][startX].exits.S = true;
+        visitedGen.add(`${startX},${startY - 1}`);
+        stack.push({ x: startX, y: startY - 1 });
       }
-    }
 
-    // Adiciona ciclos proporcionais ao tamanho do mapa para rotas alternativas e backtracking
-    let extraLoops = Math.round(size * size * 0.34);
-    let maxAttempts = extraLoops * 5;
-    while (extraLoops > 0 && maxAttempts > 0) {
-      maxAttempts--;
-      const rx = Math.floor(Math.random() * size);
-      const ry = Math.floor(Math.random() * size);
-      const d = DIRS[Math.floor(Math.random() * DIRS.length)];
-      const nx = rx + d.dx;
-      const ny = ry + d.dy;
-      if (inBounds(nx, ny, size) && !grid[ry][rx].exits[d.key]) {
-        grid[ry][rx].exits[d.key] = true;
-        grid[ny][nx].exits[d.opp] = true;
-        extraLoops--;
-      }
-    }
+      while (stack.length > 0) {
+        const cur = stack[stack.length - 1];
+        const neighbors = [];
 
-    // BFS para calcular distâncias reais a partir da entrada e posicionar o Chefe Final
-    const queue = [{ x: startX, y: startY, dist: 0 }];
-    const seenBfs = new Set([`${startX},${startY}`]);
-    let farthest = { x: startX, y: startY, dist: 0 };
-
-    while (queue.length > 0) {
-      const cur = queue.shift();
-      grid[cur.y][cur.x].distanceFromStart = cur.dist;
-      if (cur.dist > farthest.dist) {
-        farthest = cur;
-      }
-      for (const d of DIRS) {
-        if (grid[cur.y][cur.x].exits[d.key]) {
+        for (const d of shuffle(DIRS)) {
           const nx = cur.x + d.dx;
           const ny = cur.y + d.dy;
-          const key = `${nx},${ny}`;
-          if (!seenBfs.has(key)) {
-            seenBfs.add(key);
-            queue.push({ x: nx, y: ny, dist: cur.dist + 1 });
+          if (inBounds(nx, ny, size) && !visitedGen.has(`${nx},${ny}`)) {
+            neighbors.push({ d, nx, ny });
+          }
+        }
+
+        if (neighbors.length > 0) {
+          const chosen = neighbors[0];
+          grid[cur.y][cur.x].exits[chosen.d.key] = true;
+          grid[chosen.ny][chosen.nx].exits[chosen.d.opp] = true;
+          visitedGen.add(`${chosen.nx},${chosen.ny}`);
+          stack.push({ x: chosen.nx, y: chosen.ny });
+        } else {
+          stack.pop();
+        }
+      }
+    }
+
+    function computeBfsDistances() {
+      const queue = [{ x: startX, y: startY, dist: 0 }];
+      const seenBfs = new Set([`${startX},${startY}`]);
+      let far = { x: startX, y: startY, dist: 0 };
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        grid[cur.y][cur.x].distanceFromStart = cur.dist;
+        if (cur.dist > far.dist) {
+          far = cur;
+        }
+        for (const d of DIRS) {
+          if (grid[cur.y][cur.x].exits[d.key]) {
+            const nx = cur.x + d.dx;
+            const ny = cur.y + d.dy;
+            const key = `${nx},${ny}`;
+            if (!seenBfs.has(key)) {
+              seenBfs.add(key);
+              queue.push({ x: nx, y: ny, dist: cur.dist + 1 });
+            }
           }
         }
       }
+      return far;
+    }
+
+    // Garante que rotas sequenciais (ex: Estrada -> Floresta -> Cais -> Navio -> Ilha) tenham distância suficiente sem pular etapas!
+    let farthest = { x: startX, y: startY, dist: 0 };
+    for (let attempt = 0; attempt < 15; attempt++) {
+      buildDfsTree();
+      farthest = computeBfsDistances();
+      if (farthest.dist >= minNeededDist) break;
+    }
+
+    if (!hasRouteStages) {
+      // Sem etapas sequenciais: adiciona ciclos livres proporcionais ao tamanho do mapa
+      let extraLoops = Math.round(size * size * 0.34);
+      let maxAttempts = extraLoops * 5;
+      while (extraLoops > 0 && maxAttempts > 0) {
+        maxAttempts--;
+        const rx = Math.floor(Math.random() * size);
+        const ry = Math.floor(Math.random() * size);
+        const d = DIRS[Math.floor(Math.random() * DIRS.length)];
+        const nx = rx + d.dx;
+        const ny = ry + d.dy;
+        if (inBounds(nx, ny, size) && !grid[ry][rx].exits[d.key]) {
+          grid[ry][rx].exits[d.key] = true;
+          grid[ny][nx].exits[d.opp] = true;
+          extraLoops--;
+        }
+      }
+      farthest = computeBfsDistances();
     }
 
     // Distribui tipos de salas proporcionalmente para qualquer tamanho (25 até 625 salas)
@@ -166,7 +188,7 @@
     });
 
     // Se o tema possui etapas narrativas sequenciais (ex: Estrada -> Floresta -> Cais -> Navio -> Ilha -> Retorno Calmo)
-    if (Array.isArray(theme.routeStages) && theme.routeStages.length > 0 && farthest.dist > 0) {
+    if (hasRouteStages && farthest.dist > 0) {
       const stages = theme.routeStages;
       const maxDist = Math.max(1, farthest.dist);
       for (let y = 0; y < size; y++) {
@@ -177,6 +199,7 @@
           const stageIdx = Math.min(stages.length - 1, Math.floor(ratio * stages.length));
           const stg = stages[stageIdx];
           if (stg) {
+            cell.stageIdx = stageIdx;
             cell.roomTitle = stg.title;
             cell.roomFlavor = stg.flavor;
             cell.stageBiome = stg.biome || theme.biome;
@@ -186,6 +209,29 @@
               cell.type = ((x + y) % 2 === 0) ? 'story' : 'shrine';
             }
           }
+        }
+      }
+      grid[startY][startX].stageIdx = 0;
+      grid[farthest.y][farthest.x].stageIdx = stages.length - 1;
+
+      // Adiciona ciclos APENAS entre salas da MESMA etapa/bioma (nunca conecta Navio direto à Floresta ou Estrada!)
+      let stageLoops = Math.round(size * size * 0.25);
+      let loopTries = stageLoops * 6;
+      while (stageLoops > 0 && loopTries > 0) {
+        loopTries--;
+        const rx = Math.floor(Math.random() * size);
+        const ry = Math.floor(Math.random() * size);
+        const d = DIRS[Math.floor(Math.random() * DIRS.length)];
+        const nx = rx + d.dx;
+        const ny = ry + d.dy;
+        if (
+          inBounds(nx, ny, size) &&
+          !grid[ry][rx].exits[d.key] &&
+          grid[ry][rx].stageIdx === grid[ny][nx].stageIdx
+        ) {
+          grid[ry][rx].exits[d.key] = true;
+          grid[ny][nx].exits[d.opp] = true;
+          stageLoops--;
         }
       }
     }
