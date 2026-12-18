@@ -195,45 +195,34 @@
 
   function populateNarratorVoices() {
     if (!els.selectNarratorVoice) return;
-    const ptVoices = getSortedPortugueseVoices();
+    const studioVoices = [
+      { id: 'masculino', label: '🎙 Mestre de RPG (Masculino Grave — Estúdio)' },
+      { id: 'feminino',  label: '🎙 Cronista Misteriosa (Feminina — Estúdio)' }
+    ];
     els.selectNarratorVoice.innerHTML = '';
-
-    if (!ptVoices.length) {
+    studioVoices.forEach(v => {
       const opt = document.createElement('option');
-      opt.value = '';
-      opt.textContent = 'Voz padrão do navegador (pt-BR)';
+      opt.value = v.id;
+      opt.textContent = v.label;
       els.selectNarratorVoice.appendChild(opt);
-      return;
-    }
-
-    ptVoices.forEach((v, idx) => {
-      const opt = document.createElement('option');
-      opt.value = v.name;
-      const isNeural = /natural|neural|online|google/i.test(v.name);
-      opt.textContent = `${isNeural ? '★ ' : ''}${v.name.replace(/Microsoft |Google /gi, '')}`;
-      els.selectNarratorVoice.appendChild(opt);
-      if (idx === 0 && !narratorVoiceName) {
-        narratorVoiceName = v.name;
-      }
     });
-
-    if (narratorVoiceName && ptVoices.some(v => v.name === narratorVoiceName)) {
-      els.selectNarratorVoice.value = narratorVoiceName;
-    } else if (ptVoices[0]) {
-      narratorVoiceName = ptVoices[0].name;
-      els.selectNarratorVoice.value = narratorVoiceName;
-    }
+    const current = (global.NarratorEngine && global.NarratorEngine.getVoice()) || 'masculino';
+    narratorVoiceName = current;
+    els.selectNarratorVoice.value = current;
   }
 
   function updateNarratorButton() {
     if (els.btnToggleNarrator) {
-      els.btnToggleNarrator.textContent = narratorEnabled ? '🔊 Narrador Automático: LIGADO' : '🔇 Narrador Automático: DESLIGADO';
+      els.btnToggleNarrator.textContent = narratorEnabled ? '🔊 Narrador de Estúdio: LIGADO' : '🔇 Narrador de Estúdio: DESLIGADO';
     }
   }
 
   function openSettingsModal() {
     populateNarratorVoices();
     updateNarratorButton();
+    if (els.selectNarratorRate && global.NarratorEngine) {
+      els.selectNarratorRate.value = String(global.NarratorEngine.getRate());
+    }
     if (els.settingsModal) els.settingsModal.classList.remove('hidden');
   }
 
@@ -244,11 +233,14 @@
   function stopNarration() {
     narratorRunToken += 1;
     activeUtterance = null;
-    if (global.MusicEngine) global.MusicEngine.setDucked(false);
     if (narratorPauseTimer) {
       clearTimeout(narratorPauseTimer);
       narratorPauseTimer = null;
     }
+    if (global.NarratorEngine) {
+      global.NarratorEngine.stop();
+    }
+    if (global.MusicEngine) global.MusicEngine.setDucked(false);
     try {
       if (window.speechSynthesis) window.speechSynthesis.cancel();
     } catch (e) { /* noop */ }
@@ -336,13 +328,26 @@
   }
 
   function narrateCurrentScene(force) {
-    const sc = global.GameEngine.state.currentScene;
-    if (!sc) return;
-    const textToRead = `${sc.title}\n\n${sc.narrative || ''}`;
-    const sig = `${sc.title}|${(sc.narrative || '').slice(0, 120)}`;
+    const st = global.GameEngine && global.GameEngine.state;
+    const sc = st && st.currentScene;
+    if (!sc || !global.NarratorEngine) return;
+
+    const sig = `${st.mode}|${sc.title}|${(sc.badge || '')}|${(sc.narrative || '').slice(0, 80)}`;
     if (!force && (!narratorEnabled || sig === lastNarratedSignature)) return;
+
+    let cueId = global.NarratorEngine.detectCueForState(st);
+    if (!cueId && force) {
+      // Se o jogador clicou manualmente em "Ouvir", toca o tema do capítulo atual ou a Vila
+      if (st.theme && global.NarratorEngine.VALID_CUES.has(st.theme.id)) {
+        cueId = st.theme.id;
+      } else {
+        cueId = 'village_hub';
+      }
+    }
+    if (!cueId) return;
+
     lastNarratedSignature = sig;
-    speakText(textToRead);
+    global.NarratorEngine.playCue(cueId, { force: Boolean(force), sceneKey: sig });
   }
 
   function playTurnChime() {
@@ -2620,7 +2625,7 @@
 
     if (els.btnReadScene) {
       els.btnReadScene.addEventListener('click', () => {
-        if (window.speechSynthesis && window.speechSynthesis.speaking) {
+        if (global.NarratorEngine && global.NarratorEngine.isPlaying()) {
           stopNarration();
         } else {
           narrateCurrentScene(true);
@@ -2634,8 +2639,8 @@
         if (!isNaN(val)) {
           narratorRate = val;
           try { localStorage.setItem(NARRATOR_RATE_KEY, String(val)); } catch (e) { /* noop */ }
-          if (window.speechSynthesis && window.speechSynthesis.speaking) {
-            narrateCurrentScene(true);
+          if (global.NarratorEngine) {
+            global.NarratorEngine.setRate(val);
           }
         }
       });
@@ -2645,7 +2650,9 @@
       els.selectNarratorVoice.addEventListener('change', () => {
         narratorVoiceName = els.selectNarratorVoice.value;
         try { localStorage.setItem(NARRATOR_VOICE_KEY, narratorVoiceName); } catch (e) { /* noop */ }
-        narrateCurrentScene(true);
+        if (global.NarratorEngine) {
+          global.NarratorEngine.previewVoice(narratorVoiceName);
+        }
       });
     }
 
@@ -2865,7 +2872,7 @@
     }
   }
 
-  const APP_VERSION = 'fb65';
+  const APP_VERSION = 'fb66';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
