@@ -1464,7 +1464,7 @@
     const cell = st.map.grid[y][x];
     const dark = global.GameEngine.isInDarkness();
     const torchLit = st.character && st.character.torchLit && st.character.torchTurns > 0;
-    const biome = (st.theme && st.theme.biome) || 'caverna';
+    const biome = (cell && cell.stageBiome) || (st.theme && st.theme.biome) || 'caverna';
 
     els.roomSketch.classList.remove('hidden');
 
@@ -1482,7 +1482,130 @@
       return;
     }
 
-    // Biomas A CÉU ABERTO (Estrada, Floresta, Pântano, Navio, Deserto) — sem paredes fechadas de dungeon!
+    // Ilustração dedicada para o Navio em Alto-Mar (casco real, tábuas, mastro, espuma — sem estradas sobre a água!)
+    if (biome === 'navio') {
+      const titleLower = String(cell.roomTitle || '').toLowerCase();
+      const isEngine = /máquina|caldeira/.test(titleLower);
+      const isInterior = /interior|porão|cabine/.test(titleLower);
+      const isProa = /proa/.test(titleLower);
+      const isCalm = Boolean(cell.noCombat);
+
+      const weather = global.GameEngine.getWeather ? global.GameEngine.getWeather() : { id: 'sol', label: '☀ Sol' };
+      const isNight = Boolean(global.GameEngine.isNightTime && global.GameEngine.isNightTime());
+      const nightTint = isNight ? `<rect width="420" height="155" fill="#070c18" opacity="0.48" />` : '';
+
+      let weatherOverlay = '';
+      if (!isInterior && !isEngine) {
+        if (weather.id === 'chuva' || weather.id === 'tempestade') {
+          const dropCount = weather.id === 'tempestade' ? 28 : 16;
+          let drops = '';
+          for (let i = 0; i < dropCount; i++) {
+            const rx = ((i * 37) % 400) + 10;
+            const ry = ((i * 53) % 130) + 8;
+            drops += `<line x1="${rx}" y1="${ry}" x2="${rx - 5}" y2="${ry + 13}" stroke="#cce6ff" stroke-width="1.3" opacity="0.55" />`;
+          }
+          const bolt = weather.id === 'tempestade'
+            ? `<polyline points="328,8 316,38 326,38 312,68" fill="none" stroke="#fff6b8" stroke-width="2.5" opacity="0.85" />`
+            : '';
+          weatherOverlay = `<g>${drops}${bolt}</g>`;
+        } else if (weather.id === 'nevoa') {
+          weatherOverlay = `<rect width="420" height="155" fill="#d9e2ec" opacity="0.18" />`;
+        } else if (!isNight && (weather.id === 'sol' || weather.id === 'calor')) {
+          weatherOverlay = `<circle cx="386" cy="30" r="13" fill="#ffe18c" opacity="0.45" />`;
+        }
+      }
+
+      // Indicadores náuticos sutis de passagem (escotilhas/setas no casco, nunca estradas sobre o mar)
+      const navN = cell.exits.N ? `<g opacity="0.92"><polygon points="210,30 203,40 217,40" fill="#ffe29a" stroke="#3b2310" stroke-width="1.2" /></g>` : '';
+      const navS = cell.exits.S ? `<g opacity="0.92"><polygon points="210,130 203,120 217,120" fill="#ffe29a" stroke="#3b2310" stroke-width="1.2" /></g>` : '';
+      const navO = cell.exits.O ? `<g opacity="0.92"><polygon points="74,80 84,73 84,87" fill="#ffe29a" stroke="#3b2310" stroke-width="1.2" /></g>` : '';
+      const navL = cell.exits.L ? `<g opacity="0.92"><polygon points="354,80 344,73 344,87" fill="#ffe29a" stroke="#3b2310" stroke-width="1.2" /></g>` : '';
+
+      // Detalhes internos conforme o setor do navio
+      let shipProps = '';
+      if (isEngine) {
+        shipProps = `
+          <circle cx="150" cy="80" r="14" fill="#594635" stroke="#c9934c" stroke-width="3" stroke-dasharray="5 3" />
+          <circle cx="272" cy="80" r="12" fill="#594635" stroke="#c9934c" stroke-width="2.5" stroke-dasharray="4 3" />
+          <rect x="192" y="54" width="36" height="10" rx="3" fill="#d96b27" opacity="0.85" />
+          <circle cx="210" cy="59" r="18" fill="#ff9436" opacity="0.22" />
+        `;
+      } else if (isInterior) {
+        shipProps = `
+          <rect x="112" y="52" width="22" height="14" rx="2" fill="#5c3a1e" stroke="#3a2210" stroke-width="1.5" />
+          <rect x="112" y="94" width="22" height="14" rx="2" fill="#5c3a1e" stroke="#3a2210" stroke-width="1.5" />
+          <circle cx="282" cy="60" r="8" fill="#6b4423" stroke="#3a2210" stroke-width="1.5" />
+          <circle cx="282" cy="100" r="8" fill="#6b4423" stroke="#3a2210" stroke-width="1.5" />
+          <circle cx="210" cy="80" r="46" fill="#ffb85c" opacity="0.14" />
+        `;
+      } else if (isProa) {
+        shipProps = `
+          <line x1="336" y1="80" x2="394" y2="80" stroke="#52351c" stroke-width="5" stroke-linecap="round" />
+          <path d="M350 64 Q374 80 350 96" fill="none" stroke="#9fd3f5" stroke-width="2.5" opacity="0.7" />
+          <circle cx="290" cy="80" r="9" fill="#4f331c" stroke="#2c1a0d" stroke-width="2" />
+        `;
+      } else {
+        // Convés Principal / Retorno Calmo: mastro central + vela estufada
+        shipProps = `
+          <ellipse cx="218" cy="80" rx="16" ry="36" fill="#f5ecd6" opacity="0.22" />
+          <line x1="210" y1="42" x2="210" y2="118" stroke="#4a2e16" stroke-width="3.5" />
+          <circle cx="210" cy="80" r="9" fill="#5c3a1e" stroke="#2e1b0d" stroke-width="2" />
+        `;
+      }
+
+      const bossRing = cell.type === 'boss' ? `<circle cx="210" cy="80" r="24" fill="rgba(143,42,42,0.3)" stroke="#c94a4a" stroke-width="2" stroke-dasharray="4 3" />` : '';
+      const seaBg = isInterior || isEngine ? '#1b1410' : (isCalm ? '#1a425e' : '#142f47');
+      const deckColor = isEngine ? '#694a2e' : (isInterior ? '#755030' : '#8f653b');
+      const seaWaves = (isInterior || isEngine)
+        ? `<rect x="0" y="0" width="420" height="155" fill="#17110d" />`
+        : `
+          <rect width="420" height="155" fill="${seaBg}" />
+          <path d="M12 28 Q42 18 72 28 T132 28" fill="none" stroke="#366c94" stroke-width="2.5" opacity="0.65" />
+          <path d="M275 24 Q308 14 340 24 T404 24" fill="none" stroke="#366c94" stroke-width="2.5" opacity="0.65" />
+          <path d="M18 134 Q54 124 90 134 T162 134" fill="none" stroke="#366c94" stroke-width="2.5" opacity="0.65" />
+          <path d="M250 136 Q286 126 322 136 T394 136" fill="none" stroke="#366c94" stroke-width="2.5" opacity="0.65" />
+          <path d="M22 72 Q46 80 22 88" fill="none" stroke="#8ec8eb" stroke-width="2" opacity="0.45" />
+        `;
+
+      const torchHaloShip = torchLit
+        ? `<circle cx="210" cy="80" r="82" fill="url(#torchGlowShip)" />`
+        : '';
+
+      const stageTag = isEngine ? '⚙ Casa das Máquinas' : (isInterior ? '🪵 Interior do Navio' : (isCalm ? '⛵ Mar Calmo' : '⛵ Alto-Mar (Navio)'));
+
+      els.roomSketch.innerHTML = `
+        <svg viewBox="0 0 420 155" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="torchGlowShip">
+              <stop offset="0%" stop-color="#ffb85c" stop-opacity="0.38" />
+              <stop offset="100%" stop-color="#ffb85c" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          ${seaWaves}
+          <!-- Casco do navio visto de cima (Popa arredondada à esquerda, Proa pontuda à direita) -->
+          <path d="M84 42 L264 42 Q324 44 358 80 Q324 116 264 118 L84 118 Q64 118 64 80 Q64 42 84 42 Z" fill="${deckColor}" stroke="#4a2d15" stroke-width="5" />
+          <!-- Tábuas longitudinais do convés -->
+          <line x1="74" y1="58" x2="322" y2="58" stroke="#5e3d20" stroke-width="1.2" opacity="0.55" />
+          <line x1="68" y1="72" x2="344" y2="72" stroke="#5e3d20" stroke-width="1.2" opacity="0.55" />
+          <line x1="68" y1="88" x2="344" y2="88" stroke="#5e3d20" stroke-width="1.2" opacity="0.55" />
+          <line x1="74" y1="102" x2="322" y2="102" stroke="#5e3d20" stroke-width="1.2" opacity="0.55" />
+          <!-- Amurada interna (borda de madeira) -->
+          <path d="M86 47 L262 47 Q316 49 348 80 Q316 111 262 113 L86 113 Q71 113 71 80 Q71 47 86 47 Z" fill="none" stroke="#b38352" stroke-width="1.2" opacity="0.45" />
+          ${shipProps}
+          ${navN}${navS}${navO}${navL}
+          ${bossRing}
+          ${nightTint}
+          ${weatherOverlay}
+          ${torchHaloShip}
+          <circle cx="210" cy="80" r="8" fill="#ffe29a" stroke="#2b1e16" stroke-width="2" />
+          <text x="16" y="20" fill="#fff7e6" font-family="Georgia, serif" font-size="11" style="text-shadow:0 1px 2px #000">${cell.roomTitle || 'Navio'}</text>
+          <text x="404" y="20" text-anchor="end" fill="#fff7e6" font-family="Georgia, serif" font-size="11">${weather.label} • ${stageTag}</text>
+        </svg>
+      `;
+      return;
+    }
+
+    // Biomas A CÉU ABERTO (Estrada, Floresta, Pântano, Deserto, Cemitério) — sem paredes fechadas de dungeon!
     const openAirPalettes = {
       estrada: { bg: '#5a6e43', path: '#c2a472', decor: '#3c5229', accent: '#f7d68b', label: '☀ Estrada Aberta' },
       floresta: { bg: '#203824', path: '#5c4b37', decor: '#142617', accent: '#a8e6bd', label: '🌿 Mata Fechada' },
@@ -2868,7 +2991,7 @@
     }
   }
 
-  const APP_VERSION = 'fb67';
+  const APP_VERSION = 'fb68';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
