@@ -1260,6 +1260,52 @@
     ],
     navio: [
       {
+        id: 'navio_pirata',
+        title: 'Navio Pirata à Vista!',
+        tag: 'Encontro Aleatório • Alto-Mar',
+        text: 'Um galeão de velas negras rasga a neblina e lança ganchos de abordagem contra a amurada! O Capitão Corsário salta sobre a balaustrada brandindo seu sabre: "Metade do ouro e das rações, ou o convés vai tingir o mar!"',
+        choices: [
+          {
+            id: 'abordar_piratas',
+            title: 'Enfrentar a abordagem pirata no convés!',
+            type: 'combat_trigger',
+            forcedMonsterId: 'capitao_pirata',
+            combatIntro: 'Você saca sua arma enquanto ganchos de ferro estalam na madeira! O Capitão Pirata avança rindo em meio à espuma do mar!',
+            desc: 'Encara o Capitão Pirata em combate direto para defender o navio e conquistar o saque.'
+          },
+          {
+            id: 'negociar_capitao',
+            title: 'Parlamentar e blefar com o Capitão Corsário',
+            type: 'skill',
+            skill: 'diplomacia',
+            dcOffset: 11,
+            desc: 'Tenta negociar passagem livre, trocar informações marítimas ou intimidar o bando.',
+            onSuccess: { text: 'Sua postura firme convence o Capitão de que o combate custaria caro demais. Ele recolhe os ganchos, oferece +30 PO por rumos seguros e revela uma brecha do Guardião dos Mares!', gold: 30, flag: 'known_weakness', xp: 175, deed: 'Negociou de igual para igual com piratas' },
+            onFail: { text: 'Os piratas gargalham do blefe e desferem um ataque rápido antes de recuar com um barril (-5 PV).', hpDelta: -5, xp: 90 }
+          },
+          {
+            id: 'manobrar_neblina',
+            title: 'Cortar os ganchos e manobrar pela neblina',
+            type: 'skill',
+            skill: 'perceber',
+            dcOffset: 10,
+            desc: 'Lê a correnteza e o vento para escapar do galeão negro sem batalha.',
+            onSuccess: { text: 'Você corta as cordas no momento exato! O navio desliza pela neblina e ainda pesca um caixote solto (+1 Poção e +1 Ração).', potions: 1, rations: 1, xp: 150 },
+            onFail: { text: 'Um disparo de canhão raspa na amurada lançando estilhaços (-5 PV), mas vocês conseguem se afastar.', hpDelta: -5, xp: 80 }
+          },
+          {
+            id: 'saquear_pirata',
+            title: 'Saltar no galeão pirata e saquear o cofre',
+            type: 'skill',
+            skill: 'furtividade',
+            dcOffset: 12,
+            desc: 'Aproveita a confusão da neblina para invadir a cabine do capitão adversário.',
+            onSuccess: { text: 'Como uma sombra, você invade a cabine inimiga e retorna com equipamento valioso, +45 PO e +1 Poção antes que cortem as amarras!', grantLoot: true, gold: 45, potions: 1, xp: 195, deed: 'Saqueou um navio pirata em alto-mar' },
+            onFail: { text: 'Um vigia o acerta de raspão enquanto você salta de volta ao seu convés (-6 PV)!', hpDelta: -6, xp: 90 }
+          }
+        ]
+      },
+      {
         id: 'tempestade_conves',
         title: 'Tempestade Súbita no Convés',
         tag: 'Alto-Mar',

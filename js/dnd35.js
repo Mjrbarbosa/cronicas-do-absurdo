@@ -291,6 +291,7 @@
     { id: 'hobgoblin', name: 'Soldado Hobgoblin', cr: 2, hp: 19, ac: 16, atk: 4, dmgDie: 8, dmgBonus: 2, xp: 520, type: 'humanoide', biomes: ['forte', 'estrada'], desc: 'Disciplinado e encouraçado em malha escura, marcha com escudo e espada longa.' },
     { id: 'homem_lagarto', name: 'Guerreiro Homem-Lagarto', cr: 2, hp: 21, ac: 15, atk: 4, dmgDie: 6, dmgBonus: 2, xp: 530, type: 'humanoide', biomes: ['pantano', 'navio'], desc: 'Escamas esverdeadas e lança de osso, mortal em águas turvas e lamaçais.' },
     { id: 'sahuagin', name: 'Incursor Sahuagin', cr: 2, hp: 20, ac: 15, atk: 5, dmgDie: 6, dmgBonus: 2, xp: 540, type: 'marinho', biomes: ['navio', 'pantano'], desc: 'Demônio marinho de barbatanas serrilhadas e tridente de coral afiado.' },
+    { id: 'corsario_pirata', name: 'Corsário Pirata', cr: 2, hp: 19, ac: 15, atk: 4, dmgDie: 6, dmgBonus: 2, xp: 520, type: 'humanoide', biomes: ['navio'], desc: 'Marujo saqueador de sabre curvo e bandoleira que salta de cordas sobre o convés.' },
 
     // ==================== ND 3 ====================
     { id: 'bugbear', name: 'Emboscador Bugbear', cr: 3, hp: 25, ac: 16, atk: 6, dmgDie: 8, dmgBonus: 3, xp: 800, type: 'humanoide', biomes: ['caverna', 'floresta', 'forte'], desc: 'Apesar do porte gigantesco, move-se em silêncio absoluto antes do golpe.' },
@@ -314,6 +315,7 @@
     { id: 'basilisco', name: 'Basilisco Petrificador', cr: 5, hp: 43, ac: 16, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1750, type: 'monstro', biomes: ['caverna', 'deserto', 'pantano'], desc: 'Réptil de oito patas cujo olhar verde-pálido ameaça transformar carne em pedra.' },
     { id: 'elemental_fogo', name: 'Elemental do Fogo', cr: 5, hp: 40, ac: 17, atk: 9, dmgDie: 8, dmgBonus: 4, xp: 1780, type: 'elemental', biomes: ['torre', 'deserto', 'caverna'], desc: 'Coluna viva de chamas crepitantes invocada de planos incandescentes.' },
     { id: 'aparicao', name: 'Aparição (Wraith)', cr: 5, hp: 39, ac: 17, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1820, type: 'morto-vivo', biomes: ['cemiterio', 'torre', 'navio'], desc: 'Espectro encapuzado de olhos rubros cujo toque gela a alma.' },
+    { id: 'capitao_pirata', name: 'Capitão Pirata', cr: 5, hp: 42, ac: 17, atk: 8, dmgDie: 8, dmgBonus: 4, xp: 1850, type: 'humanoide', biomes: ['navio'], desc: 'Líder corsário de casaco surrado, sabre afiado e olhar impiedoso no comando do galeão negro.' },
 
     // ==================== ND 6 ====================
     { id: 'cavaleiro_morte', name: 'Cavaleiro da Cinza', cr: 6, hp: 50, ac: 19, atk: 11, dmgDie: 10, dmgBonus: 5, xp: 2400, type: 'morto-vivo', biomes: ['cemiterio', 'forte', 'torre'], desc: 'Armadura negra vazia por dentro, onde ardem brasas de juramentos quebrados.' },
@@ -802,7 +804,7 @@
     return monster;
   }
 
-  function pickMonsterForLevel(level, isBoss, biome) {
+  function pickMonsterForLevel(level, isBoss, biome, forcedMonsterId) {
     let targetCr;
     let isPack = false;
     if (level === 0) {
@@ -810,7 +812,7 @@
     } else if (isBoss) {
       // Guardião (Chefe) aparece 1 nível acima como desafio final do andar
       targetCr = level + 1;
-    } else if (level >= 3 && Math.random() < 0.35) {
+    } else if (!forcedMonsterId && level >= 3 && Math.random() < 0.35) {
       // Encontro de Dupla: 2 monstros de ND menor (level - 2) em vez de 1 monstro de ND maior!
       isPack = true;
       targetCr = Math.max(1, level - 2);
@@ -821,27 +823,33 @@
 
     const cappedCr = Math.min(20, targetCr);
 
-    // Ecologia estrita por bioma: SEMPRE sorteia apenas criaturas nativas da região atual!
-    let pool = MONSTERS;
-    if (biome) {
-      const biomeNatives = MONSTERS.filter(m => Array.isArray(m.biomes) && m.biomes.includes(biome));
-      if (biomeNatives.length) {
-        pool = biomeNatives;
+    let base;
+    if (forcedMonsterId) {
+      base = MONSTERS.find(m => m.id === forcedMonsterId);
+    }
+    if (!base) {
+      // Ecologia estrita por bioma: SEMPRE sorteia apenas criaturas nativas da região atual!
+      let pool = MONSTERS;
+      if (biome) {
+        const biomeNatives = MONSTERS.filter(m => Array.isArray(m.biomes) && m.biomes.includes(biome));
+        if (biomeNatives.length) {
+          pool = biomeNatives;
+        }
       }
-    }
 
-    // Dentro do bioma, escolhe criaturas do ND exato ou, se não houver, as de ND mais próximo
-    let candidates = pool.filter(m => m.cr === cappedCr);
-    if (!candidates.length) {
-      let minDist = Infinity;
-      pool.forEach(m => {
-        const d = Math.abs(m.cr - cappedCr);
-        if (d < minDist) minDist = d;
-      });
-      candidates = pool.filter(m => Math.abs(m.cr - cappedCr) <= minDist + 1);
-    }
+      // Dentro do bioma, escolhe criaturas do ND exato ou, se não houver, as de ND mais próximo
+      let candidates = pool.filter(m => m.cr === cappedCr);
+      if (!candidates.length) {
+        let minDist = Infinity;
+        pool.forEach(m => {
+          const d = Math.abs(m.cr - cappedCr);
+          if (d < minDist) minDist = d;
+        });
+        candidates = pool.filter(m => Math.abs(m.cr - cappedCr) <= minDist + 1);
+      }
 
-    const base = candidates[Math.floor(Math.random() * candidates.length)] || pool[0] || MONSTERS[0];
+      base = candidates[Math.floor(Math.random() * candidates.length)] || pool[0] || MONSTERS[0];
+    }
     const monster = Object.assign({}, base);
 
     // Ajusta os atributos da criatura nativa do bioma exatamente para o targetCr da cena

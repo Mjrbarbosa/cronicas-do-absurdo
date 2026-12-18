@@ -1225,6 +1225,8 @@
     hobgoblin: 'assets/monsters/orc.jpg',
     homem_lagarto: 'assets/monsters/sahuagin.jpg',
     sahuagin: 'assets/monsters/sahuagin.jpg',
+    corsario_pirata: 'assets/monsters/ladrao_ferido.jpg',
+    capitao_pirata: 'assets/monsters/cavaleiro_morte.jpg',
     ghoul: 'assets/monsters/ghoul.jpg',
     lobo_atroz: 'assets/monsters/lobo_atroz.jpg',
     gnoll: 'assets/monsters/gnoll.jpg',
@@ -2857,7 +2859,7 @@
     }
   }
 
-  const APP_VERSION = 'fb60';
+  const APP_VERSION = 'fb61';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

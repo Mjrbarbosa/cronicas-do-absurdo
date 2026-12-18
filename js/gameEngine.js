@@ -1285,8 +1285,8 @@
       return;
     }
 
-    // Pequena chance (15%) de encontro errante ao vagar demais em salas comuns já limpas
-    if (cell.type !== 'start' && cell.type !== 'shrine' && cell.visitCount >= 3 && Math.random() < 0.15) {
+    // Pequena chance (15%) de encontro errante ao vagar demais em salas comuns já limpas (exceto trechos calmos sem combate)
+    if (cell.type !== 'start' && cell.type !== 'shrine' && !cell.noCombat && cell.visitCount >= 3 && Math.random() < 0.15) {
       addLog('Um patrulheiro errante surgiu nos corredores já percorridos!', 'danger');
       startCombatEncounter(cell, false, 'Enquanto você refazia seus passos, passos pesados ecoaram atrás de você — um inimigo errante bloqueou a passagem!');
       return;
@@ -1311,6 +1311,19 @@
       state.character.stats.roomsExplored += 1;
     }
     addLog(`Explorou ao ${dirLabel}: ${cell.roomTitle} (${cell.x + 1},${cell.y + 1}).`, 'info');
+
+    const activeBiome = (cell && cell.stageBiome) || (state.theme && state.theme.biome);
+
+    // Encontro Aleatório de Navio Pirata durante a travessia marítima (exceto no Mar Calmo sem batalha ou sala do Chefe)
+    if (activeBiome === 'navio' && !cell.noCombat && cell.type !== 'boss' && cell.type !== 'start' && !state.usedEventIds.has('navio_pirata') && Math.random() < 0.28) {
+      const pirateEv = ((global.StoryData.BIOME_EVENTS && global.StoryData.BIOME_EVENTS.navio) || []).find(e => e.id === 'navio_pirata');
+      if (pirateEv) {
+        state.usedEventIds.add('navio_pirata');
+        addLog('☠ Alerta no horizonte: um Navio Pirata se aproxima na neblina!', 'danger');
+        presentEventScene(cell, pirateEv, pirateEv.tag || 'Encontro Aleatório • Alto-Mar', 'danger');
+        return;
+      }
+    }
 
     if (cell.type === 'boss') {
       const wovenBoss = weaveStoryMemory('boss');
@@ -1347,11 +1360,11 @@
       return;
     }
 
-    // Sala de História (prioriza eventos específicos do bioma atual!)
-    const biomePool = (state.theme && state.theme.biome && global.StoryData.BIOME_EVENTS && global.StoryData.BIOME_EVENTS[state.theme.biome]) || [];
-    const availBiome = biomePool.filter(ev => !state.usedEventIds.has(ev.id));
+    // Sala de História (prioriza eventos específicos do bioma/etapa atual!)
+    const biomePool = (activeBiome && global.StoryData.BIOME_EVENTS && global.StoryData.BIOME_EVENTS[activeBiome]) || [];
+    const availBiome = biomePool.filter(ev => !state.usedEventIds.has(ev.id) && !(cell.noCombat && ev.id === 'navio_pirata'));
     let ev;
-    if (availBiome.length && Math.random() < 0.6) {
+    if (availBiome.length && Math.random() < 0.65) {
       ev = global.StoryData.pickRandom(availBiome);
     } else {
       const available = global.StoryData.STORY_EVENTS.filter(item => !state.usedEventIds.has(item.id));
@@ -1498,7 +1511,12 @@
     const derived = global.DnD35.getDerivedStats(char);
 
     if (choice.type === 'combat_trigger') {
-      startCombatEncounter(cell, false, 'Você aproveita o elemento surpresa e parte para o ataque!');
+      startCombatEncounter(
+        cell,
+        false,
+        choice.combatIntro || 'Você aproveita o elemento surpresa e parte para o ataque!',
+        choice.forcedMonsterId || null
+      );
       return;
     }
 
@@ -1776,9 +1794,9 @@
     refreshCombatScene();
   }
 
-  function startCombatEncounter(cell, isBoss, introText) {
+  function startCombatEncounter(cell, isBoss, introText, forcedMonsterId) {
     const curBiome = (cell && cell.stageBiome) || (state.theme && state.theme.biome) || null;
-    const picked = global.DnD35.pickMonsterForLevel(state.character.level, isBoss, curBiome);
+    const picked = global.DnD35.pickMonsterForLevel(state.character.level, isBoss, curBiome, forcedMonsterId);
     const mpActive = global.Multiplayer && global.Multiplayer.state.active;
     const aliveParty = mpActive ? global.Multiplayer.getAliveOnlineParty() : [];
     const partySize = aliveParty.length || 1;
