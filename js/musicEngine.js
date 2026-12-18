@@ -214,8 +214,9 @@
 
   function updateMasterGain(fadeSec) {
     if (!ctx || !masterGain) return;
+    const duckFactor = currentMood === 'bard_ballad' ? 0.72 : 0.32;
     const target = enabled && !document.hidden
-      ? Math.max(0.0001, volume * (ducked ? 0.32 : 1.0))
+      ? Math.max(0.0001, volume * (ducked ? duckFactor : 1.0))
       : 0.0001;
     try {
       const now = ctx.currentTime;
@@ -366,8 +367,8 @@
       const bNote = theme.bass[stepIdx % theme.bass.length];
       const dur = (theme.stepMs / 1000) * 1.15;
 
-      if (mNote) playNote(mNote, dur, theme.inst, 0.11);
-      if (bNote) playNote(bNote, dur * 1.25, 'bass', 0.09);
+      if (mNote) playNote(mNote, dur, theme.inst, currentMood === 'bard_ballad' ? 0.16 : 0.11);
+      if (bNote) playNote(bNote, dur * 1.25, 'bass', currentMood === 'bard_ballad' ? 0.12 : 0.09);
 
       if (theme.drums === 'battle') {
         if (stepIdx % 4 === 0) playDrum(true);
@@ -384,7 +385,7 @@
 
   function mapStateToMood(gameState) {
     if (!gameState) return 'vila';
-    if (gameState.mode === 'death') {
+    if (gameState.mode === 'death' || gameState.mode === 'victory') {
       return 'bard_ballad';
     }
     const cards = (gameState.currentScene && Array.isArray(gameState.currentScene.cards)) ? gameState.currentScene.cards : [];

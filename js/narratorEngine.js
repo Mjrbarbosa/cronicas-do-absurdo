@@ -173,6 +173,9 @@
       if (char && !char.classId) return 'death_level0_novice';
       return 'death_battle_standard';
     }
+    if (state.mode === 'victory') {
+      return 'chapter_victory_ballad';
+    }
     const cards = Array.isArray(state.currentScene.cards) ? state.currentScene.cards : [];
     if (cards.some(c => c.action && c.action.type === 'return_to_village_after_victory')) {
       return 'chapter_victory_ballad';

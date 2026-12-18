@@ -2557,6 +2557,7 @@
         badge: isMainChapter ? `Capítulo ${state.theme.chapter} Concluído!` : 'Expedição Concluída!',
         badgeType: 'lineage',
         title: `Vitória em ${state.theme.title}`,
+        narrationId: 'chapter_victory_ballad',
         narrative: `O guardião ${m.name} cai derrotado! A paz retorna a ${state.theme.title}.\n\nConquista da relíquia de linhagem: **${relic.name}** (${relic.desc}), além de ${rewardSummary}.${lvlMsg ? '\n\n★ ' + lvlMsg : ''}${eraCompletedNote}\n\nQual será o próximo passo da sua jornada?`,
         hint: 'Retorne à Vila de Pedralva para descansar, cumprir atividades e destravar o próximo bioma da história linear!',
         locked: true,
