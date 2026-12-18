@@ -2053,12 +2053,13 @@
       char.preparedSpells.splice(idx, 1);
 
       if (spellId === 'misseis_magicos') {
-        const missiles = Math.min(5, Math.max(1, char.level));
+        const missiles = Math.min(5, Math.max(2, char.level + 1));
         let rolledSum = 0;
         for (let i = 0; i < missiles; i++) rolledSum += global.DnD35.rollDie(4);
-        const totalDmg = rolledSum + missiles;
+        const intBonus = Math.max(0, derived.mods.int);
+        const totalDmg = rolledSum + missiles + intBonus;
         m.hp -= totalDmg;
-        logDirectDamageRoll({ label: 'Mísseis Mágicos', count: missiles, die: 4, rolled: rolledSum, bonus: missiles, total: totalDmg });
+        logDirectDamageRoll({ label: 'Mísseis Mágicos', count: missiles, die: 4, rolled: rolledSum, bonus: missiles + intBonus, total: totalDmg });
         addLog(`✨ Mísseis Mágicos (${missiles}x): ${totalDmg} de dano arcano automático!`, 'combat');
         lines.push(`Você conjura ${missiles} Mísseis Mágicos que atingem ${m.name} sem erro, causando ${totalDmg} de dano!`);
       } else if (spellId === 'armadura_arcana') {
@@ -2070,9 +2071,11 @@
         logRoll(roll);
         if (roll.success) {
           const dice = Math.min(5, Math.max(1, char.level));
-          const dmg = global.DnD35.rollDice(dice, 6).total;
+          const intBonus = Math.max(0, derived.mods.int);
+          const rawShock = global.DnD35.rollDice(dice, 6).total;
+          const dmg = rawShock + intBonus;
           m.hp -= dmg;
-          attachDamageRoll({ label: 'Dano Elétrico', count: dice, die: 6, rolled: dmg, bonus: 0, total: dmg, isCrit: false });
+          attachDamageRoll({ label: 'Dano Elétrico', count: dice, die: 6, rolled: rawShock, bonus: intBonus, total: dmg, isCrit: false });
           lines.push(`TOQUE CHOCANTE! Raios azuis atravessam ${m.name} causando ${dmg} de dano elétrico!`);
         } else {
           lines.push(`A descarga elétrica se dissipa no ar (${roll.total} vs CA ${m.ac}).`);
@@ -2161,14 +2164,15 @@
           lines.push(`Você tenta improvisar um golpe, mas ${m.name} se esquiva (${roll.total} vs CA ${m.ac}).`);
         }
       } else if (cls.id === 'mago') {
-        const missiles = Math.min(5, Math.max(1, char.level));
+        const missiles = Math.min(5, Math.max(2, char.level + 1));
         let rolledSum = 0;
         for (let i = 0; i < missiles; i++) {
           rolledSum += global.DnD35.rollDie(4);
         }
-        const totalDmg = rolledSum + missiles;
+        const intBonus = Math.max(0, derived.mods.int);
+        const totalDmg = rolledSum + missiles + intBonus;
         m.hp -= totalDmg;
-        logDirectDamageRoll({ label: 'Mísseis Mágicos', count: missiles, die: 4, rolled: rolledSum, bonus: missiles, total: totalDmg });
+        logDirectDamageRoll({ label: 'Mísseis Mágicos', count: missiles, die: 4, rolled: rolledSum, bonus: missiles + intBonus, total: totalDmg });
         addLog(`Mísseis Mágicos (${missiles}x): ${totalDmg} de dano arcano automático!`, 'combat');
         lines.push(`Você dispara ${missiles} Mísseis Mágicos que acertam automaticamente ${m.name} causando ${totalDmg} de dano arcano!`);
       } else if (cls.id === 'clerigo') {
