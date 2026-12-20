@@ -1238,8 +1238,8 @@
     gnoll: 'assets/monsters/gnoll.jpg',
     bugbear: 'assets/monsters/bugbear.jpg',
     ogro: 'assets/monsters/ogro.jpg',
-    gigante_colinas: 'assets/monsters/ogro.jpg',
-    gigante_gelo: 'assets/monsters/ogro.jpg',
+    gigante_colinas: 'assets/monsters/gigante_colinas.jpg',
+    gigante_gelo: 'assets/monsters/gigante_gelo.jpg',
     sombra: 'assets/monsters/sombra.jpg',
     aparicao: 'assets/monsters/sombra.jpg',
     harpia: 'assets/monsters/harpia.jpg',
@@ -1260,24 +1260,24 @@
     cavaleiro_abismo: 'assets/monsters/cavaleiro_morte.jpg',
     gorgona_ferro: 'assets/monsters/golem_ferro.jpg',
     dragao_jovem: 'assets/monsters/dragao_jovem.jpg',
-    dragao_branco: 'assets/monsters/dragao_jovem.jpg',
-    dragao_azul: 'assets/monsters/dragao_jovem.jpg',
-    dragao_verde_anciao: 'assets/monsters/dragao_jovem.jpg',
-    dragao_vermelho: 'assets/monsters/dragao_jovem.jpg',
-    wyvern: 'assets/monsters/dragao_jovem.jpg',
+    dragao_branco: 'assets/monsters/dragao_branco.jpg',
+    dragao_azul: 'assets/monsters/dragao_azul.jpg',
+    dragao_verde_anciao: 'assets/monsters/dragao_verde_anciao.jpg',
+    dragao_vermelho: 'assets/monsters/dragao_vermelho.jpg',
+    wyvern: 'assets/monsters/wyvern.jpg',
     quimera: 'assets/monsters/quimera.jpg',
     hidra: 'assets/monsters/hidra.jpg',
     devorador_mentes: 'assets/monsters/devorador_mentes.jpg',
     vampiro_nobre: 'assets/monsters/vampiro_nobre.jpg',
     golem_pedra: 'assets/monsters/golem_ferro.jpg',
     golem_ferro: 'assets/monsters/golem_ferro.jpg',
-    tita_obsidiana: 'assets/monsters/golem_ferro.jpg',
+    tita_obsidiana: 'assets/monsters/tita_obsidiana.jpg',
     olho_tirano: 'assets/monsters/olho_tirano.jpg',
     ente_corrompido: 'assets/monsters/ente_corrompido.jpg',
     demonio_sombras: 'assets/monsters/sombra.jpg',
     balor_abismo: 'assets/monsters/balor_abismo.jpg',
     lich_arcano: 'assets/monsters/lich_arcano.jpg',
-    arquilich: 'assets/monsters/lich_arcano.jpg',
+    arquilich: 'assets/monsters/arquilich.jpg',
     verme_purpura: 'assets/monsters/verme_purpura.jpg',
     esfinge_guardia: 'assets/monsters/esfinge_guardia.jpg',
     kraken_jovem: 'assets/monsters/kraken_jovem.jpg',
@@ -2992,7 +2992,7 @@
     }
   }
 
-  const APP_VERSION = 'fb76';
+  const APP_VERSION = 'fb77';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
