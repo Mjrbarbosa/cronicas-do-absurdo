@@ -1225,14 +1225,14 @@
     hobgoblin: 'assets/monsters/orc.jpg',
     homem_lagarto: 'assets/monsters/sahuagin.jpg',
     sahuagin: 'assets/monsters/sahuagin.jpg',
-    corsario_pirata: 'assets/monsters/ladrao_ferido.jpg',
-    capitao_pirata: 'assets/monsters/cavaleiro_morte.jpg',
+    corsario_pirata: 'assets/monsters/corsario_pirata.jpg',
+    capitao_pirata: 'assets/monsters/capitao_pirata.jpg',
     lider_salteadores: 'assets/monsters/ladrao_ferido.jpg',
-    cacador_nevoa: 'assets/monsters/gnoll.jpg',
-    contrabandista_brejo: 'assets/monsters/ladrao_ferido.jpg',
-    saqueador_dunas: 'assets/monsters/escorpiao_gigante.jpg',
-    espectro_cortejo: 'assets/monsters/sombra.jpg',
-    cultista_eclipse: 'assets/monsters/lich_arcano.jpg',
+    cacador_nevoa: 'assets/monsters/cacador_nevoa.jpg',
+    contrabandista_brejo: 'assets/monsters/corsario_pirata.jpg',
+    saqueador_dunas: 'assets/monsters/saqueador_dunas.jpg',
+    espectro_cortejo: 'assets/monsters/espectro_cortejo.jpg',
+    cultista_eclipse: 'assets/monsters/cultista_eclipse.jpg',
     ghoul: 'assets/monsters/ghoul.jpg',
     lobo_atroz: 'assets/monsters/lobo_atroz.jpg',
     gnoll: 'assets/monsters/gnoll.jpg',
@@ -1255,7 +1255,7 @@
     troll: 'assets/monsters/troll.jpg',
     basilisco: 'assets/monsters/basilisco.jpg',
     elemental_fogo: 'assets/monsters/elemental_fogo.jpg',
-    elemental_agua: 'assets/monsters/elemental_fogo.jpg',
+    elemental_agua: 'assets/monsters/elemental_agua.jpg',
     cavaleiro_morte: 'assets/monsters/cavaleiro_morte.jpg',
     cavaleiro_abismo: 'assets/monsters/cavaleiro_morte.jpg',
     gorgona_ferro: 'assets/monsters/golem_ferro.jpg',
@@ -1267,19 +1267,19 @@
     wyvern: 'assets/monsters/dragao_jovem.jpg',
     quimera: 'assets/monsters/quimera.jpg',
     hidra: 'assets/monsters/hidra.jpg',
-    devorador_mentes: 'assets/monsters/olho_tirano.jpg',
+    devorador_mentes: 'assets/monsters/devorador_mentes.jpg',
     vampiro_nobre: 'assets/monsters/vampiro_nobre.jpg',
     golem_pedra: 'assets/monsters/golem_ferro.jpg',
     golem_ferro: 'assets/monsters/golem_ferro.jpg',
     tita_obsidiana: 'assets/monsters/golem_ferro.jpg',
     olho_tirano: 'assets/monsters/olho_tirano.jpg',
-    ente_corrompido: 'assets/monsters/troll.jpg',
+    ente_corrompido: 'assets/monsters/ente_corrompido.jpg',
     demonio_sombras: 'assets/monsters/sombra.jpg',
-    balor_abismo: 'assets/monsters/elemental_fogo.jpg',
+    balor_abismo: 'assets/monsters/balor_abismo.jpg',
     lich_arcano: 'assets/monsters/lich_arcano.jpg',
     arquilich: 'assets/monsters/lich_arcano.jpg',
-    verme_purpura: 'assets/monsters/hidra.jpg',
-    esfinge_guardia: 'assets/monsters/manticora.jpg',
+    verme_purpura: 'assets/monsters/verme_purpura.jpg',
+    esfinge_guardia: 'assets/monsters/esfinge_guardia.jpg',
     kraken_jovem: 'assets/monsters/kraken_jovem.jpg',
     tarrasque: 'assets/monsters/tarrasque.jpg'
   };
@@ -2992,7 +2992,7 @@
     }
   }
 
-  const APP_VERSION = 'fb75';
+  const APP_VERSION = 'fb76';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
