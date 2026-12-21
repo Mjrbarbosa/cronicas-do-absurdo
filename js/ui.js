@@ -33,7 +33,7 @@
       'setupScreen', 'setupModeBadge', 'setupTitle', 'setupDesc', 'heirBanner',
       'charForm', 'inputName', 'inputSurname', 'btnRandName', 'btnRandSurname',
       'relationRow', 'selectRelation', 'selectRace', 'raceCardGrid',
-      'racePreview', 'previewRaceIcon', 'previewFullName', 'previewHouseLine', 'previewLifespan',
+      'racePreview', 'previewRaceIcon', 'previewFullName', 'previewHouseLine', 'previewLifespan', 'folioWatermark',
       'btnStartAdventure', 'btnStartOrdinaryFromSetup',
       'gameLayout', 'sheetName', 'sheetSubtitle', 'sheetGen',
       'statHp', 'hpBar', 'statAc', 'statBab', 'statGold',
@@ -70,6 +70,17 @@
     gnomo: { shortTag: '+2 CON · +1 CA' }
   };
 
+  const RACE_WATERMARKS = {
+    humano: `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="52" stroke-dasharray="3 4" opacity="0.7"/><circle cx="60" cy="60" r="46" opacity="0.55"/><path d="M60 18 L86 28 V58 C86 78 73 92 60 102 C47 92 34 78 34 58 V28 Z"/><path d="M60 25 L79 32.5 V57.5 C79 73 69 84.5 60 93 C51 84.5 41 73 41 57.5 V32.5 Z" opacity="0.65"/><line x1="60" y1="22" x2="60" y2="86" stroke-width="2.1"/><path d="M51 44 H69" stroke-width="2.1"/><path d="M60 22 L56 30 H64 Z"/><path d="M24 72 C20 62 21 50 28 42" opacity="0.6"/><path d="M96 72 C100 62 99 50 92 42" opacity="0.6"/></svg>`,
+    anao: `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="60,12 100,34 100,86 60,108 20,86 20,34" opacity="0.6"/><polygon points="60,20 92,38 92,82 60,100 28,82 28,38" opacity="0.45"/><path d="M26 78 L46 44 L60 62 L74 42 L94 78 Z"/><path d="M36 78 H84 M44 86 H76" stroke-width="2"/><line x1="40" y1="36" x2="80" y2="76" stroke-width="2.1"/><line x1="80" y1="36" x2="40" y2="76" stroke-width="2.1"/><rect x="33" y="29" width="14" height="10" rx="1.5" transform="rotate(-45 40 34)"/><rect x="73" y="29" width="14" height="10" rx="1.5" transform="rotate(45 80 34)"/></svg>`,
+    elfo: `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M74 20 A40 40 0 1 0 74 100 A31 31 0 1 1 74 20 Z" opacity="0.65"/><path d="M46 18 C72 34 72 86 46 102" stroke-width="2.2"/><line x1="46" y1="18" x2="46" y2="102" stroke-width="1.2" opacity="0.75"/><line x1="28" y1="60" x2="92" y2="60" stroke-width="2"/><path d="M92 60 L82 54 M92 60 L82 66"/><path d="M32 54 L24 60 L32 66" opacity="0.7"/><path d="M60 22 C66 18 72 22 70 28 C66 28 62 26 60 22 Z" opacity="0.6"/><path d="M60 98 C66 102 72 98 70 92 C66 92 62 94 60 98 Z" opacity="0.6"/></svg>`,
+    halfling: `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="46" stroke-dasharray="2 5" opacity="0.6"/><path d="M60 16 L67 48 L100 60 L67 72 L60 104 L53 72 L20 60 L53 48 Z" opacity="0.55"/><circle cx="60" cy="45" r="11" opacity="0.75"/><circle cx="60" cy="75" r="11" opacity="0.75"/><circle cx="45" cy="60" r="11" opacity="0.75"/><circle cx="75" cy="60" r="11" opacity="0.75"/><path d="M60 86 Q60 98 68 104" opacity="0.75"/><line x1="36" y1="84" x2="84" y2="36" stroke-width="2.1"/><path d="M84 36 L75 38 L82 45 Z"/><line x1="42" y1="70" x2="50" y2="78" stroke-width="2"/></svg>`,
+    meio_orc: `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="48" opacity="0.55"/><line x1="60" y1="16" x2="60" y2="104" stroke-width="2.4"/><path d="M56 36 C38 28 24 38 22 56 C24 72 38 80 56 70 Z" stroke-width="2"/><path d="M64 36 C82 28 96 38 98 56 C96 72 82 80 64 70 Z" stroke-width="2"/><path d="M40 86 C36 96 42 102 48 96" opacity="0.8"/><path d="M80 86 C84 96 78 102 72 96" opacity="0.8"/><path d="M60 12 L54 22 H66 Z"/><path d="M12 60 L20 55 V65 Z M108 60 L100 55 V65 Z" opacity="0.65"/></svg>`,
+    gnomo: `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="48" stroke-dasharray="4 4" opacity="0.6"/><ellipse cx="60" cy="60" rx="44" ry="19" transform="rotate(-30 60 60)" opacity="0.7"/><ellipse cx="60" cy="60" rx="44" ry="19" transform="rotate(30 60 60)" opacity="0.7"/><circle cx="60" cy="60" r="21" stroke-width="2"/><circle cx="60" cy="60" r="10"/><path d="M60 32 V39 M60 81 V88 M32 60 H39 M81 60 H88 M40 40 L45 45 M75 75 L80 80 M80 40 L75 45 M45 75 L40 80" stroke-width="2.4"/><polygon points="60,52 62.5,58 68,60 62.5,62 60,68 57.5,62 52,60 57.5,58"/></svg>`
+  };
+
+  let lastWatermarkRaceId = null;
+
   function renderRaceCards() {
     if (!els.raceCardGrid || !els.selectRace) return;
     const selectedId = els.selectRace.value || 'humano';
@@ -90,6 +101,14 @@
       tagEl.textContent = meta.shortTag;
       btn.appendChild(nameEl);
       btn.appendChild(tagEl);
+      const wmSvg = RACE_WATERMARKS[r.id];
+      if (wmSvg) {
+        const wmEl = document.createElement('span');
+        wmEl.className = 'race-plate-wm';
+        wmEl.setAttribute('aria-hidden', 'true');
+        wmEl.innerHTML = wmSvg;
+        btn.appendChild(wmEl);
+      }
       btn.addEventListener('click', () => {
         els.selectRace.value = r.id;
         updateRaceClassPreviews();
@@ -107,6 +126,21 @@
     if (els.previewFullName) els.previewFullName.textContent = `${name} ${surname}`;
     if (els.previewHouseLine) els.previewHouseLine.textContent = `${r ? r.name : 'Humano'} · Casa ${surname} · Nível 0`;
     if (els.previewLifespan && r) els.previewLifespan.textContent = `Expectativa de vida: ~${r.maxAge} anos`;
+    if (els.folioWatermark && r && r.id !== lastWatermarkRaceId) {
+      const svg = RACE_WATERMARKS[r.id] || RACE_WATERMARKS.humano;
+      if (lastWatermarkRaceId === null) {
+        els.folioWatermark.innerHTML = svg;
+      } else {
+        els.folioWatermark.classList.add('is-switching');
+        setTimeout(() => {
+          if (els.folioWatermark) {
+            els.folioWatermark.innerHTML = svg;
+            els.folioWatermark.classList.remove('is-switching');
+          }
+        }, 120);
+      }
+      lastWatermarkRaceId = r.id;
+    }
     if (els.raceCardGrid) {
       Array.from(els.raceCardGrid.querySelectorAll('.race-plate')).forEach(card => {
         const isActive = card.dataset.raceId === (r && r.id);
@@ -3526,7 +3560,7 @@
     }
   }
 
-  const APP_VERSION = 'fb87';
+  const APP_VERSION = 'fb88';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

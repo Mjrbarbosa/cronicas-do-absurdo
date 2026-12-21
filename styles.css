@@ -598,6 +598,7 @@ body {
 
 .race-plate {
   position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -625,6 +626,8 @@ body {
 }
 
 .race-plate-name {
+  position: relative;
+  z-index: 1;
   font-family: var(--font-display);
   font-size: 0.82rem;
   font-weight: 600;
@@ -633,13 +636,76 @@ body {
 }
 
 .race-plate-tag {
+  position: relative;
+  z-index: 1;
   font-family: var(--font-sans);
   font-size: 0.68rem;
   color: #6b533d;
   line-height: 1.25;
 }
 
+.race-plate-wm {
+  position: absolute;
+  right: -4px;
+  bottom: -6px;
+  width: 46px;
+  height: 46px;
+  pointer-events: none;
+  color: #6a4822;
+  opacity: 0.13;
+  transition: opacity 0.18s ease, transform 0.18s ease, color 0.18s ease;
+}
+
+.race-plate-wm svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.race-plate:hover .race-plate-wm {
+  opacity: 0.2;
+  transform: scale(1.05);
+}
+
+.race-plate.active .race-plate-wm {
+  color: var(--wax-red);
+  opacity: 0.22;
+}
+
 /* Página II: Ex Libris */
+.folio-page-right {
+  overflow: hidden;
+}
+
+.folio-page-right > *:not(.folio-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+.folio-watermark {
+  position: absolute;
+  right: 18px;
+  bottom: 54px;
+  width: 270px;
+  height: 270px;
+  pointer-events: none;
+  z-index: 0;
+  color: #5d3f1d;
+  opacity: 0.085;
+  mix-blend-mode: multiply;
+  transition: opacity 0.28s ease, transform 0.35s ease;
+}
+
+.folio-watermark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.folio-watermark.is-switching {
+  opacity: 0.02;
+  transform: scale(0.96);
+}
 .exlibris-header {
   display: flex;
   align-items: center;
