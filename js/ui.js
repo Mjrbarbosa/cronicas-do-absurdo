@@ -3310,7 +3310,8 @@
       els.btnLoginGoogle.addEventListener('click', async () => {
         try {
           if (els.authMessage) els.authMessage.classList.add('hidden');
-          await global.FirebaseClient.signInWithGoogle();
+          const res = await global.FirebaseClient.signInWithGoogle();
+          if (res) closeAccountModal();
         } catch (err) {
           showAuthMsg(els.authMessage, translateAuthError(err), 'error');
         }
@@ -3333,7 +3334,7 @@
           }
           try {
             await global.FirebaseClient.registerWithEmail(email, pass, name);
-            showAuthMsg(els.authMessageIn, 'Conta criada! Seu progresso agora é salvo na nuvem.', 'success');
+            closeAccountModal();
           } catch (err) {
             showAuthMsg(els.authMessage, translateAuthError(err), 'error');
           }
@@ -3341,7 +3342,7 @@
         }
         try {
           await global.FirebaseClient.signInWithEmail(email, pass);
-          showAuthMsg(els.authMessageIn, 'Login realizado com sucesso!', 'success');
+          closeAccountModal();
         } catch (err) {
           showAuthMsg(els.authMessage, translateAuthError(err), 'error');
         }
@@ -3560,7 +3561,7 @@
     }
   }
 
-  const APP_VERSION = 'fb88';
+  const APP_VERSION = 'fb89';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
