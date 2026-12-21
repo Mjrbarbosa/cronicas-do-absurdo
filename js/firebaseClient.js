@@ -10,9 +10,7 @@
     appId: '1:510803391337:web:35d0ceeb1dead649c943f8',
     storageBucket: 'cronicas-do-absurdo-rpg.firebasestorage.app',
     apiKey: 'AIzaSyA4mVeL8f0IDdPvs02E453kqiETLbAGJm4',
-    authDomain: (global.location && (global.location.hostname === 'cronicas-do-absurdo-rpg.web.app' || global.location.hostname === 'cronicas-do-absurdo-rpg.firebaseapp.com'))
-      ? global.location.hostname
-      : 'cronicas-do-absurdo-rpg.firebaseapp.com',
+    authDomain: 'cronicas-do-absurdo-rpg.firebaseapp.com',
     messagingSenderId: '510803391337'
   };
 

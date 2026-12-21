@@ -3440,7 +3440,7 @@
     }
   }
 
-  const APP_VERSION = 'fb84';
+  const APP_VERSION = 'fb85';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
