@@ -131,6 +131,9 @@
   function saveLineage(lineage) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(lineage));
+      if (global.FirebaseClient && global.FirebaseClient.scheduleCloudSync) {
+        global.FirebaseClient.scheduleCloudSync();
+      }
     } catch (e) {
       // Ignora erro de storage se em modo restrito
     }

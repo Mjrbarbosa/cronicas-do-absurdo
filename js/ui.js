@@ -16,6 +16,12 @@
     const ids = [
       'oneshotHeader', 'topbarOnlineBadge', 'btnOpenSettings', 'settingsModal', 'settingsBackdrop', 'btnCloseSettings',
       'btnToggleNarrator', 'btnReadScene', 'selectNarratorRate', 'selectNarratorVoice',
+      'btnOpenAccount', 'btnOpenAccountSettings', 'accountModal', 'accountBackdrop', 'btnCloseAccount',
+      'accountLoggedOut', 'accountLoggedIn', 'btnLoginGoogle', 'authEmailForm',
+      'authDisplayName', 'authEmail', 'authPassword', 'btnEmailLogin', 'btnEmailRegister',
+      'btnResetPassword', 'authMessage', 'authMessageIn',
+      'accountUserName', 'accountUserEmail', 'accountSyncStatus',
+      'btnCloudSaveNow', 'btnCloudLoadNow', 'btnSignOut',
       'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOpenBestiary', 'btnExportSave', 'btnImportSave', 'inputImportSave', 'btnOrdinaryLife', 'btnNewSetup',
       'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList', 'mobileHud',
       'mobileTabBar', 'tabBtnScene', 'tabBtnMap', 'tabBtnSheet',
@@ -2633,6 +2639,110 @@
     if (els.bestiaryModal) els.bestiaryModal.classList.add('hidden');
   }
 
+  // ==================== CONTA & SINCRONIZAÇÃO NA NUVEM (FIREBASE AUTH) ====================
+
+  function openAccountModal() {
+    if (!els.accountModal) return;
+    if (els.authMessage) { els.authMessage.classList.add('hidden'); els.authMessage.textContent = ''; }
+    if (els.authMessageIn) { els.authMessageIn.classList.add('hidden'); els.authMessageIn.textContent = ''; }
+    const user = global.FirebaseClient && global.FirebaseClient.getCurrentUser ? global.FirebaseClient.getCurrentUser() : null;
+    updateAccountUI(user);
+    els.accountModal.classList.remove('hidden');
+  }
+
+  function closeAccountModal() {
+    if (els.accountModal) els.accountModal.classList.add('hidden');
+  }
+
+  function showAuthMsg(targetEl, text, type) {
+    if (!targetEl) return;
+    targetEl.textContent = text;
+    targetEl.classList.remove('hidden', 'is-error', 'is-success');
+    targetEl.classList.add(type === 'success' ? 'is-success' : 'is-error');
+  }
+
+  function translateAuthError(err) {
+    const code = (err && err.code) || '';
+    if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') return 'E-mail ou senha incorretos.';
+    if (code === 'auth/user-not-found') return 'Nenhuma conta encontrada com este e-mail.';
+    if (code === 'auth/email-already-in-use') return 'Este e-mail já está cadastrado. Clique em "Entrar".';
+    if (code === 'auth/weak-password') return 'A senha precisa ter pelo menos 6 caracteres.';
+    if (code === 'auth/invalid-email') return 'Digite um endereço de e-mail válido.';
+    if (code === 'auth/unauthorized-domain') return 'Domínio ainda não autorizado no Firebase Auth. Adicione mjrbarbosa.github.io em Authentication → Configurações → Domínios autorizados.';
+    if (code === 'auth/popup-closed-by-user') return 'Janela de login fechada antes de concluir.';
+    return (err && err.message) || 'Não foi possível concluir a autenticação. Tente novamente.';
+  }
+
+  function updateAccountUI(user) {
+    if (els.btnOpenAccount) {
+      if (user) {
+        const first = (user.displayName || (user.email ? user.email.split('@')[0] : 'Conta')).split(' ')[0];
+        els.btnOpenAccount.textContent = `👤 ${first}`;
+        els.btnOpenAccount.title = `Conectado como ${user.email || first}`;
+      } else {
+        els.btnOpenAccount.textContent = '👤 Conta';
+        els.btnOpenAccount.title = 'Entrar para sincronizar seu save na nuvem';
+      }
+    }
+    if (els.btnOpenAccountSettings) {
+      els.btnOpenAccountSettings.textContent = user ? '☁ Conta Conectada' : '👤 Conta / Nuvem';
+    }
+    if (els.accountLoggedOut && els.accountLoggedIn) {
+      els.accountLoggedOut.classList.toggle('hidden', Boolean(user));
+      els.accountLoggedIn.classList.toggle('hidden', !user);
+    }
+    if (user) {
+      if (els.accountUserName) els.accountUserName.textContent = user.displayName || 'Aventureiro(a)';
+      if (els.accountUserEmail) els.accountUserEmail.textContent = user.email || '';
+    }
+  }
+
+  async function applyCloudSaveAndReload(cloud) {
+    if (!cloud || !cloud.exists || !cloud.lineageJson) return;
+    localStorage.setItem('cronicas35_lineage_v1', cloud.lineageJson);
+    if (cloud.activeRunJson) {
+      localStorage.setItem('cronicas_absurdo_save_v1', cloud.activeRunJson);
+    } else {
+      localStorage.removeItem('cronicas_absurdo_save_v1');
+    }
+    window.location.reload();
+  }
+
+  async function handlePostLoginSync(user) {
+    if (!user || !global.FirebaseClient) return;
+    let alreadySyncedUid = null;
+    try { alreadySyncedUid = sessionStorage.getItem('cronicas_cloud_synced_uid'); } catch (e) { /* noop */ }
+    if (alreadySyncedUid === user.uid) return;
+    try { sessionStorage.setItem('cronicas_cloud_synced_uid', user.uid); } catch (e) { /* noop */ }
+
+    const localLin = (global.GameEngine && global.GameEngine.state && global.GameEngine.state.lineage) || { members: [] };
+    const localCount = Array.isArray(localLin.members) ? localLin.members.length : 0;
+    const cloud = await global.FirebaseClient.loadCloudProgress();
+
+    if (cloud && cloud.exists) {
+      const cloudCount = (cloud.lineage && Array.isArray(cloud.lineage.members)) ? cloud.lineage.members.length : 0;
+      const cloudDate = cloud.updatedAt ? new Date(cloud.updatedAt).toLocaleString('pt-BR') : 'recente';
+      if (localCount === 0 && cloudCount > 0) {
+        await applyCloudSaveAndReload(cloud);
+        return;
+      }
+      if (els.accountSyncStatus) {
+        els.accountSyncStatus.textContent = `☁ Save encontrado na nuvem (${cloudCount} herói(s) • ${cloudDate})`;
+      }
+      if (cloudCount > localCount) {
+        const ok = confirm(`Encontramos um save na sua conta na nuvem (${cloudCount} herói(s), atualizado em ${cloudDate}). Deseja restaurá-lo agora neste navegador?`);
+        if (ok) {
+          await applyCloudSaveAndReload(cloud);
+        }
+      }
+    } else if (localCount > 0) {
+      const res = await global.FirebaseClient.saveCloudProgress();
+      if (res && res.ok && els.accountSyncStatus) {
+        els.accountSyncStatus.textContent = `☁ Progresso salvo automaticamente na nuvem agora!`;
+      }
+    }
+  }
+
   // ==================== EXPORTAR / IMPORTAR SAVE PORTÁTIL (.JSON) ====================
 
   function exportFullSave() {
@@ -3037,6 +3147,114 @@
     els.btnCloseTree.addEventListener('click', closeTreeModal);
     els.treeBackdrop.addEventListener('click', closeTreeModal);
 
+    // Conta & Save na Nuvem (Firebase Auth)
+    if (els.btnOpenAccount) els.btnOpenAccount.addEventListener('click', openAccountModal);
+    if (els.btnOpenAccountSettings) {
+      els.btnOpenAccountSettings.addEventListener('click', () => { closeSettingsModal(); openAccountModal(); });
+    }
+    if (els.btnCloseAccount) els.btnCloseAccount.addEventListener('click', closeAccountModal);
+    if (els.accountBackdrop) els.accountBackdrop.addEventListener('click', closeAccountModal);
+
+    if (els.btnLoginGoogle) {
+      els.btnLoginGoogle.addEventListener('click', async () => {
+        try {
+          if (els.authMessage) els.authMessage.classList.add('hidden');
+          await global.FirebaseClient.signInWithGoogle();
+        } catch (err) {
+          showAuthMsg(els.authMessage, translateAuthError(err), 'error');
+        }
+      });
+    }
+
+    if (els.authEmailForm) {
+      els.authEmailForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const email = els.authEmail ? els.authEmail.value.trim() : '';
+        const pass = els.authPassword ? els.authPassword.value : '';
+        try {
+          await global.FirebaseClient.signInWithEmail(email, pass);
+          showAuthMsg(els.authMessageIn, 'Login realizado com sucesso!', 'success');
+        } catch (err) {
+          showAuthMsg(els.authMessage, translateAuthError(err), 'error');
+        }
+      });
+    }
+
+    if (els.btnEmailRegister) {
+      els.btnEmailRegister.addEventListener('click', async () => {
+        const name = els.authDisplayName ? els.authDisplayName.value.trim() : '';
+        const email = els.authEmail ? els.authEmail.value.trim() : '';
+        const pass = els.authPassword ? els.authPassword.value : '';
+        if (!email || pass.length < 6) {
+          showAuthMsg(els.authMessage, 'Informe um e-mail válido e uma senha com no mínimo 6 caracteres.', 'error');
+          return;
+        }
+        try {
+          await global.FirebaseClient.registerWithEmail(email, pass, name);
+          showAuthMsg(els.authMessageIn, 'Conta criada! Seu progresso agora é salvo na nuvem.', 'success');
+        } catch (err) {
+          showAuthMsg(els.authMessage, translateAuthError(err), 'error');
+        }
+      });
+    }
+
+    if (els.btnResetPassword) {
+      els.btnResetPassword.addEventListener('click', async () => {
+        const email = els.authEmail ? els.authEmail.value.trim() : '';
+        if (!email) {
+          showAuthMsg(els.authMessage, 'Digite seu e-mail acima para receber o link de redefinição.', 'error');
+          return;
+        }
+        try {
+          await global.FirebaseClient.sendPasswordReset(email);
+          showAuthMsg(els.authMessage, 'Link de redefinição enviado para seu e-mail!', 'success');
+        } catch (err) {
+          showAuthMsg(els.authMessage, translateAuthError(err), 'error');
+        }
+      });
+    }
+
+    if (els.btnCloudSaveNow) {
+      els.btnCloudSaveNow.addEventListener('click', async () => {
+        if (global.GameEngine && global.GameEngine.saveActiveRun) global.GameEngine.saveActiveRun();
+        const res = await global.FirebaseClient.saveCloudProgress();
+        if (res && res.ok) {
+          const ts = new Date(res.updatedAt).toLocaleString('pt-BR');
+          if (els.accountSyncStatus) els.accountSyncStatus.textContent = `☁ Último backup: ${ts}`;
+          showAuthMsg(els.authMessageIn, 'Progresso salvo na nuvem com sucesso!', 'success');
+        } else {
+          showAuthMsg(els.authMessageIn, 'Não há progresso local para salvar ou ocorreu um erro de rede.', 'error');
+        }
+      });
+    }
+
+    if (els.btnCloudLoadNow) {
+      els.btnCloudLoadNow.addEventListener('click', async () => {
+        const cloud = await global.FirebaseClient.loadCloudProgress();
+        if (!cloud || !cloud.exists) {
+          showAuthMsg(els.authMessageIn, 'Nenhum save encontrado na nuvem para esta conta ainda.', 'error');
+          return;
+        }
+        const ok = confirm('Restaurar o save da nuvem? O progresso local atual deste navegador será substituído.');
+        if (ok) await applyCloudSaveAndReload(cloud);
+      });
+    }
+
+    if (els.btnSignOut) {
+      els.btnSignOut.addEventListener('click', async () => {
+        await global.FirebaseClient.signOut();
+        updateAccountUI(null);
+        showAuthMsg(els.authMessage, 'Você saiu da sua conta. Seu progresso continua salvo neste navegador.', 'success');
+      });
+    }
+
+    if (global.FirebaseClient && global.FirebaseClient.onAuthChange) {
+      global.FirebaseClient.onAuthChange(user => {
+        updateAccountUI(user);
+        if (user) handlePostLoginSync(user);
+      });
+    }
+
     if (els.btnOpenBestiary) {
       els.btnOpenBestiary.addEventListener('click', () => { closeSettingsModal(); openBestiaryModal('todos'); });
     }
@@ -3093,6 +3311,10 @@
       }
       if (els.bestiaryModal && !els.bestiaryModal.classList.contains('hidden')) {
         if (e.key === 'Escape') closeBestiaryModal();
+        return;
+      }
+      if (els.accountModal && !els.accountModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeAccountModal();
         return;
       }
       if (global.GameEngine.state.mode !== 'playing') return;
@@ -3188,7 +3410,7 @@
     }
   }
 
-  const APP_VERSION = 'fb80';
+  const APP_VERSION = 'fb81';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

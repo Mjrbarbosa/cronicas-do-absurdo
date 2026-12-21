@@ -3393,3 +3393,140 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Conta & Save na Nuvem (fb81) */
+.account-modal-content {
+  max-width: 460px;
+}
+
+.account-card-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(110, 82, 46, 0.32);
+  background: rgba(255, 249, 236, 0.92);
+}
+
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid #c9c0b1;
+  background: #ffffff;
+  color: #2b2118;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(30, 20, 10, 0.08);
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.btn-google span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4285f4, #ea4335 45%, #fbbc05 70%, #34a853);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.btn-google:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(30, 20, 10, 0.14);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #7c674c;
+  font-size: 0.78rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(110, 82, 46, 0.25);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-buttons-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.btn-link-subtle {
+  background: none;
+  border: none;
+  color: #6d1c1c;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 2px;
+  align-self: center;
+}
+
+.auth-msg {
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.auth-msg.is-error {
+  background: rgba(143, 42, 42, 0.12);
+  border: 1px solid rgba(143, 42, 42, 0.35);
+  color: #7a1c1c;
+}
+
+.auth-msg.is-success {
+  background: rgba(45, 118, 72, 0.12);
+  border: 1px solid rgba(45, 118, 72, 0.35);
+  color: #1f5c35;
+}
+
+.account-profile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(235, 220, 190, 0.45);
+  border: 1px solid rgba(110, 82, 46, 0.22);
+}
+
+.account-sync-status {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #215e38;
+}
+
+.account-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal .account-signout-btn {
+  color: #7a1c1c;
+  border-color: rgba(122, 28, 28, 0.32);
+}

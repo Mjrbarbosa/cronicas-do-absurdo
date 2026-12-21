@@ -126,6 +126,9 @@
         savedAt: Date.now()
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+      if (global.FirebaseClient && global.FirebaseClient.scheduleCloudSync) {
+        global.FirebaseClient.scheduleCloudSync();
+      }
     } catch (e) {
       // Ignora erro de quota/storage
     }

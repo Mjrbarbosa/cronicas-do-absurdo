@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#221912" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb80" />
+  <link rel="stylesheet" href="styles.css?v=fb81" />
 </head>
 <body>
   <div class="app-shell">
@@ -44,6 +44,7 @@
       </div>
       <div class="topbar-actions">
         <span class="online-pill" id="topbarOnlineBadge" title="Jogadores online agora">🟢 — online</span>
+        <button class="btn btn-ghost" id="btnOpenAccount" type="button">👤 Conta</button>
         <button class="btn btn-ghost" id="btnOpenSettings" type="button">⚙ Configurações</button>
       </div>
     </header>
@@ -375,6 +376,7 @@
         <section class="settings-box">
           <h3>🧭 Sessão, Crônicas &amp; Aventura</h3>
           <div class="settings-actions-grid">
+            <button type="button" class="btn btn-secondary" id="btnOpenAccountSettings">👤 Conta / Nuvem</button>
             <button type="button" class="btn btn-secondary" id="btnOpenMultiplayer">👥 Grupo (1/5)</button>
             <button type="button" class="btn btn-secondary" id="btnOpenRanking">🏆 Ranking</button>
             <button type="button" class="btn btn-secondary" id="btnOpenTree">🌳 Árvore Genealógica</button>
@@ -423,6 +425,66 @@
       </div>
       <div id="bestiaryFilters" class="bestiary-filters"></div>
       <div id="bestiaryGrid" class="bestiary-grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Conta & Sincronização na Nuvem (Firebase Auth opcional) -->
+  <div id="accountModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+    <div class="modal-backdrop" id="accountBackdrop"></div>
+    <div class="modal-content account-modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="accountModalTitle">👤 Conta &amp; Save na Nuvem</h2>
+          <p class="muted">Sincronize sua linhagem, bestiário e personagem entre celular e PC</p>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseAccount">Fechar</button>
+        </div>
+      </div>
+
+      <div id="accountLoggedOut" class="account-card-box">
+        <p class="muted small" style="margin-top:0;">Jogar sem conta continua funcionando normalmente. Entre para salvar automaticamente na nuvem (100% gratuito).</p>
+        <button type="button" class="btn btn-google" id="btnLoginGoogle">
+          <span>G</span> Continuar com Google
+        </button>
+
+        <div class="auth-divider"><span>ou use E-mail e Senha</span></div>
+
+        <form id="authEmailForm" class="auth-form">
+          <label class="field">
+            <span>Nome (opcional ao criar conta)</span>
+            <input type="text" id="authDisplayName" maxlength="60" placeholder="Seu nome de aventureiro" autocomplete="name" />
+          </label>
+          <label class="field">
+            <span>E-mail</span>
+            <input type="email" id="authEmail" required placeholder="seu@email.com" autocomplete="email" />
+          </label>
+          <label class="field">
+            <span>Senha (mín. 6 caracteres)</span>
+            <input type="password" id="authPassword" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+          </label>
+          <div class="auth-buttons-row">
+            <button type="submit" class="btn btn-primary" id="btnEmailLogin">Entrar</button>
+            <button type="button" class="btn btn-secondary" id="btnEmailRegister">Criar Conta</button>
+          </div>
+          <button type="button" class="btn-link-subtle" id="btnResetPassword">Esqueci minha senha</button>
+        </form>
+        <div id="authMessage" class="auth-msg hidden" role="status"></div>
+      </div>
+
+      <div id="accountLoggedIn" class="account-card-box hidden">
+        <div class="account-profile">
+          <strong id="accountUserName">Aventureiro</strong>
+          <span id="accountUserEmail" class="muted small"></span>
+          <span id="accountSyncStatus" class="account-sync-status">☁ Sincronização automática ativa</span>
+        </div>
+        <div class="account-actions-stack">
+          <button type="button" class="btn btn-primary" id="btnCloudSaveNow">☁ Salvar na Nuvem Agora</button>
+          <button type="button" class="btn btn-secondary" id="btnCloudLoadNow">⬇ Restaurar Save da Nuvem</button>
+          <button type="button" class="btn btn-ghost account-signout-btn" id="btnSignOut">🚪 Sair da Conta</button>
+        </div>
+        <div id="authMessageIn" class="auth-msg hidden" role="status"></div>
+      </div>
     </div>
   </div>
 
@@ -579,19 +641,20 @@
     </div>
   </div>
 
-  <!-- Firebase SDK (Cloud Firestore em tempo real) -->
+  <!-- Firebase SDK (Cloud Firestore & Auth em tempo real) -->
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb80"></script>
-  <script defer src="js/dnd35.js?v=fb80"></script>
-  <script defer src="js/mapEngine.js?v=fb80"></script>
-  <script defer src="js/storyData.js?v=fb80"></script>
-  <script defer src="js/lineage.js?v=fb80"></script>
-  <script defer src="js/multiplayer.js?v=fb80"></script>
-  <script defer src="js/gameEngine.js?v=fb80"></script>
-  <script defer src="js/musicEngine.js?v=fb80"></script>
-  <script defer src="js/narratorEngine.js?v=fb80"></script>
-  <script defer src="js/ui.js?v=fb80"></script>
+  <script defer src="js/firebaseClient.js?v=fb81"></script>
+  <script defer src="js/dnd35.js?v=fb81"></script>
+  <script defer src="js/mapEngine.js?v=fb81"></script>
+  <script defer src="js/storyData.js?v=fb81"></script>
+  <script defer src="js/lineage.js?v=fb81"></script>
+  <script defer src="js/multiplayer.js?v=fb81"></script>
+  <script defer src="js/gameEngine.js?v=fb81"></script>
+  <script defer src="js/musicEngine.js?v=fb81"></script>
+  <script defer src="js/narratorEngine.js?v=fb81"></script>
+  <script defer src="js/ui.js?v=fb81"></script>
 </body>
 </html>

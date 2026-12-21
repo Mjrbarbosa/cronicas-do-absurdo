@@ -68,11 +68,31 @@ service cloud.firestore {
     //   - totalGamesStarted: int    (required, 0..100000000; 0..10 on create; +0..+1 on update)
     //   - updatedAt:         number (required, >= 0)
     //
+    // Collection: users (optional Firebase Authentication cloud saves)
+    // Document ID: {uid} — 1..128 chars (owner-only; list denied)
+    // Fields (no extraneous fields allowed):
+    //   - lineageJson:   string (required, 2..600000 chars)
+    //   - activeRunJson: string | null (optional, 0..300000 chars if string)
+    //   - displayName:   string | null (optional, 0..80 chars if string)
+    //   - updatedAt:     number (required, >= 0)
+    //
     // =========================================================================
 
     // =========================================================================
     // Helper Functions
     // =========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isValidUid(uid) {
+      return isValidString(uid, 1, 128);
+    }
 
     function hasRequiredFields(fields) {
       return request.resource.data.keys().hasAll(fields);
@@ -244,6 +264,17 @@ service cloud.firestore {
              newData.totalGamesStarted <= oldData.totalGamesStarted + 1;
     }
 
+    function isValidUserSave(data) {
+      let requiredFields = ['lineageJson', 'updatedAt'];
+      let allowedFields = ['lineageJson', 'activeRunJson', 'displayName', 'updatedAt'];
+      return hasOnlyAllowedFields(allowedFields) &&
+             hasRequiredFields(requiredFields) &&
+             isValidString(data.lineageJson, 2, 600000) &&
+             (!('activeRunJson' in data) || data.activeRunJson == null || isValidString(data.activeRunJson, 0, 300000)) &&
+             (!('displayName' in data) || data.displayName == null || isValidString(data.displayName, 0, 80)) &&
+             isValidNonNegativeNumber(data.updatedAt);
+    }
+
     // =========================================================================
     // Collection Rules
     // =========================================================================
@@ -324,6 +355,22 @@ service cloud.firestore {
                        isValidMetricsIncrement(request.resource.data, resource.data);
 
       allow delete: if false;
+    }
+
+    // Optional Firebase Authentication cloud saves — strict owner-only access
+    match /users/{uid} {
+      allow get: if isValidUid(uid) && isOwner(uid);
+      allow list: if false;
+
+      allow create: if isValidUid(uid) &&
+                       isOwner(uid) &&
+                       isValidUserSave(request.resource.data);
+
+      allow update: if isValidUid(uid) &&
+                       isOwner(uid) &&
+                       isValidUserSave(request.resource.data);
+
+      allow delete: if isValidUid(uid) && isOwner(uid);
     }
 
     // =========================================================================
