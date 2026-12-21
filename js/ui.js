@@ -2691,6 +2691,7 @@
     if (code === 'auth/weak-password') return 'A senha precisa ter pelo menos 6 caracteres.';
     if (code === 'auth/invalid-email') return 'Digite um endereço de e-mail válido.';
     if (code === 'auth/unauthorized-domain') return 'Domínio ainda não autorizado no Firebase Auth. Adicione mjrbarbosa.github.io em Authentication → Configurações → Domínios autorizados.';
+    if (code === 'auth/file-protocol') return 'O login com Google exige abrir o jogo pelo link online (https://mjrbarbosa.github.io/cronicas-do-absurdo/), não como arquivo local.';
     if (code === 'auth/popup-closed-by-user') return 'Janela de login fechada antes de concluir.';
     return (err && err.message) || 'Não foi possível concluir a autenticação. Tente novamente.';
   }
@@ -3439,7 +3440,7 @@
     }
   }
 
-  const APP_VERSION = 'fb82';
+  const APP_VERSION = 'fb83';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

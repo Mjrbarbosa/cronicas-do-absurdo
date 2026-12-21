@@ -44,6 +44,7 @@
         global.firebase.initializeApp(FIREBASE_CONFIG);
       }
       auth = global.firebase.auth();
+      auth.getRedirectResult().catch(() => {});
       auth.onAuthStateChanged(user => {
         authListeners.forEach(cb => {
           try { cb(user || null); } catch (e) { /* noop */ }
@@ -71,9 +72,15 @@
   }
 
   async function signInWithGoogle() {
+    if (global.location && global.location.protocol === 'file:') {
+      const err = new Error('auth/file-protocol');
+      err.code = 'auth/file-protocol';
+      throw err;
+    }
     const a = getAuth();
     if (!a) throw new Error('auth/unavailable');
     const provider = new global.firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
     try {
       return await a.signInWithPopup(provider);
     } catch (err) {
