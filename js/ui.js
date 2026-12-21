@@ -1859,8 +1859,9 @@
         ? `<div>📖 Magias (${prepNames.length}/${d.maxSpellSlots}): <strong>${prepNames.length ? prepNames.join(', ') : 'Nenhuma (descanse)'}</strong></div>`
         : `<div>✦ ${d.cls.specialName}: <strong>${char.specialUses}/${char.maxSpecialUses}</strong></div>`
       }
-      <div>⚔ Arma: <strong>${d.weapon.name}</strong> (1d${d.weapon.die}, ${global.DnD35.formatMod(d.attackBonus)} atk)</div>
-      <div>🛡 Proteção: <strong>${d.armor.name}</strong> (+${d.armor.acBonus} CA)</div>
+      <div>⚔ Arma: <strong>${d.weapon.name}</strong>${d.weapon.enchant && global.DnD35.WEAPON_ENCHANTS && global.DnD35.WEAPON_ENCHANTS[d.weapon.enchant] ? ` <span class="enchant-tag">✦ ${global.DnD35.WEAPON_ENCHANTS[d.weapon.enchant].label}</span>` : ''} (1d${d.weapon.die}, ${global.DnD35.formatMod(d.attackBonus)} atk)</div>
+      <div>🛡 Proteção: <strong>${d.armor.name}</strong>${d.armor.enchant && global.DnD35.ARMOR_ENCHANTS && global.DnD35.ARMOR_ENCHANTS[d.armor.enchant] ? ` <span class="enchant-tag">✦ ${global.DnD35.ARMOR_ENCHANTS[d.armor.enchant].label}</span>` : ''} (+${d.armor.acBonus} CA)</div>
+      ${(char.stats && char.stats.tactics && (char.stats.tactics.smoke > 0 || char.stats.tactics.fury > 0)) ? `<div>🎒 Táticos: <strong>${char.stats.tactics.smoke || 0} Fumaça • ${char.stats.tactics.fury || 0} Fúria</strong></div>` : ''}
       ${char.relic ? `<div>👑 Relíquia: <strong>${char.relic.name}</strong></div>` : ''}
       ${char.heritageNote ? `<div class="muted small">❖ ${char.heritageNote}</div>` : ''}
     `;
@@ -2392,10 +2393,32 @@
       ? `Casa ${lineage.familyName} • ${lineage.members.length} aventureiro(s) registrado(s)`
       : 'Nenhum membro registrado ainda — inicie sua primeira jornada!';
 
+    if (global.LineageSystem.evaluateAchievements && global.GameEngine.state.character) {
+      global.LineageSystem.evaluateAchievements(lineage, global.GameEngine.state.character);
+    }
+    const allAch = (global.LineageSystem.ACHIEVEMENTS) || [];
+    const unlockedSet = new Set(Array.isArray(lineage.achievements) ? lineage.achievements : []);
+    const achHtml = allAch.length ? `
+      <div class="achievements-box">
+        <div class="achievements-header">
+          <h3>🏅 Conquistas &amp; Títulos da Linhagem</h3>
+          <span class="small muted">${unlockedSet.size}/${allAch.length} desbloqueadas</span>
+        </div>
+        <div class="achievements-grid">
+          ${allAch.map(a => {
+            const ok = unlockedSet.has(a.id);
+            return `<div class="ach-badge ${ok ? 'unlocked' : 'locked'}" title="${a.desc}">
+              <span class="ach-icon">${a.icon}</span>
+              <span class="ach-title">${a.title}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>` : '';
+
     if (!gens.length && (!lineage.ordinaryLives || !lineage.ordinaryLives.length)) {
-      els.treeContainer.innerHTML = '<p class="muted">Sua árvore genealógica começa assim que você criar o primeiro personagem.</p>';
+      els.treeContainer.innerHTML = achHtml + '<p class="muted">Sua árvore genealógica começa assim que você criar o primeiro personagem.</p>';
     } else {
-      let html = '';
+      let html = achHtml;
       gens.forEach((g, idx) => {
         if (idx > 0) {
           html += '<div class="tree-connector">↓ sucessão da linhagem ↓</div>';
@@ -2992,7 +3015,7 @@
     }
   }
 
-  const APP_VERSION = 'fb78';
+  const APP_VERSION = 'fb79';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

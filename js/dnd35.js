@@ -266,6 +266,30 @@
     { tier: 4, name: 'Cota de Malha Obra-Prima', acBonus: 5 }
   ];
 
+  // Encantamentos mágicos raros de forja/saque
+  const WEAPON_ENCHANTS = {
+    flamejante: { id: 'flamejante', label: 'Flamejante', desc: '+1d4 dano de fogo ao acertar' },
+    vampirica:  { id: 'vampirica',  label: 'Vampírica',  desc: 'Cura +2 PV ao acertar' },
+    sagrada:    { id: 'sagrada',    label: 'Sagrada',    desc: '+1d6 dano extra contra mortos-vivos e demônios' },
+    gelida:     { id: 'gelida',     label: 'Gélida',     desc: '+1d4 dano gélido ao acertar' }
+  };
+
+  const ARMOR_ENCHANTS = {
+    runica:    { id: 'runica',    label: 'Rúnica',    desc: '+2 em Fortitude, Reflexos e Vontade' },
+    espinhosa: { id: 'espinhosa', label: 'Espinhosa', desc: 'Reflete 2 de dano quando atingido' },
+    vital:     { id: 'vital',     label: 'Vital',     desc: '+6 PV máximos' }
+  };
+
+  function rollWeaponEnchant() {
+    const keys = Object.keys(WEAPON_ENCHANTS);
+    return keys[Math.floor(Math.random() * keys.length)];
+  }
+
+  function rollArmorEnchant() {
+    const keys = Object.keys(ARMOR_ENCHANTS);
+    return keys[Math.floor(Math.random() * keys.length)];
+  }
+
   // Bestiário expandido (62 criaturas clássicas de ND 0 até ND 20, com afinidade por bioma)
   const MONSTERS = [
     // ==================== ND 0 ====================
@@ -702,10 +726,11 @@
     });
 
     const maxDexFromArmor = armor.acBonus >= 5 ? 2 : 5;
+    const runeSaveBonus = (armor && armor.enchant === 'runica') ? 2 : 0;
     const ac = 10 + armor.acBonus + (char.armorBonus || 0) + Math.min(mods.dex, maxDexFromArmor) + (race.sizeAcBonus || 0) + pAc;
-    const fort = calcSave(cls.goodSaves.includes('fort'), char.level, mods.con, race.saveBonus) + pSave;
-    const ref = calcSave(cls.goodSaves.includes('ref'), char.level, mods.dex, race.saveBonus) + pSave;
-    const will = calcSave(cls.goodSaves.includes('will'), char.level, mods.wis, race.saveBonus) + pSave;
+    const fort = calcSave(cls.goodSaves.includes('fort'), char.level, mods.con, race.saveBonus) + pSave + runeSaveBonus;
+    const ref = calcSave(cls.goodSaves.includes('ref'), char.level, mods.dex, race.saveBonus) + pSave + runeSaveBonus;
+    const will = calcSave(cls.goodSaves.includes('will'), char.level, mods.wis, race.saveBonus) + pSave + runeSaveBonus;
 
     const baseWeaponAbil = weapon.ability || 'str';
     const atkAbilityMod = (char.classId === 'clerigo' && baseWeaponAbil === 'str')
@@ -982,6 +1007,10 @@
     MONSTERS,
     LOOT_WEAPONS,
     LOOT_ARMORS,
+    WEAPON_ENCHANTS,
+    ARMOR_ENCHANTS,
+    rollWeaponEnchant,
+    rollArmorEnchant,
     rollDie,
     rollDice,
     getMod,

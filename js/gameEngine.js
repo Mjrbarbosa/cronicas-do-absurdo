@@ -549,6 +549,12 @@
     return { tier, rolled, bonus, total: rolled + bonus };
   }
 
+  function ensureTactics(char) {
+    if (!char.stats) char.stats = { roomsExplored: 1, monstersDefeated: 0, themesVisited: [], notableFoes: [] };
+    if (!char.stats.tactics) char.stats.tactics = { smoke: 0, fury: 0 };
+    return char.stats.tactics;
+  }
+
   function getMaxSupplies(char) {
     return 10 + ((char && char.level) || 0);
   }
@@ -709,6 +715,42 @@
         action: { type: 'village_activity', activity: 'buy_kit' }
       },
       {
+        id: 'shop_buy_smoke',
+        kind: 'skill',
+        tag: `Tático • 30 PO (${ensureTactics(char).smoke}/3 na mochila)`,
+        title: ensureTactics(char).smoke >= 3 ? 'Bomba de Fumaça (Limite 3/3)' : 'Comprar Bomba de Fumaça',
+        desc: 'Permite recuar em combate comum com 100% de segurança (sem teste e sem sofrer dano).',
+        disabled: char.gold < 30 || ensureTactics(char).smoke >= 3,
+        action: { type: 'village_activity', activity: 'buy_smoke' }
+      },
+      {
+        id: 'shop_buy_fury',
+        kind: 'combat',
+        tag: `Tático • 45 PO (${ensureTactics(char).fury}/3 na mochila)`,
+        title: ensureTactics(char).fury >= 3 ? 'Elixir de Fúria (Limite 3/3)' : 'Comprar Elixir de Fúria',
+        desc: 'No combate, concede +3 no Ataque e +4 no Dano até o fim do encontro atual.',
+        disabled: char.gold < 45 || ensureTactics(char).fury >= 3,
+        action: { type: 'village_activity', activity: 'buy_fury' }
+      },
+      ...(((char.level || 0) >= 3 && char.equippedWeapon && char.equippedWeapon.name !== 'Mãos Nuas' && !char.equippedWeapon.enchant) ? [{
+        id: 'shop_enchant_weapon',
+        kind: 'lineage',
+        tag: `Encantamento • 95 PO (Você tem ${char.gold} PO)`,
+        title: `Encantar ${char.equippedWeapon.name}`,
+        desc: 'Imbui sua arma com um encantamento aleatório raro: Flamejante, Gélida, Vampírica ou Sagrada!',
+        disabled: char.gold < 95,
+        action: { type: 'village_activity', activity: 'enchant_weapon' }
+      }] : []),
+      ...(((char.level || 0) >= 3 && char.equippedArmor && char.equippedArmor.name !== 'Roupas Comuns' && (char.equippedArmor.acBonus || 0) > 0 && !char.equippedArmor.enchant) ? [{
+        id: 'shop_enchant_armor',
+        kind: 'lineage',
+        tag: `Encantamento • 95 PO (Você tem ${char.gold} PO)`,
+        title: `Encantar ${char.equippedArmor.name}`,
+        desc: 'Imbui sua proteção com um encantamento aleatório raro: Rúnica, Espinhosa ou Vital!',
+        disabled: char.gold < 95,
+        action: { type: 'village_activity', activity: 'enchant_armor' }
+      }] : []),
+      {
         id: 'shop_back_village',
         kind: 'story',
         tag: 'Vila de Pedralva',
@@ -815,6 +857,56 @@
       addLog(`🛒 Comprou Kit de Viagem na Vila (Rações ${char.rations}/${supCap} • Tochas ${char.torches}/${supCap} por 12 PO).`, 'success');
       global.LineageSystem.upsertMember(state.lineage, char);
       openVillageShop(`Você abastece sua mochila no mercado da vila (Rações ${char.rations}/${supCap} e Tochas ${char.torches}/${supCap} • -12 PO).`);
+      return;
+    }
+
+    if (activity === 'buy_smoke') {
+      const tac = ensureTactics(char);
+      if (char.gold < 30 || tac.smoke >= 3) return;
+      char.gold -= 30;
+      tac.smoke += 1;
+      addLog(`💨 Comprou Bomba de Fumaça (${tac.smoke}/3) por 30 PO.`, 'success');
+      global.LineageSystem.upsertMember(state.lineage, char);
+      openVillageShop(`Você guarda uma **Bomba de Fumaça** (${tac.smoke}/3) no cinto tático (-30 PO).`);
+      return;
+    }
+
+    if (activity === 'buy_fury') {
+      const tac = ensureTactics(char);
+      if (char.gold < 45 || tac.fury >= 3) return;
+      char.gold -= 45;
+      tac.fury += 1;
+      addLog(`🔥 Comprou Elixir de Fúria (${tac.fury}/3) por 45 PO.`, 'success');
+      global.LineageSystem.upsertMember(state.lineage, char);
+      openVillageShop(`Você guarda um **Elixir de Fúria** (${tac.fury}/3) para os combates difíceis (-45 PO).`);
+      return;
+    }
+
+    if (activity === 'enchant_weapon') {
+      if ((char.level || 0) < 3 || char.gold < 95 || !char.equippedWeapon || char.equippedWeapon.name === 'Mãos Nuas' || char.equippedWeapon.enchant) return;
+      char.gold -= 95;
+      const enchId = global.DnD35.rollWeaponEnchant();
+      const ench = global.DnD35.WEAPON_ENCHANTS[enchId];
+      char.equippedWeapon.enchant = enchId;
+      addLog(`✨ Arma encantada: ${char.equippedWeapon.name} [${ench.label}] (-95 PO)!`, 'success');
+      global.LineageSystem.upsertMember(state.lineage, char);
+      openVillageShop(`Runas brilham no aço! **${char.equippedWeapon.name}** agora é **${ench.label}** (${ench.desc}).`);
+      return;
+    }
+
+    if (activity === 'enchant_armor') {
+      if ((char.level || 0) < 3 || char.gold < 95 || !char.equippedArmor || char.equippedArmor.name === 'Roupas Comuns' || (char.equippedArmor.acBonus || 0) <= 0 || char.equippedArmor.enchant) return;
+      char.gold -= 95;
+      const enchId = global.DnD35.rollArmorEnchant();
+      const ench = global.DnD35.ARMOR_ENCHANTS[enchId];
+      char.equippedArmor.enchant = enchId;
+      if (enchId === 'vital') {
+        char.maxHp += 6;
+        char.hp = Math.min(char.maxHp, char.hp + 6);
+      }
+      addLog(`✨ Armadura encantada: ${char.equippedArmor.name} [${ench.label}] (-95 PO)!`, 'success');
+      global.LineageSystem.upsertMember(state.lineage, char);
+      openVillageShop(`O ferreiro grava selos arcanos! **${char.equippedArmor.name}** agora é **${ench.label}** (${ench.desc}).`);
       return;
     }
 
@@ -1711,6 +1803,45 @@
     const isDefendingTarget = (targetChar === state.character && c.defending);
     const isMageArmorTarget = (targetChar === state.character && c.mageArmor);
     const targetAc = targetDerived.ac + (isDefendingTarget ? 4 : 0) + (isMageArmorTarget ? 4 : 0);
+
+    // Habilidade Especial do Chefe a cada 3 rodadas!
+    if (c.isBoss && c.round >= 2 && c.round % 3 === 0 && c.bossSpecialRound !== c.round) {
+      c.bossSpecialRound = c.round;
+      const spDc = Math.min(24, 11 + Math.floor((enemy.cr || 1) / 2));
+      let spName = 'Pulso Arcano';
+      let spSaveKey = 'ref';
+      let spSaveLabel = 'Reflexos';
+      if (enemy.type === 'dragao') {
+        spName = 'Baforada Elemental';
+        spSaveKey = 'ref';
+        spSaveLabel = 'Reflexos';
+      } else if (enemy.type === 'morto-vivo' || enemy.type === 'demonio') {
+        spName = 'Grito do Abismo';
+        spSaveKey = 'will';
+        spSaveLabel = 'Vontade';
+      } else if (enemy.type === 'gigante' || enemy.type === 'fera' || enemy.type === 'monstro') {
+        spName = 'Investida Sísmica';
+        spSaveKey = 'fort';
+        spSaveLabel = 'Fortitude';
+      }
+      const spSaveVal = targetDerived[spSaveKey] || 0;
+      const spRoll = global.DnD35.rollCheck(spSaveVal, spDc, `${spSaveLabel} vs ${spName}`);
+      logRoll(spRoll);
+      const rawSpDmg = Math.max(3, Math.round(global.DnD35.rollDie(enemy.dmgDie) + (enemy.dmgBonus || 0) * 1.15));
+      const finalSpDmg = spRoll.success ? Math.max(1, Math.floor(rawSpDmg / 2)) : rawSpDmg;
+      targetChar.hp -= finalSpDmg;
+      addLog(`⚠ ${enemy.name} usou ${spName}! ${targetChar.name} ${spRoll.success ? 'resistiu parcialmente' : 'foi atingido em cheio'} (-${finalSpDmg} PV).`, 'danger');
+      lines.push(`⚠ ${enemy.name} desencadeia **${spName}**! (${spSaveLabel}: ${spRoll.total} vs CD ${spDc}) — ${targetChar.name} sofre ${finalSpDmg} de dano${spRoll.success ? ' (metade por resistir!)' : '!'}`);
+      if (targetChar.hp <= 0) {
+        const prevChar = state.character;
+        state.character = targetChar;
+        triggerDeath(`${enemy.name} (${spName})`);
+        state.character = prevChar;
+        if (state.mode === 'death') return true;
+      }
+      return false;
+    }
+
     const mRoll = global.DnD35.rollCheck(enemy.atk, targetAc, `${enemy.name} ataca ${targetChar.name}`);
 
     if (mRoll.success) {
@@ -1719,6 +1850,12 @@
       targetChar.hp -= mDmg;
       addLog(`${enemy.name} acertou ${targetChar.name} (${mRoll.total} vs CA ${targetAc}) causando -${mDmg} PV!`, 'danger');
       lines.push(`${enemy.name} ataca ${targetChar.name} (${mRoll.total} vs CA ${targetAc}) e causa ${mDmg} de dano!`);
+
+      if (targetChar.equippedArmor && targetChar.equippedArmor.enchant === 'espinhosa') {
+        enemy.hp -= 2;
+        lines.push(`✦ Armadura Espinhosa reflete 2 de dano em ${enemy.name}!`);
+        addLog(`✦ Espinhos refletiram 2 de dano em ${enemy.name}.`, 'info');
+      }
 
       if ((enemy.type === 'fera' || enemy.type === 'morto-vivo') && !targetChar.disease && Math.random() < 0.18) {
         const prevChar = state.character;
@@ -1872,6 +2009,8 @@
       round: 1,
       defending: false,
       inspired: false,
+      furyActive: false,
+      bossSpecialRound: 0,
       initiativeQueue,
       initCursor: 0,
       turnOrder,
@@ -1905,7 +2044,9 @@
     const derived = global.DnD35.getDerivedStats(char);
     const cls = derived.cls;
 
-    const atkModTotal = derived.attackBonus + (c.inspired ? 2 : 0) + (c.isBoss && state.storyFlags.known_weakness ? 2 : 0);
+    const furyAtk = c.furyActive ? 3 : 0;
+    const furyDmg = c.furyActive ? 4 : 0;
+    const atkModTotal = derived.attackBonus + (c.inspired ? 2 : 0) + furyAtk + (c.isBoss && state.storyFlags.known_weakness ? 2 : 0);
 
     const cards = [
       {
@@ -1913,7 +2054,7 @@
         kind: 'combat',
         tag: `Ataque ${global.DnD35.formatMod(atkModTotal)} vs CA ${m.ac}`,
         title: `Atacar com ${derived.weapon.name}`,
-        desc: `Rola 1d20 ${global.DnD35.formatMod(atkModTotal)}. Dano: 1d${derived.weapon.die} ${global.DnD35.formatMod(derived.damageBonus + (c.inspired ? 2 : 0))}.`,
+        desc: `Rola 1d20 ${global.DnD35.formatMod(atkModTotal)}. Dano: 1d${derived.weapon.die} ${global.DnD35.formatMod(derived.damageBonus + (c.inspired ? 2 : 0) + furyDmg)}.`,
         action: { type: 'combat_action', move: 'attack' }
       }
     ];
@@ -2002,6 +2143,28 @@
       });
     });
 
+    const tac = ensureTactics(char);
+    if (!c.furyActive && tac.fury > 0) {
+      cards.push({
+        id: 'combat_use_fury',
+        kind: 'combat',
+        tag: `Tático • ${tac.fury} restante(s)`,
+        title: 'Beber Elixir de Fúria',
+        desc: 'Concede +3 no Ataque e +4 no Dano até o fim deste combate!',
+        action: { type: 'combat_action', move: 'use_fury' }
+      });
+    }
+    if (state.prevPos && !c.isBoss && tac.smoke > 0) {
+      cards.push({
+        id: 'combat_use_smoke',
+        kind: 'skill',
+        tag: `Tático • ${tac.smoke} restante(s)`,
+        title: 'Lançar Bomba de Fumaça',
+        desc: 'Recuo imediato e 100% seguro para a sala anterior, sem sofrer dano!',
+        action: { type: 'combat_action', move: 'use_smoke' }
+      });
+    }
+
     if (state.prevPos && !c.isBoss) {
       cards.push({
         id: 'combat_flee',
@@ -2048,6 +2211,8 @@
     const lines = [];
     const bonusWeakness = (c.isBoss && state.storyFlags.known_weakness) ? 2 : 0;
     const bonusInsp = c.inspired ? 2 : 0;
+    const bonusFuryAtk = c.furyActive ? 3 : 0;
+    const bonusFuryDmg = c.furyActive ? 4 : 0;
 
     if (move === 'cast_spell' && spellId) {
       const idx = (char.preparedSpells || []).indexOf(spellId);
@@ -2129,18 +2294,35 @@
       }
     } else if (move === 'attack') {
       state.classAffinities.guerreiro += 1;
-      const atkTotalBonus = derived.attackBonus + bonusInsp + bonusWeakness;
+      const atkTotalBonus = derived.attackBonus + bonusInsp + bonusWeakness + bonusFuryAtk;
       const roll = global.DnD35.rollCheck(atkTotalBonus, m.ac, `Ataque (${derived.weapon.name})`);
       logRoll(roll);
       if (roll.success) {
         const rawDmg = global.DnD35.rollDie(derived.weapon.die);
-        const dmgBonus = derived.damageBonus + bonusInsp;
+        const dmgBonus = derived.damageBonus + bonusInsp + bonusFuryDmg;
         let dmg = Math.max(1, rawDmg + dmgBonus);
         if (roll.isCrit) {
           dmg *= 2;
           lines.push(`CRÍTICO! Você acerta ${m.name} (d20: 20) causando ${dmg} de dano devastador!`);
         } else {
           lines.push(`Você acerta ${m.name} (${roll.total} vs CA ${m.ac}) causando ${dmg} de dano.`);
+        }
+        const wEnch = derived.weapon && derived.weapon.enchant;
+        if (wEnch === 'flamejante') {
+          const eDmg = global.DnD35.rollDie(4);
+          dmg += eDmg;
+          lines.push(`✦ Chama da arma causa +${eDmg} de dano de fogo!`);
+        } else if (wEnch === 'gelida') {
+          const eDmg = global.DnD35.rollDie(4);
+          dmg += eDmg;
+          lines.push(`✦ Gelo arcano causa +${eDmg} de dano gélido!`);
+        } else if (wEnch === 'vampirica') {
+          char.hp = Math.min(char.maxHp, char.hp + 2);
+          lines.push(`✦ Lâmina Vampírica drena e cura +2 PV!`);
+        } else if (wEnch === 'sagrada' && (m.type === 'morto-vivo' || m.type === 'demonio')) {
+          const eDmg = global.DnD35.rollDie(6);
+          dmg += eDmg;
+          lines.push(`✦ Luz Sagrada queima ${m.name} em +${eDmg} de dano extra!`);
         }
         attachDamageRoll({ label: derived.weapon.name, count: 1, die: derived.weapon.die, rolled: rawDmg, bonus: dmgBonus, total: dmg, isCrit: roll.isCrit });
         m.hp -= dmg;
@@ -2400,6 +2582,32 @@
       logDirectDamageRoll({ label: res.tier.name, count: res.tier.dice, die: 8, rolled: res.rolled, bonus: res.bonus, total: res.total, isHeal: true });
       addLog(`Bebeu ${res.tier.name}: +${res.total} PV${curedNote}.`, 'success');
       lines.push(`Você bebe uma ${res.tier.name} no calor da batalha (+${res.total} PV${curedNote}).`);
+    } else if (move === 'use_fury') {
+      const tac = ensureTactics(char);
+      if (tac.fury <= 0 || c.furyActive) return;
+      tac.fury -= 1;
+      c.furyActive = true;
+      addLog('🔥 Bebeu Elixir de Fúria (+3 Ataque e +4 Dano neste combate)!', 'success');
+      lines.push('Você bebe o **Elixir de Fúria**! Seus músculos ardem com força brutal (+3 Ataque / +4 Dano até o fim do combate).');
+    } else if (move === 'use_smoke') {
+      const tac = ensureTactics(char);
+      if (tac.smoke <= 0 || !state.prevPos || c.isBoss) return;
+      tac.smoke -= 1;
+      state.map.playerPos = Object.assign({}, state.prevPos);
+      state.mode = 'playing';
+      state.combat = null;
+      const backCell = state.map.grid[state.map.playerPos.y][state.map.playerPos.x];
+      addLog(`💨 Usou Bomba de Fumaça e recuou com segurança para ${backCell.roomTitle}.`, 'success');
+      state.currentScene = {
+        badge: 'Fuga pela Fumaça',
+        badgeType: 'safe',
+        title: backCell.roomTitle,
+        narrative: `Uma densa nuvem cinza cobre a sala enquanto você desliza para trás sem sofrer um arranhão, retornando a ${backCell.roomTitle}.`,
+        hint: 'Você está em segurança. Escolha outro caminho ou descanse antes de voltar.',
+        locked: false,
+        cards: buildNavigationCards()
+      };
+      return;
     } else if (move === 'flee') {
       const roll = global.DnD35.rollCheck(derived.ref, 11, 'Recuo Tático (Reflexos)');
       logRoll(roll);
@@ -2633,14 +2841,30 @@
     const drop = global.DnD35.pickUpgradeLoot(char);
     if (!drop) return null;
     if (drop.slot === 'weapon') {
+      if ((drop.item.tier || 1) >= 3 && Math.random() < 0.35 && global.DnD35.rollWeaponEnchant) {
+        drop.item.enchant = global.DnD35.rollWeaponEnchant();
+      }
       char.equippedWeapon = drop.item;
-      addLog(`Equipou nova arma: ${drop.item.name} (1d${drop.item.die}${drop.item.bonus ? ' +' + drop.item.bonus : ''}).`, 'success');
-      return `Equipou ${drop.item.name} (1d${drop.item.die})`;
+      const enchLabel = drop.item.enchant && global.DnD35.WEAPON_ENCHANTS[drop.item.enchant]
+        ? ` [${global.DnD35.WEAPON_ENCHANTS[drop.item.enchant].label}]`
+        : '';
+      addLog(`Equipou nova arma: ${drop.item.name}${enchLabel} (1d${drop.item.die}${drop.item.bonus ? ' +' + drop.item.bonus : ''}).`, 'success');
+      return `Equipou ${drop.item.name}${enchLabel} (1d${drop.item.die})`;
     }
     if (drop.slot === 'armor') {
+      if ((drop.item.tier || 1) >= 3 && Math.random() < 0.35 && global.DnD35.rollArmorEnchant) {
+        drop.item.enchant = global.DnD35.rollArmorEnchant();
+        if (drop.item.enchant === 'vital') {
+          char.maxHp += 6;
+          char.hp = Math.min(char.maxHp, char.hp + 6);
+        }
+      }
       char.equippedArmor = drop.item;
-      addLog(`Equipou nova proteção: ${drop.item.name} (+${drop.item.acBonus} CA).`, 'success');
-      return `Equipou ${drop.item.name} (+${drop.item.acBonus} CA)`;
+      const enchLabel = drop.item.enchant && global.DnD35.ARMOR_ENCHANTS[drop.item.enchant]
+        ? ` [${global.DnD35.ARMOR_ENCHANTS[drop.item.enchant].label}]`
+        : '';
+      addLog(`Equipou nova proteção: ${drop.item.name}${enchLabel} (+${drop.item.acBonus} CA).`, 'success');
+      return `Equipou ${drop.item.name}${enchLabel} (+${drop.item.acBonus} CA)`;
     }
     return null;
   }

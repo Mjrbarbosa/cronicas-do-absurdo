@@ -3170,3 +3170,69 @@ html, body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Encantamentos & Conquistas da Linhagem (fb79) */
+.enchant-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #6b4300;
+  background: linear-gradient(135deg, #fff1c2, #f0c96d);
+  border: 1px solid #c9922c;
+  border-radius: 999px;
+  padding: 0 6px;
+  margin-left: 3px;
+  vertical-align: middle;
+}
+
+.achievements-box {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(138, 102, 54, 0.38);
+  border-radius: 10px;
+  background: rgba(255, 248, 232, 0.7);
+}
+
+.achievements-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.achievements-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+
+.ach-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  border: 1px solid rgba(110, 86, 56, 0.25);
+  background: rgba(90, 74, 54, 0.08);
+  color: #6e5c45;
+  opacity: 0.6;
+}
+
+.ach-badge.unlocked {
+  opacity: 1;
+  background: linear-gradient(135deg, #fff4d1, #efd28b);
+  border-color: #b88424;
+  color: #3f2806;
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(130, 90, 20, 0.18);
+}
+
+.ach-icon {
+  font-size: 0.95rem;
+}

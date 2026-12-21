@@ -38,13 +38,92 @@
     }
   }
 
+  const ACHIEVEMENTS = [
+    {
+      id: 'primeiro_sangue', icon: '⚔', title: 'Primeiro Sangue', desc: 'Derrotou seu primeiro monstro.',
+      check: (lin, ch) => (ch && ch.stats && (ch.stats.monstersDefeated || 0) >= 1) || (lin.members || []).some(m => m.stats && (m.stats.monstersDefeated || 0) >= 1)
+    },
+    {
+      id: 'despertar_heroi', icon: '✦', title: 'Vocação Desperta', desc: 'Atingiu o Nível 1+ e despertou uma classe.',
+      check: (lin, ch) => (ch && (ch.level || 0) >= 1) || (lin.members || []).some(m => (m.level || 0) >= 1)
+    },
+    {
+      id: 'conquistador_cap', icon: '🗺', title: 'Conquistador de Capítulos', desc: 'Concluiu pelo menos 1 capítulo ou expedição.',
+      check: (lin, ch) => (ch && (ch.oneshotsCompleted || 0) >= 1) || (lin.members || []).some(m => (m.oneshotsCompleted || 0) >= 1)
+    },
+    {
+      id: 'matador_dragoes', icon: '🐉', title: 'Caçador de Dragões', desc: 'Enfrentou ou abateu um Dragão ou Wyvern.',
+      check: (lin, ch) => {
+        const has = rec => rec && rec.stats && Array.isArray(rec.stats.notableFoes) && rec.stats.notableFoes.some(f => /drag[ãa]o|wyvern/i.test(f));
+        return has(ch) || (lin.members || []).some(has);
+      }
+    },
+    {
+      id: 'terror_piratas', icon: '☠', title: 'Terror dos Sete Mares', desc: 'Enfrentou o Navio Pirata ou concluiu o Cap. IV.',
+      check: (lin, ch) => {
+        const has = rec => rec && (
+          (Array.isArray(rec.deeds) && rec.deeds.some(d => /pirata|navio|travessia/i.test(d))) ||
+          (rec.stats && Array.isArray(rec.stats.notableFoes) && rec.stats.notableFoes.some(f => /pirata|kraken/i.test(f)))
+        );
+        return has(ch) || (lin.members || []).some(has);
+      }
+    },
+    {
+      id: 'mestre_forja', icon: '⚒', title: 'Mestre da Forja', desc: 'Possui item encantado ou aprimorado até +3.',
+      check: (lin, ch) => {
+        const has = ch && (
+          (ch.equippedWeapon && (ch.equippedWeapon.enchant || (ch.equippedWeapon.bonus || 0) >= 3)) ||
+          (ch.equippedArmor && (ch.equippedArmor.enchant || (ch.equippedArmor.upgradeCount || 0) >= 3))
+        );
+        return Boolean(has);
+      }
+    },
+    {
+      id: 'veterano_nv10', icon: '🛡', title: 'Veterano das Sombras', desc: 'Atingiu o Nível 10 ou superior.',
+      check: (lin, ch) => (ch && (ch.level || 0) >= 10) || (lin.members || []).some(m => (m.level || 0) >= 10)
+    },
+    {
+      id: 'lenda_nv20', icon: '👑', title: 'Lenda da Linhagem', desc: 'Atingiu o Nível 20.',
+      check: (lin, ch) => (ch && (ch.level || 0) >= 20) || (lin.members || []).some(m => (m.level || 0) >= 20)
+    },
+    {
+      id: 'ascensao_prestigio', icon: '★', title: 'Ascensão Expandida', desc: 'Evoluiu uma Classe Expandida (NJ 21+).',
+      check: (lin, ch) => (ch && (ch.level || 0) >= 21) || (lin.members || []).some(m => (m.level || 0) >= 21)
+    },
+    {
+      id: 'patriarca_vila', icon: '☀', title: 'Patriarca da Linhagem', desc: 'Registrou 5+ membros na linhagem ou família normal.',
+      check: lin => ((lin.members || []).length >= 5) || ((lin.ordinaryFamilySize || 0) >= 5)
+    }
+  ];
+
+  function evaluateAchievements(lineage, char) {
+    if (!lineage) return [];
+    if (!Array.isArray(lineage.achievements)) lineage.achievements = [];
+    const unlocked = new Set(lineage.achievements);
+    const newlyUnlocked = [];
+    ACHIEVEMENTS.forEach(a => {
+      if (!unlocked.has(a.id)) {
+        try {
+          if (a.check(lineage, char)) {
+            unlocked.add(a.id);
+            lineage.achievements.push(a.id);
+            newlyUnlocked.push(a);
+          }
+        } catch (e) { /* noop */ }
+      }
+    });
+    if (newlyUnlocked.length) saveLineage(lineage);
+    return newlyUnlocked;
+  }
+
   function createEmptyLineage() {
     return {
       familyName: '',
       members: [],
       playedThemeIds: [],
       ordinaryLives: [],
-      ordinaryFamilySize: 0
+      ordinaryFamilySize: 0,
+      achievements: []
     };
   }
 
@@ -103,6 +182,7 @@
     } else {
       lineage.members.push(record);
     }
+    evaluateAchievements(lineage, char);
     saveLineage(lineage);
     return record;
   }
@@ -370,6 +450,8 @@
     HEIR_RELATIONS,
     SUGGESTED_NAMES,
     SUGGESTED_SURNAMES,
+    ACHIEVEMENTS,
+    evaluateAchievements,
     loadLineage,
     saveLineage,
     clearLineage,

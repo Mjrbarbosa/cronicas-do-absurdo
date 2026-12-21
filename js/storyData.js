@@ -694,6 +694,483 @@
           }
         }
       ]
+    },
+    {
+      id: 'biblioteca_esquecida',
+      title: 'Biblioteca Esquecida',
+      tag: 'Investigação Arcana',
+      text: 'Estantes tortas tombam sobre mesas cobertas de cera petrificada. Pergaminhos ressecados murmuram quando a corrente de ar atravessa o salão silencioso.',
+      choices: [
+        {
+          id: 'decifrar_tomo',
+          title: 'Decifrar o tomo encadernado em ferro',
+          type: 'skill',
+          skill: 'arcano',
+          dcOffset: 12,
+          desc: 'Tenta extrair segredos antigos das anotações arcanas.',
+          onSuccess: {
+            text: 'Entre diagramas rasurados, você encontra a brecha ritual que enfraquece o guardião deste lugar!',
+            xp: 190,
+            flag: 'known_weakness',
+            deed: 'Decifrou o tomo da Biblioteca Esquecida'
+          },
+          onFail: {
+            text: 'Um glifo protetor se desfaz em cinzas ardentes contra seus dedos (-4 PV).',
+            hpDelta: -4,
+            xp: 70
+          }
+        },
+        {
+          id: 'buscar_mapa_seco',
+          title: 'Procurar mapas e rotas intactas',
+          type: 'skill',
+          skill: 'perceber',
+          dcOffset: 10,
+          desc: 'Examina os rolos menos atingidos pela umidade.',
+          onSuccess: {
+            text: 'Você encontra um croqui preciso dos corredores adiante e uma tocha ainda seca em um tubo de lata.',
+            torches: 1,
+            xp: 140,
+            flag: 'scouted_ahead'
+          },
+          onFail: {
+            text: 'O mofo apagou quase toda a tinta, restando apenas fragmentos sem direção clara.',
+            xp: 55
+          }
+        },
+        {
+          id: 'recolher_pergaminhos',
+          title: 'Recolher fechos e moedas de bronze',
+          type: 'safe',
+          desc: 'Coleta o que pode ser trocado sem perturbar os tomos.',
+          onSuccess: {
+            text: 'Você guarda selos metálicos e algumas moedas esquecidas junto às lombadas caídas.',
+            gold: 18,
+            xp: 60
+          }
+        }
+      ]
+    },
+    {
+      id: 'ponte_correntes',
+      title: 'Ponte de Correntes',
+      tag: 'Travessia',
+      text: 'Uma ponte estreita de tábuas podres balança sobre uma fenda escura, presa apenas por correntes enferrujadas. O vento traz o som distante de água profunda lá embaixo.',
+      choices: [
+        {
+          id: 'atravessar_equilibrio',
+          title: 'Atravessar com rapidez e equilíbrio',
+          type: 'save',
+          save: 'ref',
+          dcOffset: 11,
+          desc: 'Teste de Reflexos para vencer o balanço antes que as tábuas cedam.',
+          onSuccess: {
+            text: 'Você corre sobre os apoios firmes e alcança a outra margem enquanto uma prancha despenca no vazio.',
+            xp: 160
+          },
+          onFail: {
+            text: 'Uma tábua se parte sob sua bota; você se segura na corrente, mas fere o braço no ferro áspero (-5 PV).',
+            hpDelta: -5,
+            xp: 75
+          }
+        },
+        {
+          id: 'testar_elos',
+          title: 'Firmar a corda nos elos mais sólidos',
+          type: 'skill',
+          skill: 'atletismo',
+          dcOffset: 11,
+          desc: 'Usa força e técnica para cruzar com segurança pelas correntes laterais.',
+          onSuccess: {
+            text: 'Você tensiona a passagem e avança sem sustos, observando bem o caminho que se abre adiante.',
+            xp: 150,
+            flag: 'scouted_ahead'
+          },
+          onFail: {
+            text: 'A ferrugem escorrega na palma das mãos e o tranco desloca seu ombro (-4 PV).',
+            hpDelta: -4,
+            xp: 70
+          }
+        },
+        {
+          id: 'inspecionar_ancoragem',
+          title: 'Inspecionar os ganchos na borda',
+          type: 'skill',
+          skill: 'perceber',
+          dcOffset: 10,
+          desc: 'Procura um ponto de apoio oculto ou pertences presos na pedra.',
+          onSuccess: {
+            text: 'Você nota um desvio seguro pela cornija e recupera uma bolsa de couro presa em um pino de ferro.',
+            gold: 22,
+            xp: 130
+          },
+          onFail: {
+            text: 'A poeira da fenda impede ver detalhes, obrigando você a seguir pela travessia comum.',
+            xp: 60
+          }
+        }
+      ]
+    },
+    {
+      id: 'estatua_rei',
+      title: 'Estátua do Rei Sem Nome',
+      tag: 'Relíquia Antiga',
+      text: 'No centro da câmara ergue-se uma estátua colossal de pedra cinzenta com o rosto raspado pelo tempo. Suas mãos descansam sobre uma coroa quebrada coberta de poeira dourada.',
+      choices: [
+        {
+          id: 'honrar_estatua',
+          title: 'Inclinar a cabeça e respeitar o silêncio',
+          type: 'safe',
+          desc: 'Demonstra respeito diante da memória esquecida.',
+          onSuccess: {
+            text: 'Uma brisa morna percorre o salão como um aceno distante. Seu espírito se acalma e parte do cansaço se dissipa.',
+            hpDelta: 4,
+            xp: 100,
+            flag: 'blessed'
+          }
+        },
+        {
+          id: 'ler_inscricao_rei',
+          title: 'Estudar os selos gastos no manto de pedra',
+          type: 'skill',
+          skill: 'arcano',
+          dcOffset: 11,
+          desc: 'Tenta despertar a antiga proteção gravada na estátua.',
+          onSuccess: {
+            text: 'A runa sob a poeira reage ao seu toque e envolve sua armadura em uma película pálida (+1 CA nesta aventura)!',
+            armorBonus: 1,
+            xp: 190,
+            deed: 'Despertou a proteção do Rei Sem Nome'
+          },
+          onFail: {
+            text: 'A pedra permanece fria e um estalo seco de energia entorpece seus pulsos (-4 PV).',
+            hpDelta: -4,
+            xp: 70
+          }
+        },
+        {
+          id: 'revistar_pedestal',
+          title: 'Procurar um compartimento no pedestal',
+          type: 'skill',
+          skill: 'ladinagem',
+          dcOffset: 11,
+          desc: 'Verifica se há fendas ou travas escondidas na base da escultura.',
+          onSuccess: {
+            text: 'Um nicho discreto desliza para fora, revelando oferendas antigas e uma poção ainda selada.',
+            gold: 38,
+            potions: 1,
+            xp: 160
+          },
+          onFail: {
+            text: 'Uma agulha oculta no encaixe espeta sua mão antes que consiga soltar a pedra (-5 PV).',
+            hpDelta: -5,
+            xp: 65
+          }
+        }
+      ]
+    },
+    {
+      id: 'bau_trancado',
+      title: 'Baú Trancado de Latão',
+      tag: 'Tesouro',
+      text: 'Encostado à parede úmida, um baú reforçado com chapas de latão exibe uma fechadura complexa. Riscos recentes ao redor indicam que outros já tentaram abri-lo.',
+      choices: [
+        {
+          id: 'abrir_fechadura_bau',
+          title: 'Trabalhar a fechadura com precisão',
+          type: 'skill',
+          skill: 'ladinagem',
+          dcOffset: 11,
+          desc: 'Usa destreza manual para destravar o baú sem acionar segredos.',
+          onSuccess: {
+            text: 'Os pinos cedem em silêncio! Dentro há equipamento útil e moedas antigas bem preservadas.',
+            grantLoot: true,
+            gold: 35,
+            xp: 180
+          },
+          onFail: {
+            text: 'A gazua escapa e uma pequena carga de farpas de latão salta da trava (-4 PV).',
+            hpDelta: -4,
+            xp: 70
+          }
+        },
+        {
+          id: 'forcar_tampa_bau',
+          title: 'Forçar a tampa com o ombro e alavanca',
+          type: 'skill',
+          skill: 'atletismo',
+          dcOffset: 12,
+          desc: 'Apostando na força bruta para romper as dobradiças oxidadas.',
+          onSuccess: {
+            text: 'O fecho estala e a tampa se abre de vez, revelando suprimentos de valor e ouro.',
+            grantLoot: true,
+            gold: 25,
+            xp: 150
+          },
+          onFail: {
+            text: 'O baú resiste ao impacto e a madeira lascada machuca sua mão (-5 PV).',
+            hpDelta: -5,
+            xp: 65
+          }
+        },
+        {
+          id: 'examinar_selo_bau',
+          title: 'Examinar primeiro por sinais de armadilha',
+          type: 'skill',
+          skill: 'perceber',
+          dcOffset: 10,
+          desc: 'Procura fios finos ou compartimentos falsos ao redor da caixa.',
+          onSuccess: {
+            text: 'Você desvia de uma trava envenenada e encontra um fundo falso cheio de moedas e uma poção!',
+            gold: 30,
+            potions: 1,
+            xp: 160
+          },
+          onFail: {
+            text: 'A penumbra esconde os detalhes do mecanismo; melhor não arriscar demais.',
+            xp: 55
+          }
+        }
+      ]
+    },
+    {
+      id: 'echo_batalha',
+      title: 'Campo de Batalha Antigo',
+      tag: 'Sobrevivência & Coleta',
+      text: 'Escudos rachados e lanças partidas espalham-se pelo chão frio. O tempo consumiu quase tudo, mas o silêncio pesado sugere que a luta ali foi desesperada.',
+      choices: [
+        {
+          id: 'saquear_arsenal',
+          title: 'Vasculhar armas e elmos caídos',
+          type: 'skill',
+          skill: 'perceber',
+          dcOffset: 10,
+          desc: 'Procura peças aproveitáveis entre os destroços antigos.',
+          onSuccess: {
+            text: 'Sob um escudo partido você encontra bom equipamento e algumas moedas oxidadas.',
+            grantLoot: true,
+            gold: 20,
+            xp: 140
+          },
+          onFail: {
+            text: 'Ao revirar um elmo rachado, uma ferrugem úmida corta sua mão e desperta uma febre ruim (-4 PV).',
+            hpDelta: -4,
+            diseaseId: 'febre_catacumbas',
+            xp: 70
+          }
+        },
+        {
+          id: 'prestar_respeito',
+          title: 'Alinhar as armas em memória dos caídos',
+          type: 'safe',
+          desc: 'Gasta alguns instantes em respeito silencioso.',
+          onSuccess: {
+            text: 'O ar parece mais leve ao redor. Você retoma fôlego com a mente serena e o passo firme.',
+            energyDelta: 15,
+            xp: 110,
+            flag: 'blessed'
+          }
+        },
+        {
+          id: 'seguir_rastros_batalha',
+          title: 'Ler a direção da retirada no chão',
+          type: 'skill',
+          skill: 'sobrevivencia',
+          dcOffset: 11,
+          desc: 'Estuda marcas antigas para entender o que espreita adiante.',
+          onSuccess: {
+            text: 'As marcas revelam rotas mais seguras, além de uma tocha e uma ração intactas em uma mochila seca.',
+            rations: 1,
+            torches: 1,
+            xp: 150,
+            flag: 'scouted_ahead'
+          },
+          onFail: {
+            text: 'Poeira e escombros apagaram quase todos os vestígios claros.',
+            xp: 60
+          }
+        }
+      ]
+    },
+    {
+      id: 'alavancas_gemeas',
+      title: 'As Alavancas Gêmeas',
+      tag: 'Mecanismo',
+      text: 'Duas alavancas ladeiam um arco selado: uma de ferro negro manchado de fuligem, outra de prata fosca gravada com linhas finas. Um zumbido grave vibra sob as lajes.',
+      choices: [
+        {
+          id: 'puxar_alavanca_ferro',
+          title: 'Puxar a alavanca de ferro negro',
+          type: 'save',
+          save: 'fort',
+          dcOffset: 11,
+          desc: 'Teste de Fortitude para suportar o gás que pode escapar do selo.',
+          onSuccess: {
+            text: 'O mecanismo range, libera um sopro de poeira inofensiva e abre um nicho cheio de moedas!',
+            gold: 30,
+            xp: 160
+          },
+          onFail: {
+            text: 'Uma lufada gélida e doentia atinge seu rosto antes que a trava ceda (-5 PV).',
+            hpDelta: -5,
+            diseaseId: 'tremor_palido',
+            xp: 75
+          }
+        },
+        {
+          id: 'puxar_alavanca_prata',
+          title: 'Sintonizar a alavanca de prata',
+          type: 'skill',
+          skill: 'arcano',
+          dcOffset: 11,
+          desc: 'Tenta acionar o fluxo mágico correto sem sobrecarregar o arco.',
+          onSuccess: {
+            text: 'As linhas prateadas brilham em harmonia e revelam uma passagem oculta com uma poção rara!',
+            potions: 1,
+            xp: 180,
+            flag: 'secret_key'
+          },
+          onFail: {
+            text: 'Uma centelha fria salta da alavanca e queima seus dedos (-4 PV).',
+            hpDelta: -4,
+            xp: 70
+          }
+        },
+        {
+          id: 'analisar_contrapesos',
+          title: 'Estudar os contrapesos na parede',
+          type: 'skill',
+          skill: 'ladinagem',
+          dcOffset: 10,
+          desc: 'Verifica qual alavanca destrava o mecanismo com segurança.',
+          onSuccess: {
+            text: 'Você trava as duas na posição exata, recolhendo moedas do cofre lateral e descobrindo a rota mais segura.',
+            gold: 35,
+            xp: 170,
+            flag: 'scouted_ahead'
+          },
+          onFail: {
+            text: 'O mecanismo é antigo demais para ler sem ferramentas adequadas, mas você evita acioná-lo por engano.',
+            xp: 60
+          }
+        }
+      ]
+    },
+    {
+      id: 'fantasma_escriba',
+      title: 'O Fantasma do Escriba',
+      tag: 'Encontro Espectral',
+      text: 'Uma figura translúcida curvada sobre uma escrivaninha inexistente move uma pena invisível no ar. Ao notar sua presença, sussurra: "Quem ainda se importa com o que foi escrito?"',
+      choices: [
+        {
+          id: 'ouvir_lamento_escriba',
+          title: 'Ouvir sua história com respeito',
+          type: 'skill',
+          skill: 'diplomacia',
+          dcOffset: 11,
+          desc: 'Acalma o espírito para que compartilhe o que sabe.',
+          onSuccess: {
+            text: 'Comovido, o escriba lê uma última página no vazio e revela a fraqueza do guardião antes de descansar em paz.',
+            xp: 180,
+            flag: 'known_weakness',
+            deed: 'Deu descanso ao Fantasma do Escriba'
+          },
+          onFail: {
+            text: 'O espírito balança a cabeça, preso às próprias memórias, e desaparece lentamente.',
+            xp: 65
+          }
+        },
+        {
+          id: 'firmar_mente_escriba',
+          title: 'Sustentar o olhar contra o sussurro frio',
+          type: 'save',
+          save: 'will',
+          dcOffset: 11,
+          desc: 'Teste de Vontade para manter a clareza sob o eco espectral.',
+          onSuccess: {
+            text: 'Sua mente firme dissipa o lamento. Sob a escrivaninha surgem moedas de prata esquecidas.',
+            gold: 30,
+            xp: 160
+          },
+          onFail: {
+            text: 'A voz ecoa fundo em seus pensamentos, deixando um frio doloroso (-4 PV).',
+            hpDelta: -4,
+            xp: 75
+          }
+        },
+        {
+          id: 'copiar_notas_escriba',
+          title: 'Interpretar os traços luminosos no ar',
+          type: 'skill',
+          skill: 'arcano',
+          dcOffset: 10,
+          desc: 'Tenta compreender as fórmulas que a pena traça no vazio.',
+          onSuccess: {
+            text: 'Os símbolos se fixam em sua memória como uma bênção silenciosa de clareza.',
+            xp: 170,
+            flag: 'blessed'
+          },
+          onFail: {
+            text: 'As letras se dissolvem rápido demais antes que você entenda o sentido.',
+            xp: 60
+          }
+        }
+      ]
+    },
+    {
+      id: 'ninho_ovos',
+      title: 'Ninho de Criaturas Adormecidas',
+      tag: 'Perigo Silencioso',
+      text: 'No canto escuro da sala há um emaranhado de teias grossas e cascas úmidas que pulsam devagar. Um leve calor emana do ninho, e qualquer ruído pode acordar o que dorme lá dentro.',
+      choices: [
+        {
+          id: 'passar_sem_ruido',
+          title: 'Deslizar em silêncio e pegar o que brilha',
+          type: 'skill',
+          skill: 'furtividade',
+          dcOffset: 11,
+          desc: 'Passa devagar sem perturbar as cascas úmidas.',
+          onSuccess: {
+            text: 'Sem um único som, você recolhe uma poção e moedas presas nas teias e segue adiante.',
+            potions: 1,
+            gold: 24,
+            xp: 175
+          },
+          onFail: {
+            text: 'Você raspa a bota em uma casca seca! Uma cria salta e morde seu tornozelo antes que você recue (-5 PV).',
+            hpDelta: -5,
+            xp: 75
+          }
+        },
+        {
+          id: 'destruir_ninho',
+          title: 'Atacar o ninho antes que acordem',
+          type: 'combat_trigger',
+          desc: 'Inicia combate imediato para eliminar a ameaça e coletar o saque.',
+          onSuccess: {
+            text: 'As cascas estalam ao primeiro golpe — a ninhada desperta furiosa!'
+          }
+        },
+        {
+          id: 'usar_fumaca_ninho',
+          title: 'Espantar as criaturas com fumaça',
+          type: 'skill',
+          skill: 'sobrevivencia',
+          dcOffset: 10,
+          desc: 'Usa calor e fumaça controlada para abrir caminho sem luta.',
+          onSuccess: {
+            text: 'A fumaça força a ninhada a se retrair. Você aproveita o caminho livre e recupera suprimentos secos.',
+            rations: 1,
+            torches: 1,
+            xp: 150
+          },
+          onFail: {
+            text: 'O ar volta na sua direção e arde nos olhos antes que você consiga recuar (-3 PV).',
+            hpDelta: -3,
+            xp: 65
+          }
+        }
+      ]
     }
   ];
 
@@ -752,6 +1229,168 @@
           onFail: { text: 'Os esporos ardem nos olhos e garganta antes que consiga selar o pano (-4 PV).', hpDelta: -4, xp: 75 }
         }
       ]
+    },
+    {
+      id: 'fossa_estacas',
+      title: 'Fossa de Estacas Oculta',
+      text: 'O piso falso cede com um estalo oco sob seus pés! Abaixo, estacas escurecidas aguardam quem perder o equilíbrio.',
+      choices: [
+        {
+          id: 'saltar_fossa',
+          title: 'Saltar para a borda firme',
+          type: 'save',
+          save: 'ref',
+          dcOffset: 11,
+          desc: 'Teste de Reflexos para escapar da queda.',
+          onSuccess: { text: 'Você se projeta para frente e agarra a pedra firme bem a tempo!', xp: 145 },
+          onFail: { text: 'Uma das estacas raspa sua perna antes que você consiga subir de volta (-6 PV).', hpDelta: -6, xp: 70 }
+        },
+        {
+          id: 'desarmar_alcapao',
+          title: 'Travar o alçapão com cunhas',
+          type: 'skill',
+          skill: 'ladinagem',
+          dcOffset: 11,
+          desc: 'Desativa a dobradiça da tampa para passar com segurança.',
+          onSuccess: { text: 'Você calça o mecanismo e descobre uma bolsa caída na beira da fossa.', gold: 22, xp: 175 },
+          onFail: { text: 'A borda escorrega durante o ajuste e machuca seu joelho (-4 PV).', hpDelta: -4, xp: 70 }
+        }
+      ]
+    },
+    {
+      id: 'runa_explosiva',
+      title: 'Runa Explosiva no Piso',
+      text: 'Linhas vermelhas despertam sob a poeira entre seus pés. Um zumbido agudo anuncia que a runa está prestes a detonar!',
+      choices: [
+        {
+          id: 'desfazer_runa',
+          title: 'Romper o círculo arcano',
+          type: 'skill',
+          skill: 'arcano',
+          dcOffset: 12,
+          desc: 'Interrompe o fluxo mágico antes da explosão.',
+          onSuccess: { text: 'Com um risco preciso na pedra, você desfaz o selo e dissipa a energia com maestria!', xp: 190 },
+          onFail: { text: 'O glifo explode em brasas frias antes do último traço (-6 PV).', hpDelta: -6, xp: 75 }
+        },
+        {
+          id: 'mergulhar_cobertura',
+          title: 'Mergulhar para trás da coluna',
+          type: 'save',
+          save: 'ref',
+          dcOffset: 11,
+          desc: 'Teste de Reflexos para escapar do impacto.',
+          onSuccess: { text: 'O estrondo sacode a poeira, mas a coluna absorve toda a rajada!', xp: 145 },
+          onFail: { text: 'O deslocamento de ar atinge suas costas e lança você contra a parede (-5 PV).', hpDelta: -5, xp: 70 }
+        }
+      ]
+    },
+    {
+      id: 'teto_desabando',
+      title: 'Teto em Desabamento',
+      text: 'A rocha acima estala com violência! Pequenas pedras caem em chuva rápida antes que um bloco inteiro ameaçe fechar o corredor.',
+      choices: [
+        {
+          id: 'segurar_viga',
+          title: 'Apoiar o escudo e suportar o impacto',
+          type: 'save',
+          save: 'fort',
+          dcOffset: 11,
+          desc: 'Teste de Fortitude para resistir ao peso e à poeira sufocante.',
+          onSuccess: { text: 'Você firma os pés e suporta a chuva de pedras sem ceder um passo!', xp: 150 },
+          onFail: { text: 'Um estilhaço pesado atinge seu ombro em meio à poeira espessa (-6 PV).', hpDelta: -6, xp: 70 }
+        },
+        {
+          id: 'correr_sob_pedras',
+          title: 'Arrancar em disparada pela passagem',
+          type: 'skill',
+          skill: 'atletismo',
+          dcOffset: 11,
+          desc: 'Usa força e velocidade para cruzar o trecho antes do desabamento.',
+          onSuccess: { text: 'Você cruza o arco no instante em que os blocos selam o trecho atrás de si.', xp: 165 },
+          onFail: { text: 'Seu pé desliza no cascalho e uma pedra acerta suas costelas (-5 PV).', hpDelta: -5, xp: 70 }
+        }
+      ]
+    },
+    {
+      id: 'dardos_parede',
+      title: 'Sarcófago de Dardos',
+      text: 'Ao contornar um sarcófago de pedra, dezenas de pequenos orifícios se abrem nas paredes laterais. O chiado de ar comprimido corta o silêncio!',
+      choices: [
+        {
+          id: 'desviar_dardos',
+          title: 'Abaixar e rolar entre os disparos',
+          type: 'save',
+          save: 'ref',
+          dcOffset: 11,
+          desc: 'Teste de Reflexos para evitar os dardos envenenados.',
+          onSuccess: { text: 'Os dardos cravam-se na parede oposta enquanto você passa ileso!', xp: 145 },
+          onFail: { text: 'Um dardo fino raspa seu antebraço, espalhando um frio entorpecente (-5 PV).', hpDelta: -5, diseaseId: 'tremor_palido', xp: 70 }
+        },
+        {
+          id: 'bloquear_fendas',
+          title: 'Desativar o gatilho lateral',
+          type: 'skill',
+          skill: 'ladinagem',
+          dcOffset: 10,
+          desc: 'Interrompe a válvula de pressão antes da próxima descarga.',
+          onSuccess: { text: 'Você trava o pino de cobre e recolhe pontas finas de bom valor.', gold: 20, xp: 170 },
+          onFail: { text: 'Um dardo atrasado espeta sua mão antes do encaixe fechar (-4 PV).', hpDelta: -4, xp: 65 }
+        }
+      ]
+    },
+    {
+      id: 'gelo_arcano',
+      title: 'Corredor do Gelo Arcano',
+      text: 'Uma neblina azulada desliza pelo piso e congela o ar em segundos. Cristais pontiagudos avançam pelas paredes ameaçando prender seus movimentos.',
+      choices: [
+        {
+          id: 'resistir_frio_arcano',
+          title: 'Suportar o frio cortante e avançar',
+          type: 'save',
+          save: 'fort',
+          dcOffset: 11,
+          desc: 'Teste de Fortitude contra o congelamento súbito.',
+          onSuccess: { text: 'Seu fôlego firme rompe a geada e você alcança o ar menos frio adiante.', xp: 150 },
+          onFail: { text: 'O frio penetra fundo nos ossos e deixa uma febre persistente (-5 PV).', hpDelta: -5, diseaseId: 'febre_catacumbas', xp: 70 }
+        },
+        {
+          id: 'dissipar_geada',
+          title: 'Dissipar o foco do encantamento',
+          type: 'skill',
+          skill: 'arcano',
+          dcOffset: 11,
+          desc: 'Desestabiliza a runa responsável pelo vento gélido.',
+          onSuccess: { text: 'O gelo estala e recua em névoa calma, liberando passagem segura!', xp: 180 },
+          onFail: { text: 'Uma lasca de gelo salta do selo e corta seu rosto (-4 PV).', hpDelta: -4, xp: 70 }
+        }
+      ]
+    },
+    {
+      id: 'areia_movedica',
+      title: 'Poço de Lama e Cinzas',
+      text: 'A camada de cinza seca se rompe sob seus pés, revelando um atoleiro escuro e pesado que puxa suas botas para baixo a cada movimento brusco.',
+      choices: [
+        {
+          id: 'escalar_margem',
+          title: 'Firmar os braços e escalar a margem',
+          type: 'skill',
+          skill: 'atletismo',
+          dcOffset: 11,
+          desc: 'Usa força bruta para sair antes de afundar mais.',
+          onSuccess: { text: 'Você se prende a uma raiz de pedra e arranca o corpo da lama com vigor!', xp: 155 },
+          onFail: { text: 'O esforço esgota seu fôlego e o lodo frio machuca seu tornozelo (-4 PV).', hpDelta: -4, xp: 70 }
+        },
+        {
+          id: 'ler_terreno_firme',
+          title: 'Achar as lajes firmes sob a cinza',
+          type: 'skill',
+          skill: 'sobrevivencia',
+          dcOffset: 10,
+          desc: 'Reconhece onde o solo ainda sustenta seu peso.',
+          onSuccess: { text: 'Você pisa apenas sobre as pedras ocultas e cruza o poço sem afundar.', xp: 165 },
+          onFail: { text: 'Um passo falso afunda sua bota até o joelho, custando tempo e vigor (-3 PV).', hpDelta: -3, xp: 65 }
+        }
+      ]
     }
   ];
 
@@ -793,6 +1432,176 @@
           },
           onFail: {
             text: 'Você descansa um pouco, mas os pensamentos continuam inquietos.',
+            healFullFraction: 0.3,
+            restoreSpecial: true,
+            xp: 70
+          }
+        }
+      ]
+    },
+    {
+      id: 'capela_velas',
+      title: 'Capela das Velas Silenciosas',
+      text: 'Dezenas de velas baixas ardem sem vento diante de um altar gasto. A cera quente perfuma o ar frio, afastando qualquer sensação de ameaça.',
+      choices: [
+        {
+          id: 'orar_capela',
+          title: 'Descansar sob a luz das velas',
+          type: 'safe',
+          desc: 'Recupera vigor, purifica doenças e recarrega suas habilidades.',
+          onSuccess: {
+            text: 'O silêncio acolhedor renova suas forças e limpa o cansaço acumulado nas galerias.',
+            healFullFraction: 0.5,
+            restoreSpecial: true,
+            cureDisease: true,
+            energyDelta: 35,
+            xp: 85
+          }
+        },
+        {
+          id: 'acender_vela_oferta',
+          title: 'Acender uma vela e focar a mente',
+          type: 'skill',
+          skill: 'arcano',
+          dcOffset: 10,
+          desc: 'Alinha sua energia à chama calma do santuário.',
+          onSuccess: {
+            text: 'A chama cresce por um instante e uma bênção serena envolve sua caminhada.',
+            healFullFraction: 0.35,
+            restoreSpecial: true,
+            flag: 'blessed',
+            xp: 150
+          },
+          onFail: {
+            text: 'A vela hesita, mas o repouso ainda devolve boa parte do seu fôlego.',
+            healFullFraction: 0.3,
+            restoreSpecial: true,
+            xp: 70
+          }
+        }
+      ]
+    },
+    {
+      id: 'fogueira_patrulheiros',
+      title: 'Fogueira de Patrulheiros',
+      text: 'Brasas ainda vivas crepitam em um círculo de pedras. Alguém deixou lenha seca e um abrigo simples contra a corrente de ar.',
+      choices: [
+        {
+          id: 'aquecer_fogueira',
+          title: 'Aquecer-se e preparar uma refeição',
+          type: 'safe',
+          desc: 'Recupera vida, energia, sacia parte da fome e rende 1 Ração.',
+          onSuccess: {
+            text: 'O calor espanta o frio dos ossos. Você come algo quente e separa uma ração para o caminho.',
+            healFullFraction: 0.45,
+            restoreSpecial: true,
+            energyDelta: 45,
+            hungerDelta: 30,
+            rations: 1,
+            xp: 80
+          }
+        },
+        {
+          id: 'revisar_mapa_patrulha',
+          title: 'Estudar marcas deixadas pelos patrulheiros',
+          type: 'skill',
+          skill: 'sobrevivencia',
+          dcOffset: 10,
+          desc: 'Busca sinais de rotas seguras e suprimentos esquecidos.',
+          onSuccess: {
+            text: 'Você entende os avisos riscados nas pedras e ainda recolhe uma tocha seca perto da lenha.',
+            healFullFraction: 0.3,
+            restoreSpecial: true,
+            torches: 1,
+            flag: 'scouted_ahead',
+            xp: 145
+          },
+          onFail: {
+            text: 'As marcas estão gastas demais, mas o descanso junto às brasas ajuda bastante.',
+            healFullFraction: 0.3,
+            restoreSpecial: true,
+            xp: 70
+          }
+        }
+      ]
+    },
+    {
+      id: 'circulo_runico',
+      title: 'Círculo Rúnico Sereno',
+      text: 'Um anel de runas azuis pulsa devagar no centro da sala. Não há ameaça ali — apenas uma cadência antiga que acalma a respiração.',
+      choices: [
+        {
+          id: 'repousar_circulo',
+          title: 'Sentar-se dentro do círculo para descansar',
+          type: 'safe',
+          desc: 'Recupera boa parte da vida, energia e habilidades de classe.',
+          onSuccess: {
+            text: 'A luz suave envolve seus ombros, devolvendo vigor e clareza para o próximo trecho.',
+            healFullFraction: 0.5,
+            restoreSpecial: true,
+            energyDelta: 40,
+            xp: 90
+          }
+        },
+        {
+          id: 'canalizar_circulo',
+          title: 'Canalizar a energia do anel rúnico',
+          type: 'skill',
+          skill: 'arcano',
+          dcOffset: 11,
+          desc: 'Tenta absorver uma bênção duradoura das runas.',
+          onSuccess: {
+            text: 'As runas respondem em harmonia, renovando suas forças e protegendo seu destino.',
+            healFullFraction: 0.4,
+            restoreSpecial: true,
+            flag: 'blessed',
+            xp: 165
+          },
+          onFail: {
+            text: 'A energia escapa em faíscas calmas, mas o repouso ainda revigora seu corpo.',
+            healFullFraction: 0.3,
+            restoreSpecial: true,
+            xp: 75
+          }
+        }
+      ]
+    },
+    {
+      id: 'jardim_ervas',
+      title: 'Jardim de Ervas Subterrâneas',
+      text: 'Sob uma fenda estreita por onde escorre umidade, folhas pálidas e musgos aromáticos formam um recanto inesperadamente vivo.',
+      choices: [
+        {
+          id: 'descansar_jardim',
+          title: 'Fazer curativos e descansar no jardim',
+          type: 'safe',
+          desc: 'Recupera vigor, purifica doenças e alivia parte da fome.',
+          onSuccess: {
+            text: 'As folhas frescas acalmam seus ferimentos e o cheiro úmido renova seu fôlego.',
+            healFullFraction: 0.45,
+            restoreSpecial: true,
+            cureDisease: true,
+            hungerDelta: 20,
+            energyDelta: 35,
+            xp: 85
+          }
+        },
+        {
+          id: 'colher_ervas_raras',
+          title: 'Colher ervas para preparar uma poção',
+          type: 'skill',
+          skill: 'cura',
+          dcOffset: 10,
+          desc: 'Seleciona as folhas mais potentes sem danificar o broto.',
+          onSuccess: {
+            text: 'Você prepara um tônico concentrado e purifica seu organismo com o aroma medicinal!',
+            healFullFraction: 0.3,
+            potions: 1,
+            cureDisease: true,
+            xp: 155
+          },
+          onFail: {
+            text: 'As folhas amargas não bastam para um frasco, mas ainda ajudam a fechar ferimentos leves.',
             healFullFraction: 0.3,
             restoreSpecial: true,
             xp: 70
@@ -850,6 +1659,129 @@
           desc: 'Conversa gratuitamente para descobrir pistas sobre o guardião.',
           onSuccess: { text: 'Simpatizando com você, o mascate cochicha uma brecha na guarda do chefe final!', xp: 120, flag: 'known_weakness' },
           onFail: { text: '"Sem moedas, sem segredos", diz ele com um sorriso sob o capuz.', xp: 40 }
+        }
+      ]
+    },
+    {
+      id: 'ferreiro_errante',
+      title: 'Ferreiro Errante da Bigorna Portátil',
+      text: 'Junto a um braseiro compacto, um anão coberto de fuligem martela uma tira de ferro. "Aço cansado quebra na pior hora. Quer reforçar seu equipamento antes de seguir?"',
+      choices: [
+        {
+          id: 'ferreiro_afiar',
+          title: 'Afiar e temperar sua arma (35 PO)',
+          type: 'buy',
+          cost: 35,
+          desc: 'Concede +1 permanente em ataque e dano nesta jornada.',
+          onSuccess: { text: 'O ferreiro passa a lâmina no óleo quente e devolve um fio impecável (+1 ataque e dano).', weaponBonus: 1, xp: 75 }
+        },
+        {
+          id: 'ferreiro_reforcar_armadura',
+          title: 'Reforçar sua armadura (35 PO)',
+          type: 'buy',
+          cost: 35,
+          desc: 'Concede +1 permanente na CA nesta jornada.',
+          onSuccess: { text: 'Fivelas firmes e chapas ajustadas deixam sua defesa bem mais sólida (+1 CA).', armorBonus: 1, xp: 75 }
+        },
+        {
+          id: 'ferreiro_tochas',
+          title: 'Comprar 2 Tochas reforçadas (6 PO)',
+          type: 'buy',
+          cost: 6,
+          desc: 'Garante luz estável nas galerias mais escuras.',
+          onSuccess: { text: 'Ele lhe entrega duas tochas pesadas embebidas em resina (+2 Tochas).', torches: 2 }
+        },
+        {
+          id: 'ferreiro_conversar',
+          title: 'Bater papo sobre estradas e forjas',
+          type: 'skill',
+          skill: 'diplomacia',
+          dcOffset: 10,
+          desc: 'Tenta ganhar a simpatia do artesão sem gastar ouro.',
+          onSuccess: { text: 'Rindo alto, ele paga um pequeno desconto em moedas de cobre pelas boas histórias.', gold: 15, xp: 110 },
+          onFail: { text: 'Ele resmunga de volta ao martelo, sem muito tempo para conversa.', xp: 40 }
+        }
+      ]
+    },
+    {
+      id: 'alquimista_encapuzado',
+      title: 'Alquimista Encapuzado',
+      text: 'Frascos de vidro colorido tilintam em um alforje de couro gasto. Uma voz rouca surge sob o capuz: "Cura, antídoto ou mantimento — o que falta na sua mochila?"',
+      choices: [
+        {
+          id: 'alquimista_pocao',
+          title: 'Comprar Poção de Cura (18 PO)',
+          type: 'buy',
+          cost: 18,
+          desc: 'Adiciona +1 Poção de Cura ao seu inventário.',
+          onSuccess: { text: 'Você guarda o frasco quente junto ao cinto (+1 Poção).', potions: 1 }
+        },
+        {
+          id: 'alquimista_antidoto',
+          title: 'Comprar Elixir Purificador (14 PO)',
+          type: 'buy',
+          cost: 14,
+          desc: 'Cura doenças ativas e recupera parte da vitalidade.',
+          onSuccess: { text: 'O líquido amargo corta o mal-estar imediatamente e aquece seu peito.', cureDisease: true, hpDelta: 6, xp: 60 }
+        },
+        {
+          id: 'alquimista_racoes',
+          title: 'Comprar 3 Rações secas (9 PO)',
+          type: 'buy',
+          cost: 9,
+          desc: 'Mantimentos leves para longas travessias.',
+          onSuccess: { text: 'Você recebe três pacotes bem vedados (+3 Rações).', rations: 3 }
+        },
+        {
+          id: 'alquimista_trocar_receita',
+          title: 'Trocar conhecimentos medicinais',
+          type: 'skill',
+          skill: 'cura',
+          dcOffset: 11,
+          desc: 'Compartilha técnicas de preparo em troca de uma amostra.',
+          onSuccess: { text: 'Impressionado com sua prática, o alquimista cede um frasco recém-destilado!', potions: 1, xp: 130 },
+          onFail: { text: 'Ele balança a cabeça: "Ainda falta firmeza no preparo."', xp: 40 }
+        }
+      ]
+    },
+    {
+      id: 'colecionador_reliquias',
+      title: 'Colecionador de Relíquias',
+      text: 'Entre mantos dobrados e lanternas opacas, um viajante de luvas finas cataloga medalhões antigos. "Cada corredor guarda uma memória. Posso vender a peça certa pelo preço justo."',
+      choices: [
+        {
+          id: 'colecionador_amuleto',
+          title: 'Comprar Amuleto Antigo (40 PO)',
+          type: 'buy',
+          cost: 40,
+          desc: 'Concede +1 na CA e bênção protetora nesta jornada.',
+          onSuccess: { text: 'O medalhão esfria contra seu peito, irradiando uma defesa sutil (+1 CA).', armorBonus: 1, flag: 'blessed', xp: 85 }
+        },
+        {
+          id: 'colecionador_pocao',
+          title: 'Comprar Poção Antiga (22 PO)',
+          type: 'buy',
+          cost: 22,
+          desc: 'Adiciona +1 Poção de Cura ao inventário.',
+          onSuccess: { text: 'Apesar do lacre antigo, o líquido brilha com vigor (+1 Poção).', potions: 1 }
+        },
+        {
+          id: 'colecionador_mapa',
+          title: 'Comprar Pergaminho de Rota (15 PO)',
+          type: 'buy',
+          cost: 15,
+          desc: 'Mapeia o caminho adiante e inclui 1 Tocha.',
+          onSuccess: { text: 'As anotações revelam passagens menos vigiadas e vêm acompanhadas de uma tocha seca.', flag: 'scouted_ahead', torches: 1, xp: 90 }
+        },
+        {
+          id: 'colecionador_avaliar',
+          title: 'Avaliar uma peça misteriosa da mesa',
+          type: 'skill',
+          skill: 'arcano',
+          dcOffset: 11,
+          desc: 'Identifica a origem mágica de um artefato exposto.',
+          onSuccess: { text: 'A leitura precisa impressiona o colecionador, que revela uma fraqueza do guardião final!', flag: 'known_weakness', xp: 135 },
+          onFail: { text: 'O símbolo escapa da sua memória e o colecionador guarda a peça em silêncio.', xp: 45 }
         }
       ]
     }

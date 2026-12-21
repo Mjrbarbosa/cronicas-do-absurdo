@@ -34,6 +34,13 @@
     'ev_culto_do_eclipse',
     // Armadilhas, Santuários & Mercadores
     'ev_laminas_pendulo', 'ev_nevoa_esporos', 'ev_fonte_prata', 'ev_mercador_mascarado',
+    'ev_fossa_estacas', 'ev_runa_explosiva', 'ev_teto_desabando', 'ev_dardos_parede',
+    'ev_gelo_arcano', 'ev_areia_movedica',
+    'ev_capela_velas', 'ev_fogueira_patrulheiros', 'ev_circulo_runico', 'ev_jardim_ervas',
+    'ev_ferreiro_errante', 'ev_alquimista_encapuzado', 'ev_colecionador_reliquias',
+    // Eventos Gerais Expandidos
+    'ev_biblioteca_esquecida', 'ev_ponte_correntes', 'ev_estatua_rei', 'ev_bau_trancado',
+    'ev_echo_batalha', 'ev_alavancas_gemeas', 'ev_fantasma_escriba', 'ev_ninho_ovos',
     // 6 Capítulos + 7 Eventos de Vida Comum
     'ord_despertar', 'ord_taverna_2', 'ord_forja_2', 'ord_biblioteca_2', 'ord_mercador_2', 'ord_taverna_chamado',
     'ord_feira_encontro', 'ord_inverno_rigoroso', 'ord_aprendiz_oficio', 'ord_guarda_vila',
