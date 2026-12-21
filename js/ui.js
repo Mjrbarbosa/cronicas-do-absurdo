@@ -18,7 +18,8 @@
       'btnToggleNarrator', 'btnReadScene', 'selectNarratorRate', 'selectNarratorVoice',
       'btnOpenAccount', 'btnOpenAccountSettings', 'accountModal', 'accountBackdrop', 'btnCloseAccount',
       'accountLoggedOut', 'accountLoggedIn', 'btnLoginGoogle', 'authEmailForm',
-      'authDisplayName', 'authEmail', 'authPassword', 'btnEmailLogin', 'btnEmailRegister',
+      'tabAuthLogin', 'tabAuthRegister', 'authNameField', 'accountAvatarInitials',
+      'authDisplayName', 'authEmail', 'authPassword', 'btnEmailLogin',
       'btnResetPassword', 'authMessage', 'authMessageIn',
       'accountUserName', 'accountUserEmail', 'accountSyncStatus',
       'btnCloudSaveNow', 'btnCloudLoadNow', 'btnSignOut',
@@ -2641,8 +2642,29 @@
 
   // ==================== CONTA & SINCRONIZAÇÃO NA NUVEM (FIREBASE AUTH) ====================
 
+  let authMode = 'login';
+
+  function setAuthMode(mode) {
+    authMode = mode === 'register' ? 'register' : 'login';
+    const isReg = authMode === 'register';
+    if (els.tabAuthLogin) {
+      els.tabAuthLogin.classList.toggle('active', !isReg);
+      els.tabAuthLogin.setAttribute('aria-selected', String(!isReg));
+    }
+    if (els.tabAuthRegister) {
+      els.tabAuthRegister.classList.toggle('active', isReg);
+      els.tabAuthRegister.setAttribute('aria-selected', String(isReg));
+    }
+    if (els.authNameField) els.authNameField.classList.toggle('hidden', !isReg);
+    if (els.btnResetPassword) els.btnResetPassword.classList.toggle('hidden', isReg);
+    if (els.btnEmailLogin) els.btnEmailLogin.textContent = isReg ? '✦ Criar Conta na Guilda' : 'Entrar na Guilda';
+    if (els.authPassword) els.authPassword.setAttribute('autocomplete', isReg ? 'new-password' : 'current-password');
+    if (els.authMessage) { els.authMessage.classList.add('hidden'); els.authMessage.textContent = ''; }
+  }
+
   function openAccountModal() {
     if (!els.accountModal) return;
+    setAuthMode('login');
     if (els.authMessage) { els.authMessage.classList.add('hidden'); els.authMessage.textContent = ''; }
     if (els.authMessageIn) { els.authMessageIn.classList.add('hidden'); els.authMessageIn.textContent = ''; }
     const user = global.FirebaseClient && global.FirebaseClient.getCurrentUser ? global.FirebaseClient.getCurrentUser() : null;
@@ -2692,8 +2714,16 @@
       els.accountLoggedIn.classList.toggle('hidden', !user);
     }
     if (user) {
-      if (els.accountUserName) els.accountUserName.textContent = user.displayName || 'Aventureiro(a)';
+      const displayLabel = user.displayName || (user.email ? user.email.split('@')[0] : 'Aventureiro(a)');
+      if (els.accountUserName) els.accountUserName.textContent = displayLabel;
       if (els.accountUserEmail) els.accountUserEmail.textContent = user.email || '';
+      if (els.accountAvatarInitials) {
+        const parts = String(displayLabel).trim().split(/\s+/).filter(Boolean);
+        const initials = parts.length >= 2
+          ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+          : String(displayLabel).slice(0, 2).toUpperCase();
+        els.accountAvatarInitials.textContent = initials || 'AV';
+      }
     }
   }
 
@@ -3166,32 +3196,31 @@
       });
     }
 
+    if (els.tabAuthLogin) els.tabAuthLogin.addEventListener('click', () => setAuthMode('login'));
+    if (els.tabAuthRegister) els.tabAuthRegister.addEventListener('click', () => setAuthMode('register'));
+
     if (els.authEmailForm) {
       els.authEmailForm.addEventListener('submit', async e => {
         e.preventDefault();
         const email = els.authEmail ? els.authEmail.value.trim() : '';
         const pass = els.authPassword ? els.authPassword.value : '';
-        try {
-          await global.FirebaseClient.signInWithEmail(email, pass);
-          showAuthMsg(els.authMessageIn, 'Login realizado com sucesso!', 'success');
-        } catch (err) {
-          showAuthMsg(els.authMessage, translateAuthError(err), 'error');
-        }
-      });
-    }
-
-    if (els.btnEmailRegister) {
-      els.btnEmailRegister.addEventListener('click', async () => {
-        const name = els.authDisplayName ? els.authDisplayName.value.trim() : '';
-        const email = els.authEmail ? els.authEmail.value.trim() : '';
-        const pass = els.authPassword ? els.authPassword.value : '';
-        if (!email || pass.length < 6) {
-          showAuthMsg(els.authMessage, 'Informe um e-mail válido e uma senha com no mínimo 6 caracteres.', 'error');
+        if (authMode === 'register') {
+          const name = els.authDisplayName ? els.authDisplayName.value.trim() : '';
+          if (!email || pass.length < 6) {
+            showAuthMsg(els.authMessage, 'Informe um e-mail válido e uma senha com no mínimo 6 caracteres.', 'error');
+            return;
+          }
+          try {
+            await global.FirebaseClient.registerWithEmail(email, pass, name);
+            showAuthMsg(els.authMessageIn, 'Conta criada! Seu progresso agora é salvo na nuvem.', 'success');
+          } catch (err) {
+            showAuthMsg(els.authMessage, translateAuthError(err), 'error');
+          }
           return;
         }
         try {
-          await global.FirebaseClient.registerWithEmail(email, pass, name);
-          showAuthMsg(els.authMessageIn, 'Conta criada! Seu progresso agora é salvo na nuvem.', 'success');
+          await global.FirebaseClient.signInWithEmail(email, pass);
+          showAuthMsg(els.authMessageIn, 'Login realizado com sucesso!', 'success');
         } catch (err) {
           showAuthMsg(els.authMessage, translateAuthError(err), 'error');
         }
@@ -3410,7 +3439,7 @@
     }
   }
 
-  const APP_VERSION = 'fb81';
+  const APP_VERSION = 'fb82';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

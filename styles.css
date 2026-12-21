@@ -3394,19 +3394,73 @@ html, body {
   }
 }
 
-/* Conta & Save na Nuvem (fb81) */
+/* Conta & Registro da Guilda (fb82) */
 .account-modal-content {
-  max-width: 460px;
+  max-width: 400px;
+  padding: 20px 22px 18px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(184, 134, 52, 0.55);
+  box-shadow: 0 20px 50px rgba(15, 10, 5, 0.55), inset 0 1px 0 rgba(255, 250, 236, 0.85);
 }
 
-.account-card-box {
+.account-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(110, 82, 46, 0.22);
+}
+
+.account-head-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.account-crest-badge {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #2b1e15, #473222);
+  border: 1px solid #c99d4b;
+  box-shadow: inset 0 1px 0 rgba(255, 230, 175, 0.25);
+}
+
+.account-modal-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.15;
+  color: #2b1d12;
+}
+
+.account-head-sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: #6b563c;
+}
+
+.account-close-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.account-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px;
-  border-radius: 10px;
-  border: 1px solid rgba(110, 82, 46, 0.32);
-  background: rgba(255, 249, 236, 0.92);
 }
 
 .btn-google {
@@ -3415,42 +3469,32 @@ html, body {
   justify-content: center;
   gap: 10px;
   width: 100%;
-  padding: 11px 14px;
-  border-radius: 8px;
-  border: 1px solid #c9c0b1;
-  background: #ffffff;
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 1px solid rgba(138, 108, 66, 0.35);
+  background: #fffdf8;
   color: #2b2118;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(30, 20, 10, 0.08);
-  transition: transform 0.12s ease, box-shadow 0.15s ease;
-}
-
-.btn-google span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #4285f4, #ea4335 45%, #fbbc05 70%, #34a853);
-  color: #fff;
-  font-weight: 800;
-  font-size: 0.85rem;
+  box-shadow: 0 2px 6px rgba(38, 25, 10, 0.08);
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
 .btn-google:hover {
+  background: #ffffff;
   transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(30, 20, 10, 0.14);
+  box-shadow: 0 4px 12px rgba(38, 25, 10, 0.14);
 }
 
 .auth-divider {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #7c674c;
-  font-size: 0.78rem;
+  color: #846f53;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .auth-divider::before,
@@ -3458,7 +3502,35 @@ html, body {
   content: '';
   flex: 1;
   height: 1px;
-  background: rgba(110, 82, 46, 0.25);
+  background: rgba(110, 82, 46, 0.22);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(110, 82, 46, 0.12);
+  border: 1px solid rgba(110, 82, 46, 0.18);
+}
+
+.auth-tab {
+  border: none;
+  background: transparent;
+  color: #5c4830;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-tab.active {
+  background: #fff9ec;
+  color: #2b1d12;
+  box-shadow: 0 1px 4px rgba(45, 30, 12, 0.14);
 }
 
 .auth-form {
@@ -3467,27 +3539,55 @@ html, body {
   gap: 10px;
 }
 
-.auth-buttons-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+.auth-form .field span {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #4a3723;
+}
+
+.auth-form input {
+  padding: 9px 11px;
+  font-size: 0.9rem;
+  border-radius: 8px;
+  border: 1px solid rgba(110, 82, 46, 0.35);
+  background: #fffdf8;
+}
+
+.auth-form input:focus {
+  outline: none;
+  border-color: #8b2626;
+  box-shadow: 0 0 0 2px rgba(139, 38, 38, 0.16);
+}
+
+.auth-submit-btn {
+  width: 100%;
+  padding: 10px 14px;
+  margin-top: 2px;
+  font-size: 0.92rem;
 }
 
 .btn-link-subtle {
   background: none;
   border: none;
-  color: #6d1c1c;
-  font-size: 0.8rem;
+  color: #7c2424;
+  font-size: 0.78rem;
   text-decoration: underline;
   cursor: pointer;
   padding: 2px;
   align-self: center;
 }
 
+.account-guest-note {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 0.73rem;
+  color: #7c674c;
+}
+
 .auth-msg {
   padding: 8px 11px;
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
@@ -3505,28 +3605,66 @@ html, body {
 
 .account-profile {
   display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 250, 236, 0.95), rgba(235, 219, 186, 0.65));
+  border: 1px solid rgba(140, 102, 48, 0.3);
+}
+
+.account-avatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #6d1c1c, #471212);
+  border: 1.5px solid #e0ba6b;
+  color: #fff2d2;
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.account-profile-info {
+  display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(235, 220, 190, 0.45);
-  border: 1px solid rgba(110, 82, 46, 0.22);
+  gap: 2px;
+  min-width: 0;
+}
+
+.account-profile-info strong {
+  font-size: 0.98rem;
+  color: #2b1d12;
+}
+
+.account-email {
+  font-size: 0.76rem;
+  color: #6b563c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .account-sync-status {
-  margin-top: 4px;
-  font-size: 0.78rem;
+  margin-top: 2px;
+  font-size: 0.74rem;
   font-weight: 700;
-  color: #215e38;
+  color: #1f6338;
 }
 
-.account-actions-stack {
-  display: flex;
-  flex-direction: column;
+.account-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
 .modal .account-signout-btn {
+  width: 100%;
   color: #7a1c1c;
-  border-color: rgba(122, 28, 28, 0.32);
+  border-color: rgba(122, 28, 28, 0.28);
+  font-size: 0.84rem;
 }

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#221912" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb81" />
+  <link rel="stylesheet" href="styles.css?v=fb82" />
 </head>
 <body>
   <div class="app-shell">
@@ -432,57 +432,76 @@
   <div id="accountModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
     <div class="modal-backdrop" id="accountBackdrop"></div>
     <div class="modal-content account-modal-content">
-      <div class="modal-header">
-        <div>
-          <h2 id="accountModalTitle">👤 Conta &amp; Save na Nuvem</h2>
-          <p class="muted">Sincronize sua linhagem, bestiário e personagem entre celular e PC</p>
+      <div class="account-modal-head">
+        <div class="account-head-left">
+          <div class="account-crest-badge" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+              <path d="M16 3 L27 7.5 V15.5 C27 22.5 22.2 27.2 16 29.5 C9.8 27.2 5 22.5 5 15.5 V7.5 Z" fill="#6d1c1c" stroke="#e8c373" stroke-width="1.8"/>
+              <circle cx="16" cy="13.5" r="3.4" stroke="#f7e2b0" stroke-width="1.6"/>
+              <path d="M10.5 22.5 C11.4 19.3 13.4 18 16 18 C18.6 18 20.6 19.3 21.5 22.5" stroke="#f7e2b0" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="accountModalTitle">Registro da Guilda</h2>
+            <p class="account-head-sub">Salve sua linhagem e bestiário na nuvem</p>
+          </div>
         </div>
-        <div class="modal-header-actions">
-          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseAccount">Fechar</button>
-        </div>
+        <button type="button" class="btn btn-secondary btn-sm account-close-btn" id="btnCloseAccount" aria-label="Fechar">✕</button>
       </div>
 
-      <div id="accountLoggedOut" class="account-card-box">
-        <p class="muted small" style="margin-top:0;">Jogar sem conta continua funcionando normalmente. Entre para salvar automaticamente na nuvem (100% gratuito).</p>
-        <button type="button" class="btn btn-google" id="btnLoginGoogle">
-          <span>G</span> Continuar com Google
+      <div id="accountLoggedOut" class="account-body">
+        <button type="button" class="btn-google" id="btnLoginGoogle">
+          <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.19a24.01 24.01 0 0 0 0 21.56l7.98-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Continuar com Google</span>
         </button>
 
-        <div class="auth-divider"><span>ou use E-mail e Senha</span></div>
+        <div class="auth-divider"><span>ou com e-mail</span></div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Modo de acesso">
+          <button type="button" class="auth-tab active" id="tabAuthLogin" role="tab" aria-selected="true">Entrar</button>
+          <button type="button" class="auth-tab" id="tabAuthRegister" role="tab" aria-selected="false">Criar Conta</button>
+        </div>
 
         <form id="authEmailForm" class="auth-form">
-          <label class="field">
-            <span>Nome (opcional ao criar conta)</span>
-            <input type="text" id="authDisplayName" maxlength="60" placeholder="Seu nome de aventureiro" autocomplete="name" />
+          <label class="field hidden" id="authNameField">
+            <span>Nome de aventureiro</span>
+            <input type="text" id="authDisplayName" maxlength="60" placeholder="Ex: Aldric" autocomplete="name" />
           </label>
           <label class="field">
             <span>E-mail</span>
             <input type="email" id="authEmail" required placeholder="seu@email.com" autocomplete="email" />
           </label>
           <label class="field">
-            <span>Senha (mín. 6 caracteres)</span>
-            <input type="password" id="authPassword" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+            <span>Senha</span>
+            <input type="password" id="authPassword" required minlength="6" placeholder="Mínimo 6 caracteres" autocomplete="current-password" />
           </label>
-          <div class="auth-buttons-row">
-            <button type="submit" class="btn btn-primary" id="btnEmailLogin">Entrar</button>
-            <button type="button" class="btn btn-secondary" id="btnEmailRegister">Criar Conta</button>
-          </div>
+          <button type="submit" class="btn btn-primary auth-submit-btn" id="btnEmailLogin">Entrar na Guilda</button>
           <button type="button" class="btn-link-subtle" id="btnResetPassword">Esqueci minha senha</button>
         </form>
+
         <div id="authMessage" class="auth-msg hidden" role="status"></div>
+        <p class="account-guest-note">Opcional e gratuito • você também pode jogar sem conta.</p>
       </div>
 
-      <div id="accountLoggedIn" class="account-card-box hidden">
+      <div id="accountLoggedIn" class="account-body hidden">
         <div class="account-profile">
-          <strong id="accountUserName">Aventureiro</strong>
-          <span id="accountUserEmail" class="muted small"></span>
-          <span id="accountSyncStatus" class="account-sync-status">☁ Sincronização automática ativa</span>
+          <div class="account-avatar" id="accountAvatarInitials" aria-hidden="true">AV</div>
+          <div class="account-profile-info">
+            <strong id="accountUserName">Aventureiro</strong>
+            <span id="accountUserEmail" class="account-email"></span>
+            <span id="accountSyncStatus" class="account-sync-status">● Nuvem sincronizada</span>
+          </div>
         </div>
-        <div class="account-actions-stack">
-          <button type="button" class="btn btn-primary" id="btnCloudSaveNow">☁ Salvar na Nuvem Agora</button>
-          <button type="button" class="btn btn-secondary" id="btnCloudLoadNow">⬇ Restaurar Save da Nuvem</button>
-          <button type="button" class="btn btn-ghost account-signout-btn" id="btnSignOut">🚪 Sair da Conta</button>
+        <div class="account-actions-grid">
+          <button type="button" class="btn btn-primary" id="btnCloudSaveNow">☁ Salvar Agora</button>
+          <button type="button" class="btn btn-secondary" id="btnCloudLoadNow">⬇ Restaurar</button>
         </div>
+        <button type="button" class="btn btn-ghost account-signout-btn" id="btnSignOut">Sair da Conta</button>
         <div id="authMessageIn" class="auth-msg hidden" role="status"></div>
       </div>
     </div>
@@ -646,15 +665,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb81"></script>
-  <script defer src="js/dnd35.js?v=fb81"></script>
-  <script defer src="js/mapEngine.js?v=fb81"></script>
-  <script defer src="js/storyData.js?v=fb81"></script>
-  <script defer src="js/lineage.js?v=fb81"></script>
-  <script defer src="js/multiplayer.js?v=fb81"></script>
-  <script defer src="js/gameEngine.js?v=fb81"></script>
-  <script defer src="js/musicEngine.js?v=fb81"></script>
-  <script defer src="js/narratorEngine.js?v=fb81"></script>
-  <script defer src="js/ui.js?v=fb81"></script>
+  <script defer src="js/firebaseClient.js?v=fb82"></script>
+  <script defer src="js/dnd35.js?v=fb82"></script>
+  <script defer src="js/mapEngine.js?v=fb82"></script>
+  <script defer src="js/storyData.js?v=fb82"></script>
+  <script defer src="js/lineage.js?v=fb82"></script>
+  <script defer src="js/multiplayer.js?v=fb82"></script>
+  <script defer src="js/gameEngine.js?v=fb82"></script>
+  <script defer src="js/musicEngine.js?v=fb82"></script>
+  <script defer src="js/narratorEngine.js?v=fb82"></script>
+  <script defer src="js/ui.js?v=fb82"></script>
 </body>
 </html>
