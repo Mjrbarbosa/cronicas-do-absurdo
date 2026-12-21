@@ -62,12 +62,12 @@
   }
 
   const RACE_UI_META = {
-    humano: { icon: '🛡️', shortTag: '+2 Perícias' },
-    anao: { icon: '⛏️', shortTag: '+2 CON • Resist.' },
-    elfo: { icon: '🏹', shortTag: '+2 DES • Sentidos' },
-    halfling: { icon: '🍀', shortTag: '+2 DES • +1 CA' },
-    meio_orc: { icon: '🪓', shortTag: '+2 FOR • Feroz' },
-    gnomo: { icon: '🔮', shortTag: '+2 CON • +1 CA' }
+    humano: { shortTag: '+2 Perícias' },
+    anao: { shortTag: '+2 CON · Resist.' },
+    elfo: { shortTag: '+2 DES · Sentidos' },
+    halfling: { shortTag: '+2 DES · +1 CA' },
+    meio_orc: { shortTag: '+2 FOR · Feroz' },
+    gnomo: { shortTag: '+2 CON · +1 CA' }
   };
 
   function renderRaceCards() {
@@ -75,18 +75,21 @@
     const selectedId = els.selectRace.value || 'humano';
     els.raceCardGrid.innerHTML = '';
     Object.values(global.DnD35.RACES).forEach(r => {
-      const meta = RACE_UI_META[r.id] || { icon: '⚔️', shortTag: 'Aventureiro' };
+      const meta = RACE_UI_META[r.id] || { shortTag: 'Aventureiro' };
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `race-card${r.id === selectedId ? ' active' : ''}`;
+      btn.className = `race-plate${r.id === selectedId ? ' active' : ''}`;
       btn.setAttribute('role', 'radio');
       btn.setAttribute('aria-checked', r.id === selectedId ? 'true' : 'false');
       btn.dataset.raceId = r.id;
-      btn.innerHTML = `
-        <span class="race-card-icon" aria-hidden="true">${meta.icon}</span>
-        <span class="race-card-name">${r.name}</span>
-        <span class="race-card-tag">${meta.shortTag}</span>
-      `;
+      const nameEl = document.createElement('span');
+      nameEl.className = 'race-plate-name';
+      nameEl.textContent = r.name;
+      const tagEl = document.createElement('span');
+      tagEl.className = 'race-plate-tag';
+      tagEl.textContent = meta.shortTag;
+      btn.appendChild(nameEl);
+      btn.appendChild(tagEl);
       btn.addEventListener('click', () => {
         els.selectRace.value = r.id;
         updateRaceClassPreviews();
@@ -97,15 +100,15 @@
 
   function updateSetupPreview() {
     const r = global.DnD35.RACES[els.selectRace.value] || global.DnD35.RACES.humano;
-    const meta = (r && RACE_UI_META[r.id]) || { icon: '🛡️' };
     const name = (els.inputName && els.inputName.value.trim()) || 'Aventureiro';
     const surname = (els.inputSurname && els.inputSurname.value.trim()) || 'Errante';
-    if (els.previewRaceIcon) els.previewRaceIcon.textContent = meta.icon;
+    const initials = `${name.charAt(0) || 'A'}${surname.charAt(0) || 'E'}`.toUpperCase();
+    if (els.previewRaceIcon) els.previewRaceIcon.textContent = initials;
     if (els.previewFullName) els.previewFullName.textContent = `${name} ${surname}`;
-    if (els.previewHouseLine) els.previewHouseLine.textContent = `${r ? r.name : 'Humano'} • Casa ${surname} • Nível 0`;
-    if (els.previewLifespan && r) els.previewLifespan.textContent = `⏳ ~${r.maxAge} anos`;
+    if (els.previewHouseLine) els.previewHouseLine.textContent = `${r ? r.name : 'Humano'} · Casa ${surname} · Nível 0`;
+    if (els.previewLifespan && r) els.previewLifespan.textContent = `Expectativa de vida: ~${r.maxAge} anos`;
     if (els.raceCardGrid) {
-      Array.from(els.raceCardGrid.querySelectorAll('.race-card')).forEach(card => {
+      Array.from(els.raceCardGrid.querySelectorAll('.race-plate')).forEach(card => {
         const isActive = card.dataset.raceId === (r && r.id);
         card.classList.toggle('active', isActive);
         card.setAttribute('aria-checked', isActive ? 'true' : 'false');
@@ -2754,12 +2757,35 @@
 
   function updateAccountUI(user) {
     if (els.btnOpenAccount) {
+      els.btnOpenAccount.innerHTML = '';
       if (user) {
         const first = (user.displayName || (user.email ? user.email.split('@')[0] : 'Conta')).split(' ')[0];
-        els.btnOpenAccount.textContent = `👤 ${first}`;
+        const avatar = document.createElement('span');
+        avatar.className = 'topbar-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        if (user.photoURL) {
+          const img = document.createElement('img');
+          img.src = user.photoURL;
+          img.alt = '';
+          img.referrerPolicy = 'no-referrer';
+          avatar.appendChild(img);
+        } else {
+          avatar.textContent = (first.charAt(0) || 'A').toUpperCase();
+        }
+        const label = document.createElement('span');
+        label.className = 'account-btn-label';
+        label.textContent = first;
+        const dot = document.createElement('span');
+        dot.className = 'topbar-sync-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        els.btnOpenAccount.classList.add('is-connected');
+        els.btnOpenAccount.appendChild(avatar);
+        els.btnOpenAccount.appendChild(label);
+        els.btnOpenAccount.appendChild(dot);
         els.btnOpenAccount.title = `Conectado como ${user.email || first}`;
       } else {
-        els.btnOpenAccount.textContent = '👤 Conta';
+        els.btnOpenAccount.classList.remove('is-connected');
+        els.btnOpenAccount.innerHTML = '<svg class="topbar-user-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M5 20c0-3.8 3.2-6.5 7-6.5s7 2.7 7 6.5"></path></svg><span class="account-btn-label">Entrar</span>';
         els.btnOpenAccount.title = 'Entrar para sincronizar seu save na nuvem';
       }
     }
@@ -3500,7 +3526,7 @@
     }
   }
 
-  const APP_VERSION = 'fb86';
+  const APP_VERSION = 'fb87';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 
