@@ -32,8 +32,9 @@
       'inputRoomCode', 'mpActiveFooter', 'btnLeaveSession',
       'setupScreen', 'setupModeBadge', 'setupTitle', 'setupDesc', 'heirBanner',
       'charForm', 'inputName', 'inputSurname', 'btnRandName', 'btnRandSurname',
-      'relationRow', 'selectRelation', 'selectRace',
-      'racePreview', 'btnStartAdventure', 'btnStartOrdinaryFromSetup',
+      'relationRow', 'selectRelation', 'selectRace', 'raceCardGrid',
+      'racePreview', 'previewRaceIcon', 'previewFullName', 'previewHouseLine', 'previewLifespan',
+      'btnStartAdventure', 'btnStartOrdinaryFromSetup',
       'gameLayout', 'sheetName', 'sheetSubtitle', 'sheetGen',
       'statHp', 'hpBar', 'statAc', 'statBab', 'statGold',
       'statLevel', 'statXpText', 'xpBar',
@@ -60,6 +61,58 @@
     });
   }
 
+  const RACE_UI_META = {
+    humano: { icon: '🛡️', shortTag: '+2 Perícias' },
+    anao: { icon: '⛏️', shortTag: '+2 CON • Resist.' },
+    elfo: { icon: '🏹', shortTag: '+2 DES • Sentidos' },
+    halfling: { icon: '🍀', shortTag: '+2 DES • +1 CA' },
+    meio_orc: { icon: '🪓', shortTag: '+2 FOR • Feroz' },
+    gnomo: { icon: '🔮', shortTag: '+2 CON • +1 CA' }
+  };
+
+  function renderRaceCards() {
+    if (!els.raceCardGrid || !els.selectRace) return;
+    const selectedId = els.selectRace.value || 'humano';
+    els.raceCardGrid.innerHTML = '';
+    Object.values(global.DnD35.RACES).forEach(r => {
+      const meta = RACE_UI_META[r.id] || { icon: '⚔️', shortTag: 'Aventureiro' };
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `race-card${r.id === selectedId ? ' active' : ''}`;
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', r.id === selectedId ? 'true' : 'false');
+      btn.dataset.raceId = r.id;
+      btn.innerHTML = `
+        <span class="race-card-icon" aria-hidden="true">${meta.icon}</span>
+        <span class="race-card-name">${r.name}</span>
+        <span class="race-card-tag">${meta.shortTag}</span>
+      `;
+      btn.addEventListener('click', () => {
+        els.selectRace.value = r.id;
+        updateRaceClassPreviews();
+      });
+      els.raceCardGrid.appendChild(btn);
+    });
+  }
+
+  function updateSetupPreview() {
+    const r = global.DnD35.RACES[els.selectRace.value] || global.DnD35.RACES.humano;
+    const meta = (r && RACE_UI_META[r.id]) || { icon: '🛡️' };
+    const name = (els.inputName && els.inputName.value.trim()) || 'Aventureiro';
+    const surname = (els.inputSurname && els.inputSurname.value.trim()) || 'Errante';
+    if (els.previewRaceIcon) els.previewRaceIcon.textContent = meta.icon;
+    if (els.previewFullName) els.previewFullName.textContent = `${name} ${surname}`;
+    if (els.previewHouseLine) els.previewHouseLine.textContent = `${r ? r.name : 'Humano'} • Casa ${surname} • Nível 0`;
+    if (els.previewLifespan && r) els.previewLifespan.textContent = `⏳ ~${r.maxAge} anos`;
+    if (els.raceCardGrid) {
+      Array.from(els.raceCardGrid.querySelectorAll('.race-card')).forEach(card => {
+        const isActive = card.dataset.raceId === (r && r.id);
+        card.classList.toggle('active', isActive);
+        card.setAttribute('aria-checked', isActive ? 'true' : 'false');
+      });
+    }
+  }
+
   function populateSelectors() {
     els.selectRace.innerHTML = '';
     Object.values(global.DnD35.RACES).forEach(r => {
@@ -77,12 +130,14 @@
       els.selectRelation.appendChild(opt);
     });
 
+    renderRaceCards();
     updateRaceClassPreviews();
   }
 
   function updateRaceClassPreviews() {
     const r = global.DnD35.RACES[els.selectRace.value];
     els.racePreview.textContent = r ? `${r.traitName}: ${r.traitDesc}` : '';
+    updateSetupPreview();
   }
 
   function pickRandomName() {
@@ -136,6 +191,7 @@
       els.heirBanner.classList.add('hidden');
       els.btnStartAdventure.textContent = 'Iniciar One-Shot 5x5 →';
     }
+    updateSetupPreview();
   }
 
   let lastAnimatedRollId = null;
@@ -2961,12 +3017,16 @@
 
   function bindEvents() {
     els.selectRace.addEventListener('change', updateRaceClassPreviews);
+    els.inputName.addEventListener('input', updateSetupPreview);
+    els.inputSurname.addEventListener('input', updateSetupPreview);
 
     els.btnRandName.addEventListener('click', () => {
       els.inputName.value = pickRandomName();
+      updateSetupPreview();
     });
     els.btnRandSurname.addEventListener('click', () => {
       els.inputSurname.value = pickRandomSurname();
+      updateSetupPreview();
     });
 
     els.charForm.addEventListener('submit', e => {
@@ -3440,7 +3500,7 @@
     }
   }
 
-  const APP_VERSION = 'fb85';
+  const APP_VERSION = 'fb86';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

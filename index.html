@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#221912" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb85" />
+  <link rel="stylesheet" href="styles.css?v=fb86" />
 </head>
 <body>
   <div class="app-shell">
@@ -52,69 +52,126 @@
     <!-- Tela de Criação de Personagem / Sucessão -->
     <section id="setupScreen" class="setup-screen">
       <div class="setup-card">
-        <div class="setup-header">
-          <span class="pill pill-lineage" id="setupModeBadge">Nova Linhagem</span>
-          <h2 id="setupTitle">Forje seu Aventureiro</h2>
-          <p id="setupDesc">Cada jornada gera um mapa inédito, encontros crescentes e uma história moldada pelas suas cartas de escolha.</p>
+        <div class="setup-hero-band">
+          <div class="setup-hero-crest" aria-hidden="true">
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="setupCrestGold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#f7da94" />
+                  <stop offset="100%" stop-color="#a8742a" />
+                </linearGradient>
+                <linearGradient id="setupCrestBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#7d2222" />
+                  <stop offset="100%" stop-color="#3c0f0f" />
+                </linearGradient>
+              </defs>
+              <path d="M32 4 L55 12 V31 C55 46 44 55 32 60 C20 55 9 46 9 31 V12 Z" fill="url(#setupCrestBg)" stroke="url(#setupCrestGold)" stroke-width="2.4" />
+              <polygon points="32,16 44,23 44,37 32,44 20,37 20,23" fill="none" stroke="url(#setupCrestGold)" stroke-width="1.6" />
+              <path d="M32 19 C35.5 23.5 36.5 27.5 32 31.5 C27.5 27.5 28.5 23.5 32 19 Z" fill="#ffd98a" />
+              <path d="M32 44 V50 M32 47 L24 51 M32 47 L40 51" stroke="url(#setupCrestGold)" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="setup-hero-copy">
+            <span class="pill pill-lineage setup-mode-badge" id="setupModeBadge">Nova Linhagem</span>
+            <h2 id="setupTitle">Forje seu Aventureiro</h2>
+            <p id="setupDesc">Cada jornada gera um mapa inédito, encontros crescentes pelo seu nível e uma história moldada pelas suas cartas de escolha.</p>
+          </div>
         </div>
 
-        <div id="heirBanner" class="heir-banner hidden"></div>
+        <div class="setup-body">
+          <div id="heirBanner" class="heir-banner hidden"></div>
 
-        <form id="charForm" class="char-form">
-          <div class="form-row">
-            <label class="field">
-              <span>Nome</span>
-              <div class="input-with-btn">
-                <input type="text" id="inputName" maxlength="24" placeholder="Ex: Aldric" required />
-                <button type="button" class="btn-mini" id="btnRandName" title="Sortear nome">🎲</button>
+          <form id="charForm" class="char-form">
+            <div class="setup-main-grid">
+              <!-- Coluna Esquerda: Identidade & Raça -->
+              <div class="setup-col-form">
+                <div class="setup-section-label"><span>I. Identidade &amp; Linhagem</span></div>
+
+                <div class="form-row">
+                  <label class="field">
+                    <span>Nome</span>
+                    <div class="input-with-btn">
+                      <input type="text" id="inputName" maxlength="24" placeholder="Ex: Aldric" required />
+                      <button type="button" class="btn-mini" id="btnRandName" title="Sortear nome">🎲</button>
+                    </div>
+                  </label>
+                  <label class="field">
+                    <span>Sobrenome (Linhagem)</span>
+                    <div class="input-with-btn">
+                      <input type="text" id="inputSurname" maxlength="24" placeholder="Ex: Valken" required />
+                      <button type="button" class="btn-mini" id="btnRandSurname" title="Sortear sobrenome">🎲</button>
+                    </div>
+                  </label>
+                </div>
+
+                <div class="form-row hidden" id="relationRow">
+                  <label class="field">
+                    <span>Parentesco na Árvore Genealógica</span>
+                    <select id="selectRelation"></select>
+                  </label>
+                </div>
+
+                <div class="setup-section-label"><span>II. Raça de Origem</span></div>
+                <select id="selectRace" class="sr-only" aria-label="Raça"></select>
+                <div id="raceCardGrid" class="race-card-grid" role="radiogroup" aria-label="Escolha sua Raça"></div>
               </div>
-            </label>
-            <label class="field">
-              <span>Sobrenome (Linhagem)</span>
-              <div class="input-with-btn">
-                <input type="text" id="inputSurname" maxlength="24" placeholder="Ex: Valken" required />
-                <button type="button" class="btn-mini" id="btnRandSurname" title="Sortear sobrenome">🎲</button>
+
+              <!-- Coluna Direita: Pergaminho de Registro ao Vivo -->
+              <aside class="setup-col-preview" aria-label="Prévia do personagem">
+                <div class="hero-dossier-card">
+                  <div class="dossier-eyebrow">Pergaminho de Registro</div>
+                  <div class="dossier-identity">
+                    <div class="dossier-emblem" id="previewRaceIcon" aria-hidden="true">🛡️</div>
+                    <div class="dossier-identity-text">
+                      <h3 id="previewFullName">Aldric Valken</h3>
+                      <p id="previewHouseLine" class="dossier-house">Casa Valken • Nível 0 • Sem Classe</p>
+                    </div>
+                  </div>
+
+                  <div class="dossier-meta-row">
+                    <span class="dossier-chip" id="previewLifespan">⏳ ~80 anos</span>
+                    <span class="dossier-chip">🎲 Nível 0</span>
+                  </div>
+
+                  <div class="dossier-trait-box">
+                    <span class="dossier-trait-label">Traço Racial</span>
+                    <p id="racePreview" class="dossier-trait"></p>
+                  </div>
+
+                  <div class="dossier-start-box">
+                    <strong>Início Crescente</strong>
+                    <p>Sem classe, sem ouro e sem equipamento — você desperta sua primeira vocação conforme explora e faz escolhas.</p>
+                  </div>
+
+                  <div class="dossier-pillars">
+                    <span class="dossier-pillar">🗺️ Mapas 5×5 a 25×25</span>
+                    <span class="dossier-pillar">🎙️ Narrador &amp; Bardo</span>
+                    <span class="dossier-pillar">📖 Bestiário &amp; Legado</span>
+                  </div>
+                </div>
+              </aside>
+            </div>
+
+            <div class="setup-section-label setup-section-destiny"><span>III. Escolha seu Destino</span></div>
+
+            <div class="setup-footer-grid">
+              <div class="start-option start-option-adventure">
+                <span class="start-option-tag tag-adventure">⚔️ Aventura Imediata</span>
+                <button type="submit" class="btn btn-primary btn-lg" id="btnStartAdventure">Iniciar One-Shot 5x5 →</button>
+                <p class="option-explain">
+                  <strong>Aventura direta no mapa:</strong> comece no Nível 0 de mãos vazias, explore salas conectadas (de 5×5 até 25×25), colete itens, desperte sua classe e enfrente o guardião final.
+                </p>
               </div>
-            </label>
-          </div>
-
-          <div class="form-row hidden" id="relationRow">
-            <label class="field">
-              <span>Parentesco na Árvore Genealógica</span>
-              <select id="selectRelation"></select>
-            </label>
-          </div>
-
-          <div class="form-row">
-            <label class="field">
-              <span>Raça</span>
-              <select id="selectRace"></select>
-              <small id="racePreview" class="field-hint"></small>
-            </label>
-            <div class="field">
-              <span>Início Crescente (Nível 0)</span>
-              <div class="resources-box" style="min-height: 76px; justify-content: center;">
-                <div><strong>Sem classe, sem ouro e sem equipamento.</strong></div>
-                <div class="muted small">Você começa de mãos vazias e desperta sua primeira vocação conforme explora e faz escolhas.</div>
+              <div class="start-option start-option-village">
+                <span class="start-option-tag tag-village">🏘️ Vida Cotidiana na Vila</span>
+                <button type="button" class="btn btn-secondary btn-lg" id="btnStartOrdinaryFromSetup">Prefiro Acordar como Pessoa Normal</button>
+                <p class="option-explain">
+                  <strong>Vida na vila:</strong> escolha um ofício (ferreiro, taverneiro, escriba ou mercador), viva ano a ano até a morte — ou passe na Taverna a qualquer momento para partir em aventura.
+                </p>
               </div>
             </div>
-          </div>
-
-          <div class="setup-footer-grid">
-            <div class="start-option">
-              <button type="submit" class="btn btn-primary" id="btnStartAdventure">Iniciar One-Shot 5x5 →</button>
-              <p class="option-explain">
-                <strong>Aventura direta no mapa:</strong> comece no Nível 0 de mãos vazias, explore salas conectadas (de 5x5 até 25x25), colete itens, desperte sua classe e enfrente o guardião final.
-              </p>
-            </div>
-            <div class="start-option">
-              <button type="button" class="btn btn-secondary" id="btnStartOrdinaryFromSetup">Prefiro Acordar como Pessoa Normal</button>
-              <p class="option-explain">
-                <strong>Vida cotidiana na vila:</strong> escolha um ofício (ferreiro, taverneiro, escriba ou mercador), viva ano a ano até a morte — ou passe na Taverna a qualquer momento para partir em aventura.
-              </p>
-            </div>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -665,15 +722,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb85"></script>
-  <script defer src="js/dnd35.js?v=fb85"></script>
-  <script defer src="js/mapEngine.js?v=fb85"></script>
-  <script defer src="js/storyData.js?v=fb85"></script>
-  <script defer src="js/lineage.js?v=fb85"></script>
-  <script defer src="js/multiplayer.js?v=fb85"></script>
-  <script defer src="js/gameEngine.js?v=fb85"></script>
-  <script defer src="js/musicEngine.js?v=fb85"></script>
-  <script defer src="js/narratorEngine.js?v=fb85"></script>
-  <script defer src="js/ui.js?v=fb85"></script>
+  <script defer src="js/firebaseClient.js?v=fb86"></script>
+  <script defer src="js/dnd35.js?v=fb86"></script>
+  <script defer src="js/mapEngine.js?v=fb86"></script>
+  <script defer src="js/storyData.js?v=fb86"></script>
+  <script defer src="js/lineage.js?v=fb86"></script>
+  <script defer src="js/multiplayer.js?v=fb86"></script>
+  <script defer src="js/gameEngine.js?v=fb86"></script>
+  <script defer src="js/musicEngine.js?v=fb86"></script>
+  <script defer src="js/narratorEngine.js?v=fb86"></script>
+  <script defer src="js/ui.js?v=fb86"></script>
 </body>
 </html>
