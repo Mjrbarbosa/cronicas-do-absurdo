@@ -1960,6 +1960,10 @@
       })];
     }
 
+    if (global.LineageSystem && global.LineageSystem.recordBestiarySighting) {
+      enemies.forEach(em => global.LineageSystem.recordBestiarySighting(state.lineage, em, false));
+    }
+
     // Escalona PV dos monstros para grupos de 2 a 5 jogadores
     if (partySize > 1) {
       enemies.forEach(em => {
@@ -2688,6 +2692,12 @@
       if (char.stats.notableFoes.length < 5 && !char.stats.notableFoes.includes(m.name)) {
         char.stats.notableFoes.push(m.name);
       }
+    }
+
+    if (global.LineageSystem && global.LineageSystem.recordBestiarySighting) {
+      (c.enemies || [c.monster]).forEach(em => {
+        if (em) global.LineageSystem.recordBestiarySighting(state.lineage, em, true);
+      });
     }
 
     const mpActive = Boolean(global.Multiplayer && global.Multiplayer.state.active);

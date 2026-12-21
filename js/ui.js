@@ -16,7 +16,7 @@
     const ids = [
       'oneshotHeader', 'topbarOnlineBadge', 'btnOpenSettings', 'settingsModal', 'settingsBackdrop', 'btnCloseSettings',
       'btnToggleNarrator', 'btnReadScene', 'selectNarratorRate', 'selectNarratorVoice',
-      'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOrdinaryLife', 'btnNewSetup',
+      'btnOpenMultiplayer', 'btnOpenRanking', 'btnOpenTree', 'btnOpenBestiary', 'btnExportSave', 'btnImportSave', 'inputImportSave', 'btnOrdinaryLife', 'btnNewSetup',
       'partyStrip', 'partyRoomBadge', 'btnForceVote', 'btnCopyRoomCode', 'partyMembersList', 'mobileHud',
       'mobileTabBar', 'tabBtnScene', 'tabBtnMap', 'tabBtnSheet',
       'chatSection', 'chatOnlineCount', 'chatMessages', 'chatForm', 'chatInput',
@@ -43,6 +43,7 @@
       'mapTitle', 'mapViewport', 'mapGrid', 'gameLog',
       'treeModal', 'treeBackdrop', 'btnCloseTree', 'btnResetLineage',
       'treeFamilySubtitle', 'treeContainer',
+      'bestiaryModal', 'bestiaryBackdrop', 'btnCloseBestiary', 'bestiarySubtitle', 'bestiaryFilters', 'bestiaryGrid',
       'rankingModal', 'rankingBackdrop', 'btnCloseRanking', 'rankDeathsList', 'rankOrdinaryList',
       'statOnlineNow', 'statUniquePlayers', 'statGamesStarted',
       'maintenanceOverlay', 'maintenanceMessage', 'btnCheckMaintenance'
@@ -2533,6 +2534,154 @@
     els.treeModal.classList.add('hidden');
   }
 
+  // ==================== MODAL BESTIÁRIO & CODEX DE MONSTROS ====================
+
+  const BESTIARY_BIOME_LABELS = {
+    todos: 'Todos',
+    estrada: 'Estrada',
+    floresta: 'Floresta',
+    pantano: 'Pântano',
+    navio: 'Navio',
+    deserto: 'Deserto',
+    cemiterio: 'Cemitério',
+    caverna: 'Caverna',
+    torre: 'Torre',
+    forte: 'Forte'
+  };
+
+  function openBestiaryModal(biomeFilter) {
+    if (!els.bestiaryModal) return;
+    const filterKey = biomeFilter || 'todos';
+    const lineage = global.GameEngine.state.lineage || {};
+    const bestiary = (lineage.bestiary && typeof lineage.bestiary === 'object') ? lineage.bestiary : {};
+    const monsters = (global.DnD35 && global.DnD35.MONSTERS) ? global.DnD35.MONSTERS : [];
+
+    let discoveredCount = 0;
+    let totalKills = 0;
+    monsters.forEach(m => {
+      const entry = bestiary[m.id];
+      if (entry && entry.seen > 0) {
+        discoveredCount += 1;
+        totalKills += (entry.defeated || 0);
+      }
+    });
+
+    if (els.bestiarySubtitle) {
+      els.bestiarySubtitle.textContent = `${discoveredCount} / ${monsters.length} criaturas descobertas • ${totalKills} abates totais`;
+    }
+
+    if (els.bestiaryFilters) {
+      els.bestiaryFilters.innerHTML = Object.keys(BESTIARY_BIOME_LABELS).map(key => {
+        const active = key === filterKey ? ' active' : '';
+        return `<button type="button" class="bestiary-filter-btn${active}" data-biome="${key}">${BESTIARY_BIOME_LABELS[key]}</button>`;
+      }).join('');
+      els.bestiaryFilters.querySelectorAll('.bestiary-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => openBestiaryModal(btn.getAttribute('data-biome')));
+      });
+    }
+
+    if (els.bestiaryGrid) {
+      const filtered = filterKey === 'todos'
+        ? monsters
+        : monsters.filter(m => Array.isArray(m.biomes) && m.biomes.includes(filterKey));
+
+      const sorted = filtered.slice().sort((a, b) => (a.cr - b.cr) || a.name.localeCompare(b.name, 'pt-BR'));
+
+      els.bestiaryGrid.innerHTML = sorted.map(m => {
+        const entry = bestiary[m.id];
+        const discovered = Boolean(entry && entry.seen > 0);
+        const biomeText = (m.biomes || []).map(b => BESTIARY_BIOME_LABELS[b] || b).join(', ');
+        if (discovered) {
+          const art = MONSTER_ART_MAP[m.id] || '';
+          const artHtml = art
+            ? `<img class="bestiary-art" src="${art}" alt="${m.name}" loading="lazy" />`
+            : `<div class="bestiary-silhouette">?</div>`;
+          return `
+            <article class="bestiary-card discovered">
+              ${artHtml}
+              <div class="bestiary-body">
+                <div class="bestiary-top">
+                  <h4>${m.name}</h4>
+                  <span class="bestiary-cr">ND ${m.cr}</span>
+                </div>
+                <div class="bestiary-stats">PV ${m.hp} • CA ${m.ac} • Atk +${m.atk}</div>
+                <p class="bestiary-biomes">🗺 ${biomeText}</p>
+                <p class="bestiary-desc">${m.desc || ''}</p>
+                <div class="bestiary-counts">Encontrado ${entry.seen}x • Derrotado ${entry.defeated || 0}x</div>
+              </div>
+            </article>`;
+        }
+        return `
+          <article class="bestiary-card locked">
+            <div class="bestiary-silhouette">?</div>
+            <div class="bestiary-body">
+              <div class="bestiary-top">
+                <h4>Criatura Desconhecida</h4>
+                <span class="bestiary-cr">ND ${m.cr}</span>
+              </div>
+              <p class="bestiary-biomes">Habita: ${biomeText}</p>
+              <div class="bestiary-counts muted">Enfrente-a para registrar no codex</div>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    els.bestiaryModal.classList.remove('hidden');
+  }
+
+  function closeBestiaryModal() {
+    if (els.bestiaryModal) els.bestiaryModal.classList.add('hidden');
+  }
+
+  // ==================== EXPORTAR / IMPORTAR SAVE PORTÁTIL (.JSON) ====================
+
+  function exportFullSave() {
+    if (global.GameEngine && typeof global.GameEngine.saveActiveRun === 'function') {
+      global.GameEngine.saveActiveRun();
+    }
+    const lineage = (global.GameEngine && global.GameEngine.state && global.GameEngine.state.lineage) || null;
+    let activeRun = null;
+    try {
+      activeRun = JSON.parse(localStorage.getItem('cronicas_absurdo_save_v1') || 'null');
+    } catch (e) {
+      activeRun = null;
+    }
+    const payload = {
+      format: 'cronicas_absurdo_backup_v1',
+      exportedAt: new Date().toISOString(),
+      lineage,
+      activeRun
+    };
+    const rawFamily = (lineage && lineage.familyName) ? lineage.familyName : 'linhagem';
+    const safeFamily = rawFamily.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'linhagem';
+    downloadTextFile(`cronicas-save-${safeFamily}.json`, JSON.stringify(payload, null, 2));
+  }
+
+  function importFullSave(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (!parsed || parsed.format !== 'cronicas_absurdo_backup_v1' || !parsed.lineage || !Array.isArray(parsed.lineage.members)) {
+          alert('Arquivo de save inválido. Selecione um backup .json exportado pelo Crônicas do Absurdo.');
+          return;
+        }
+        localStorage.setItem('cronicas35_lineage_v1', JSON.stringify(parsed.lineage));
+        if (parsed.activeRun) {
+          localStorage.setItem('cronicas_absurdo_save_v1', JSON.stringify(parsed.activeRun));
+        } else {
+          localStorage.removeItem('cronicas_absurdo_save_v1');
+        }
+        alert('Save importado com sucesso! A página será recarregada para retomar sua jornada.');
+        window.location.reload();
+      } catch (e) {
+        alert('Não foi possível ler o arquivo de save. Verifique se o .json não está corrompido.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
   // ==================== MODAL DE RANKING ====================
 
   async function openRankingModal() {
@@ -2888,6 +3037,26 @@
     els.btnCloseTree.addEventListener('click', closeTreeModal);
     els.treeBackdrop.addEventListener('click', closeTreeModal);
 
+    if (els.btnOpenBestiary) {
+      els.btnOpenBestiary.addEventListener('click', () => { closeSettingsModal(); openBestiaryModal('todos'); });
+    }
+    if (els.btnCloseBestiary) els.btnCloseBestiary.addEventListener('click', closeBestiaryModal);
+    if (els.bestiaryBackdrop) els.bestiaryBackdrop.addEventListener('click', closeBestiaryModal);
+
+    if (els.btnExportSave) {
+      els.btnExportSave.addEventListener('click', exportFullSave);
+    }
+    if (els.btnImportSave && els.inputImportSave) {
+      els.btnImportSave.addEventListener('click', () => {
+        els.inputImportSave.value = '';
+        els.inputImportSave.click();
+      });
+      els.inputImportSave.addEventListener('change', () => {
+        const file = els.inputImportSave.files && els.inputImportSave.files[0];
+        if (file) importFullSave(file);
+      });
+    }
+
     els.btnResetLineage.addEventListener('click', () => {
       if (confirm('Deseja apagar toda a árvore genealógica e começar uma crônica do zero?')) {
         global.GameEngine.state.lineage = global.LineageSystem.clearLineage();
@@ -2920,6 +3089,10 @@
       }
       if (els.treeModal && !els.treeModal.classList.contains('hidden')) {
         if (e.key === 'Escape') closeTreeModal();
+        return;
+      }
+      if (els.bestiaryModal && !els.bestiaryModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeBestiaryModal();
         return;
       }
       if (global.GameEngine.state.mode !== 'playing') return;
@@ -3015,7 +3188,7 @@
     }
   }
 
-  const APP_VERSION = 'fb79';
+  const APP_VERSION = 'fb80';
   let versionCheckTimer = null;
   let inMaintenanceMode = false;
 

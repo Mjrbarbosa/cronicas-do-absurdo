@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#221912" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Crônicas do Absurdo — Cartas, Caminhos &amp; Legado</title>
-  <link rel="stylesheet" href="styles.css?v=fb79" />
+  <link rel="stylesheet" href="styles.css?v=fb80" />
 </head>
 <body>
   <div class="app-shell">
@@ -378,6 +378,10 @@
             <button type="button" class="btn btn-secondary" id="btnOpenMultiplayer">👥 Grupo (1/5)</button>
             <button type="button" class="btn btn-secondary" id="btnOpenRanking">🏆 Ranking</button>
             <button type="button" class="btn btn-secondary" id="btnOpenTree">🌳 Árvore Genealógica</button>
+            <button type="button" class="btn btn-secondary" id="btnOpenBestiary">📖 Bestiário</button>
+            <button type="button" class="btn btn-secondary" id="btnExportSave">💾 Exportar Save</button>
+            <button type="button" class="btn btn-secondary" id="btnImportSave">📂 Importar Save</button>
+            <input type="file" id="inputImportSave" accept=".json,application/json" class="hidden" />
             <button type="button" class="btn btn-secondary" id="btnOrdinaryLife">☀ Vida Comum</button>
             <button type="button" class="btn btn-primary" id="btnNewSetup">✦ Novo Personagem</button>
           </div>
@@ -401,6 +405,24 @@
         </div>
       </div>
       <div id="treeContainer" class="tree-container"></div>
+    </div>
+  </div>
+
+  <!-- Modal do Bestiário & Codex de Monstros -->
+  <div id="bestiaryModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="bestiaryModalTitle">
+    <div class="modal-backdrop" id="bestiaryBackdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="bestiaryModalTitle">📖 Bestiário &amp; Codex de Monstros</h2>
+          <p class="muted" id="bestiarySubtitle">Criaturas descobertas pela sua linhagem</p>
+        </div>
+        <div class="modal-header-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCloseBestiary">Fechar</button>
+        </div>
+      </div>
+      <div id="bestiaryFilters" class="bestiary-filters"></div>
+      <div id="bestiaryGrid" class="bestiary-grid"></div>
     </div>
   </div>
 
@@ -561,15 +583,15 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <!-- Scripts carregados em ordem (funciona em file:// e HTTP) -->
-  <script defer src="js/firebaseClient.js?v=fb79"></script>
-  <script defer src="js/dnd35.js?v=fb79"></script>
-  <script defer src="js/mapEngine.js?v=fb79"></script>
-  <script defer src="js/storyData.js?v=fb79"></script>
-  <script defer src="js/lineage.js?v=fb79"></script>
-  <script defer src="js/multiplayer.js?v=fb79"></script>
-  <script defer src="js/gameEngine.js?v=fb79"></script>
-  <script defer src="js/musicEngine.js?v=fb79"></script>
-  <script defer src="js/narratorEngine.js?v=fb79"></script>
-  <script defer src="js/ui.js?v=fb79"></script>
+  <script defer src="js/firebaseClient.js?v=fb80"></script>
+  <script defer src="js/dnd35.js?v=fb80"></script>
+  <script defer src="js/mapEngine.js?v=fb80"></script>
+  <script defer src="js/storyData.js?v=fb80"></script>
+  <script defer src="js/lineage.js?v=fb80"></script>
+  <script defer src="js/multiplayer.js?v=fb80"></script>
+  <script defer src="js/gameEngine.js?v=fb80"></script>
+  <script defer src="js/musicEngine.js?v=fb80"></script>
+  <script defer src="js/narratorEngine.js?v=fb80"></script>
+  <script defer src="js/ui.js?v=fb80"></script>
 </body>
 </html>

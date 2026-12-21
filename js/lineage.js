@@ -123,7 +123,8 @@
       playedThemeIds: [],
       ordinaryLives: [],
       ordinaryFamilySize: 0,
-      achievements: []
+      achievements: [],
+      bestiary: {}
     };
   }
 
@@ -142,6 +143,25 @@
       // noop
     }
     return createEmptyLineage();
+  }
+
+  function recordBestiarySighting(lineage, monster, defeated) {
+    if (!lineage || !monster || !monster.id) return;
+    if (!lineage.bestiary || typeof lineage.bestiary !== 'object') {
+      lineage.bestiary = {};
+    }
+    const id = monster.id;
+    if (!lineage.bestiary[id] || typeof lineage.bestiary[id] !== 'object') {
+      lineage.bestiary[id] = { seen: 0, defeated: 0 };
+    }
+    const entry = lineage.bestiary[id];
+    if (defeated) {
+      entry.defeated = (entry.defeated || 0) + 1;
+      entry.seen = Math.max(entry.seen || 0, entry.defeated);
+    } else {
+      entry.seen = (entry.seen || 0) + 1;
+    }
+    saveLineage(lineage);
   }
 
   function upsertMember(lineage, char) {
@@ -452,6 +472,7 @@
     SUGGESTED_SURNAMES,
     ACHIEVEMENTS,
     evaluateAchievements,
+    recordBestiarySighting,
     loadLineage,
     saveLineage,
     clearLineage,

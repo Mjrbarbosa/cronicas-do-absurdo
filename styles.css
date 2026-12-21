@@ -3236,3 +3236,160 @@ html, body {
 .ach-icon {
   font-size: 0.95rem;
 }
+
+/* Bestiário & Codex de Monstros (fb80) */
+.bestiary-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.bestiary-filter-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 82, 46, 0.35);
+  background: rgba(255, 248, 232, 0.8);
+  color: #4f3a22;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.bestiary-filter-btn:hover {
+  background: #f0dfbd;
+}
+
+.bestiary-filter-btn.active {
+  background: #6d1c1c;
+  border-color: #4c1111;
+  color: #fff3d6;
+}
+
+.bestiary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.bestiary-card {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(110, 82, 46, 0.38);
+  background: rgba(255, 249, 236, 0.92);
+  display: flex;
+  flex-direction: column;
+}
+
+.bestiary-card.discovered {
+  box-shadow: 0 2px 8px rgba(45, 30, 14, 0.12);
+}
+
+.bestiary-card.locked {
+  background: #231c16;
+  border-color: rgba(160, 128, 86, 0.28);
+  color: #c9b79c;
+}
+
+.bestiary-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  background: #140f0b;
+}
+
+.bestiary-silhouette {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, #33271e 0%, #15100c 100%);
+  color: rgba(224, 198, 150, 0.45);
+  font-family: Georgia, serif;
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+.bestiary-body {
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.bestiary-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.bestiary-top h4 {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
+.bestiary-cr {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #6d1c1c;
+  color: #fff2d6;
+  white-space: nowrap;
+}
+
+.bestiary-card.locked .bestiary-cr {
+  background: rgba(190, 155, 102, 0.2);
+  color: #d6c3a4;
+}
+
+.bestiary-stats {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #6b4c26;
+}
+
+.bestiary-biomes {
+  margin: 0;
+  font-size: 0.72rem;
+  color: #5c4b36;
+}
+
+.bestiary-card.locked .bestiary-biomes {
+  color: #a89578;
+}
+
+.bestiary-desc {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: #3f3122;
+  flex: 1;
+}
+
+.bestiary-counts {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(110, 82, 46, 0.25);
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #5c3d1e;
+}
+
+.bestiary-card.locked .bestiary-counts {
+  border-top-color: rgba(190, 155, 102, 0.18);
+  color: #8f7c60;
+  font-weight: 400;
+}
+
+@media (max-width: 560px) {
+  .bestiary-grid {
+    grid-template-columns: 1fr;
+  }
+}
